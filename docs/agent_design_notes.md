@@ -597,6 +597,17 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
     30.9 / 36.0 -> 32.0 / 34.7 -> 30.8 C, year max 53.0 -> 45.5 / 47.5 -> 43.1 / 52.4 -> 44.6 / 50.5 -> 43.8 C; January
     unchanged (10.3-10.6 C). Order checks all 0. Why so few: the person goes into the laundry room only to wash and dry
     (and rain shuts the window until the next visit).
+- Bathroom humidity, outdoor humidity under the anomaly, bathroom fan (2026-12-01). Spells of >= 90% RH in the bathroom
+  up to 4-39 h were not showers (9-17 min): all on hot rainy summer days, because the weather anomaly warmed the day but
+  kept 92% RH (July dew point up to 34 C). Now the humidity keeps the vapour pressure of the day without the anomaly
+  (July / August dew point max 26.1 / 26.8 C). Bathroom exhaust fan (agreed: every bathroom has one): 80 m3/h (Himpel
+  JV-201S rated, the seller's "most used" bathroom fan; installed flow not measured), made up by outdoor air, during the
+  shower and showerHabits.fanMinutesAfter after it (optional showerRanges range; else 15 min, a newspaper's advice).
+  Check [ours, 1 year, before -> after, 063 / office / remote / retiree]: bathroom spells >= 90% median 30 -> 10 min,
+  10% longest 50-70 -> 20 min, longest 820-2,350 -> 220-300 min (now rainy August afternoons at 26-27 C, 91-92% outdoors,
+  living room 80-89%); >= 99% at most 20 min; share of the year >= 90% 2.8-3.6 -> 0.8-1.2%; Jul-Aug living / room1 RH
+  median 66.9 -> 65.1 / 64.8 -> 64.0 / 58.6 -> 57.1 / 63.5 -> 62.9%. Order checks all 0. No measured bathroom decay times
+  found (Hafnor et al. 2022: bathroom peaks up to 20 g/m3 over outdoors "for brief periods").
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
