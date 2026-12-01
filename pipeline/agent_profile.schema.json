@@ -759,6 +759,25 @@
               "type": "number"
             }
           }
+        },
+        "fanMinutesAfter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max"
+          ],
+          "description": "Optional (2026-12-01): minutes the bathroom exhaust fan keeps running after a shower; without it the engine uses 15.",
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
         }
       }
     },

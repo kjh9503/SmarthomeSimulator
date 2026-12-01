@@ -222,7 +222,8 @@ leaving habits, opening for heat and sleeping with the window open have no data:
 
 ### Shower habit and laundry drying
 
-Write `showerRanges` from the persona; `pipeline/sample_shower_person.py` draws `showerHabits` and the engine makes the
+Every bathroom has an exhaust fan; the engine runs it while the person showers and `fanMinutesAfter` minutes after
+(optional in `showerRanges`, else 15; no data: choose from the persona). Write `showerRanges` from the persona; `pipeline/sample_shower_person.py` draws `showerHabits` and the engine makes the
 shower routines (bathroom, light on, shower, light off), so do not write shower routines. No Korean data on shower counts,
 times or lengths was found: choose from the persona and say why in `notes`. Laundry is a habit too: write
 `laundryRanges` (washes a week, the share on weekend mornings vs weekday evenings, the share put in the dryer);
@@ -237,7 +238,8 @@ with a dryer: 12% in 2020, 35% in 2023; a persona without one gets dryerShare 0 
 "showerRanges": {
   "perDay": { "0": 1, "1": 8, "2": 2 },
   "when": { "morning": 2, "evening": 1 },
-  "minutes": { "min": 8, "max": 15 }
+  "minutes": { "min": 8, "max": 15 },
+  "fanMinutesAfter": { "min": 10, "max": 30 }
 },
 "dryingRanges": { "airMinC": { "min": 5, "max": 12 }, "airMaxC": { "min": 26, "max": 30 } },
 "laundryRanges": {

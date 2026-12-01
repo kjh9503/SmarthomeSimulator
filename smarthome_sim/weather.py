@@ -118,6 +118,10 @@ def _anom_z(d):
     return _anom[i]
 
 
+def _sat_hpa(t):
+    return 6.112 * math.exp(17.62 * t / (243.12 + t))
+
+
 def temp_anomaly_at(ms):
     """K added to the outdoor temperature at ms"""
     x = day_index(ms) + hours(ms) / 24 - 0.5
@@ -435,6 +439,11 @@ def outdoor_at(ms):
     anom = temp_anomaly_at(ms)
     temperature = b["mean"] + b["half"] * b["c"] * fx["swing"] * nm["swing"] + nm["tShift"] + anom
     humidity = min(100, max(10, b["humidity"] + (WEATHER["wetRH"] - b["humidity"]) * fx["wet"] + nm["hDryShift"] * (1 - fx["wet"])))
+    # the day-to-day anomaly moves the temperature, not the water in the air (2026-12-01): the relative humidity above
+    # belongs to the temperature without the anomaly, so the vapour pressure is kept and the humidity recomputed. Before,
+    # the humidity stayed while the anomaly warmed the day: hot rainy days at 31 C and 92% (dew point up to 34 C in July)
+    t0 = temperature - anom
+    humidity = min(100.0, max(10.0, humidity * _sat_hpa(t0) / _sat_hpa(temperature)))
     wind = max(0, (WIND["mean"] + WIND["amp"] * math.cos(2 * math.pi * (_month_pos(ms) - WIND["peakPos"]) / 12)) * dw["wind"] * (1 + WIND["diurnal"] * b["c"]))
     precip = precip_at(ms)
     rain_db = RAIN_NOISE["at40"] + RAIN_NOISE["perDecade"] * math.log10(precip / 40) if state == "rain" and precip > 0 else None

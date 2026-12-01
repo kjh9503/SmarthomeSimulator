@@ -91,6 +91,7 @@ DRY_DEFAULT = dict(airMinC=10, airMaxC=28)  # mild weather for opening windows t
 LAUNDRY_WAIT_MIN = (5, 40)  # the laundry is dealt with this long after the wash ends, once home and awake [assume]
 COOL_ROOM = dict(kitchen="living_room", dining_room="living_room", hallway="living_room", entryway="living_room")  # no unit there: the living room's
 WINDOW_CLOSE_BELOW_K = 4.0
+BATH_FAN_AFTER_MIN = 15  # fan minutes after a shower without showerHabits.fanMinutesAfter (a newspaper's advice of 15+ min, Kyunghyang 2026-08-12) [assume]
 LAUNDRY_OPEN_DEFAULT_C = 28.0  # a profile with no window habits [assume]
 WINDOW_MIN_OPEN_MIN = 60  # a window opened for heat stays open at least this long (no data; avoids opening and closing every few minutes)
 # Laundry room window (agreed 2026-11-27, every person): on coming into the laundry room (the unheated rear utility balcony)
@@ -796,6 +797,10 @@ class AgentRunner:
             else:
                 until = t + js_round(self.num(args["minutes"])) * MIN_MS
                 self.sim.house.env.shower = (S["room"], until)
+                # the bathroom fan runs while showering and the person's fanMinutesAfter after it (agreed 2026-12-01:
+                # every bathroom has one; minutes from showerHabits, else BATH_FAN_AFTER_MIN); no SmartThings device, no line
+                after = (self.P.get("showerHabits") or {}).get("fanMinutesAfter", BATH_FAN_AFTER_MIN)
+                self.sim.house.env.bath_fan[S["room"]] = until + int(after * MIN_MS)
                 self.shower_stats["showers"] += 1
                 out = dict(result="done", block=dict(until=until))
         else:

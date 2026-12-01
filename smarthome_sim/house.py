@@ -109,7 +109,7 @@ PHYS = dict(
                   # kitchen range hood (2026-11-21): runs while the stove is on when the person's hoodHabits say so (no
                   # SmartThings capability: effect only). Exhaust 0.018 m3/s, stage 1 measured in a Korean flat (Lee,
                   # Jeong & Kang 2017), replaced by outdoor air; removes 85% of the cooking PM2.5 (80-90%, Lee 2016).
-                  hood=dict(m3s=0.018, pmCapture=0.85),
+                  hood=dict(m3s=0.018, pmCapture=0.85), bathFanM3h=80.0,
                   # ventilation unit (2026-11-18): flats of 30+ households built or remodelled since 2006-02 must be able to
                   # ventilate 0.5 air changes per hour (natural or mechanical; Rules on Building Equipment Standards art. 11,
                   # annex 1-5: the "proper" fan step gives 0.5/h). It runs when the person's ventilationHabits say so; it has
@@ -550,6 +550,7 @@ class Environment:
         self.ventilator = False  # the flat's ventilation unit running (set by the agent from ventilationHabits; no device)
         self.hood = False  # the kitchen range hood running (set by the agent from hoodHabits; no device)
         self.shower = None  # (room, until ms): a shower running (agent action person.shower)
+        self.bath_fan = {}  # room -> until ms: the bathroom's exhaust fan running (agent: during a shower and after it)
         self.racks = []  # laundry drying indoors: dict(room, start, gMin, leftG) (agent, after a wash not dried in the dryer)
         self.real_balcony = "balcony" in house.room_ids  # only plans with a real balcony have one (House.room_ids)
         self.neighbours = Neighbours(0)  # the flats above and below; the Simulator gives it its seed
@@ -682,6 +683,11 @@ class Environment:
             if self.hood and r == "kitchen" and is_("stove", "switch", "switch", "on"):
                 k_out += E["hood"]["m3s"] * 60 / vol  # range hood exhaust, made up by outdoor air
                 k_out_v += E["hood"]["m3s"] * 60 / vol
+            if ms < self.bath_fan.get(r, 0):
+                # bathroom exhaust fan (2026-12-01): 80 m3/h, the rated flow of Himpel JV-201S, sold as the most used
+                # bathroom fan (seller's page; installed flow with its duct not measured); made up by outdoor air, as the hood
+                k_out += E["bathFanM3h"] / 60 / vol
+                k_out_v += E["bathFanM3h"] / 60 / vol
             k = k_side + k_out
             if e.get("mass") is None:
                 e["mass"] = e["temperature"]
