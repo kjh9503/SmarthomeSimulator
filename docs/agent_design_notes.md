@@ -614,6 +614,18 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   each]: 40 racks, all taken out in the laundry room, 37 hung straight from there (3 after a rule or shower took the
   person away first, up to 37 min). 1 year: order checks all 0; laundry window opens 22 / 28 / 42 / 28 -> 31 / 34 / 38 /
   31 (063 / office / remote / retiree).
+- Background sensor lines off (2026-12-02). The stored log added exactly 500 sensor lines a day, spread over the
+  sensors, repeating each one's last value (reason "background"; from the browser simulator, origin not recorded); about
+  65,000 a year repeated an unchanged value. The reconstructed format (pipeline/event-formats-v3.json, from Samsung
+  Research) shows only reason "initial"; SmartThings history keeps an unchanged value only when the driver forces
+  state_change. Now DEFAULT_BACKGROUND_PER_DAY = 0 (kept as a setting). Check [ours, 1 year, 063 / office / remote /
+  retiree, with -> without]: all lines 659,286 -> 482,867 / 562,122 -> 386,280 / 686,505 -> 509,825 / 679,658 ->
+  502,512; big_change lines 27,594 -> 33,675 / 22,328 -> 28,986 / 24,694 -> 30,514 / 28,378 -> 33,732 (the last saved value
+  is no longer refreshed); longest silence per sensor, median 3.4 -> 49.4 / 2.4 -> 43.9 / 3.4 -> 27.7 / 3.4 -> 47.2 h,
+  longest 1,144-1,979 h (063: master bathroom temperature 1,223 h, closet 765 h, room3, laundry); sensors silent over
+  24 h 7 -> 49 / 6 -> 40 / 7 -> 48 / 10 -> 68. Order checks all 0. Still open: action_window lines are kept even with
+  an unchanged value (20,772-47,015 a year), and outside action windows only big changes are kept, while a Zigbee
+  temperature sensor in SmartThings reports every 0.1 C (min 30 s, max 300 s; SmartThings Zigbee defaults).
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
