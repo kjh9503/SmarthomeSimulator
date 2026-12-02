@@ -88,6 +88,7 @@ WALK_STEPS = [4, 10]  # steps a room walked through [assume: 3-5 m a room, 0.6-0
 DRY_CHECK_FIRST_H, DRY_CHECK_EVERY_H = 6, 4  # first check of a rack after hanging, then every this many hours [assume]
 DRY_DONE_SHARE = 0.05  # water left (share of the load's water) at which the laundry counts as dry [assume]
 DRY_DEFAULT = dict(airMinC=10, airMaxC=28)  # mild weather for opening windows to dry laundry, without dryingHabits [assume]
+LAUNDRY_UNLOAD_MIN = (1, 3)  # minutes at the washer taking the laundry out before hanging it [assume, no data]
 LAUNDRY_WAIT_MIN = (5, 40)  # the laundry is dealt with this long after the wash ends, once home and awake [assume]
 COOL_ROOM = dict(kitchen="living_room", dining_room="living_room", hallway="living_room", entryway="living_room")  # no unit there: the living room's
 WINDOW_CLOSE_BELOW_K = 4.0
@@ -1114,6 +1115,8 @@ class AgentRunner:
             return
         if any(not k["finished"] and (k.get("room") or k["travelTo"]) for k in self.tasks):
             return  # a task that put the person in a room (or is travelling) keeps them; phone use alone does not
+        if self.unloading():
+            return
         room = S["room"]
         days = "weekends" if day_ok("weekends", t) else "weekdays"
         weights = {}
@@ -1174,7 +1177,7 @@ class AgentRunner:
             return
         if not S["room"] or self.minute_full():
             return
-        if any(not k["finished"] and (k.get("room") or k["travelTo"]) for k in self.tasks):
+        if any(not k["finished"] and (k.get("room") or k["travelTo"]) for k in self.tasks) or self.unloading():
             if self.act:
                 self.end_act()
             return
@@ -1500,6 +1503,13 @@ class AgentRunner:
             L["waitMin"] = self.uni(LAUNDRY_WAIT_MIN[0], LAUNDRY_WAIT_MIN[1])
             self.laundry_stats["washes"] += 1
         L["washerWas"] = st
+        rp = L.get("rackPending")
+        if rp:  # taken out of the washer: hang it once the unloading minutes have passed (person home and free)
+            if t < rp["at"] or S["place"] != "home" or S["trip"] or S["asleep"] or self.busy(t):
+                return
+            L["rackPending"] = None
+            self.hang_rack(t, rp["room"])
+            return
         if L["finishedAt"] is None:
             return
         dr = next((d for d in H.devices.values() if d.type == "dryer"), None)
@@ -1517,7 +1527,19 @@ class AgentRunner:
             if r["result"] == "done":
                 self.laundry_stats["dried"] += 1
                 return
+        # to a rack: first to the washer to take the laundry out (agreed 2026-12-02; before, the person went straight to
+        # the rack and never passed the laundry room), LAUNDRY_UNLOAD_MIN there, then to the rack
+        self.exec(dict(do="person.moveRoom", args=dict(room=w.roomId)))
         room = "balcony" if env.real_balcony else "living_room"  # agreed 2026-11-22: the balcony, else the living room
+        L["rackPending"] = dict(room=room, at=t + int(self.uni(*LAUNDRY_UNLOAD_MIN) * MIN_MS), **{"from": w.roomId})
+
+    def unloading(self):
+        """taking the laundry out of the washer holds the person in that room until it is hung (home base, activities)"""
+        rp = self.laundry.get("rackPending")
+        return bool(rp) and self.S["room"] == rp.get("from")
+
+    def hang_rack(self, t, room):
+        env = self.sim.house.env
         self.exec(dict(do="person.moveRoom", args=dict(room=room)))
         M = PHYS["moisture"]
         hours = self.uni(*M["rackHours"])
