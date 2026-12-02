@@ -608,6 +608,12 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   living room 80-89%); >= 99% at most 20 min; share of the year >= 90% 2.8-3.6 -> 0.8-1.2%; Jul-Aug living / room1 RH
   median 66.9 -> 65.1 / 64.8 -> 64.0 / 58.6 -> 57.1 / 63.5 -> 62.9%. Order checks all 0. No measured bathroom decay times
   found (Hafnor et al. 2022: bathroom peaks up to 20 g/m3 over outdoors "for brief periods").
+- Laundry onto a rack via the washer (agreed 2026-12-02). Before, the person went straight from wherever they were to the
+  balcony or living room and hung the laundry, never passing the laundry room. Now they go to the washer first, stay
+  LAUNDRY_UNLOAD_MIN 1-3 min [assume] (held there: home base and activities wait), then hang it. Check [ours, 120 days
+  each]: 40 racks, all taken out in the laundry room, 37 hung straight from there (3 after a rule or shower took the
+  person away first, up to 37 min). 1 year: order checks all 0; laundry window opens 22 / 28 / 42 / 28 -> 31 / 34 / 38 /
+  31 (063 / office / remote / retiree).
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
