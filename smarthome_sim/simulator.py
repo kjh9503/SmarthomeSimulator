@@ -9,7 +9,11 @@ from .weather import outdoor_at
 from .house import (House, Neighbours, SPEC, ROOM_PROFILES, DEFAULT_VARIANT, PHYS, SENSOR_ATTRS, round_to, vapor_from_rh, OP_STATE, CYCLE_MINUTES)
 from .phone import Phone, PLACES
 
-DEFAULT_BACKGROUND_PER_DAY = 500
+# background lines (2026-12-02: 0, was 500 from the browser simulator): N lines a day spread over the sensors, each
+# repeating the sensor's last value even when it did not change (reason "background"). Neither the reconstructed format
+# (pipeline/event-formats-v3.json: sensor reason "initial" only) nor SmartThings' history (unchanged values are not stored
+# unless the driver forces state_change) has them; kept as a setting.
+DEFAULT_BACKGROUND_PER_DAY = 0
 # minutes [before, after] an action whose room's sensor reports are all kept
 ACTION_WINDOWS = dict(light=[5, 10], lamp=[5, 10], curtain=[5, 10], tv=[5, 30], air_purifier=[5, 30],
                       heating_cooling_unit=[10, 60], humidifier=[10, 60], window_contact=[10, 60], door_contact=[10, 60],
