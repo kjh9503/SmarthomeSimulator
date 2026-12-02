@@ -64,7 +64,10 @@ PHYS = dict(
     # dryer / washer / humidifierMax stay hPa a minute for a 10 m2 room (older values). Dryer 0 since 2026-11-27: a heat-pump
     # dryer condenses the water inside and drains it (was 0.035, no source).
     moisture=dict(personGh=52, showerGMin=48, rackKg=(2.2, 2.9), rackHours=(8, 12), dryer=0.0, washer=0.007, humidifierMax=0.04),
-    report=dict(temperature=dict(th=0.5, dec=1), humidity=dict(th=2, dec=0), illuminance=dict(th=30, rel=0.1, dec=0),
+    # sensor reports (2026-12-02): temperature 0.1 C and humidity 1%, SmartThings' Zigbee defaults (reportable change; min
+    # interval 30 s, our step is a minute); before 0.5 C and 2% [assume]. Illuminance, PM2.5, CO2 and noise: no published
+    # default (the Zigbee "Sound Sensor" default is a sound-detected flag), our own thresholds [assume].
+    report=dict(temperature=dict(th=0.1, dec=1), humidity=dict(th=1, dec=0), illuminance=dict(th=30, rel=0.1, dec=0),
                 pm25=dict(th=3, dec=0), co2=dict(th=50, dec=0), noise=dict(th=3, dec=0)),
     jitter=dict(temperature=0.05, humidity=0.3, illuminance=0.02, pm25=0.5, co2=4, noise=0.8),
     windowLight=dict(large=.03, medium=.02, small=.012, none=.002),

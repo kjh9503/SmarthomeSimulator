@@ -626,6 +626,16 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   24 h 7 -> 49 / 6 -> 40 / 7 -> 48 / 10 -> 68. Order checks all 0. Still open: action_window lines are kept even with
   an unchanged value (20,772-47,015 a year), and outside action windows only big changes are kept, while a Zigbee
   temperature sensor in SmartThings reports every 0.1 C (min 30 s, max 300 s; SmartThings Zigbee defaults).
+- Stored log as a device would (2026-12-02). LOG_POLICY = "device" (simulator.py): every sensor report whose value
+  differs from the last stored one is kept (reason "initial" / "change"); same values are not kept, action_window lines
+  included. The earlier choice stays as LOG_POLICY = "thinned". Report thresholds: temperature 0.1 C and humidity 1%
+  (SmartThings Zigbee defaults; before 0.5 C / 2% [assume]); illuminance, PM2.5, CO2, noise unchanged [assume: no
+  published default]. Size [ours, January only, 31 days, 063]: 448,464 lines (182 MB), against 482,867 lines a year
+  before; scaled to a year about 5.3 million lines, 2.1 GB (other months not run). 71% of the temperature lines and 89%
+  of the humidity lines go back to the value two lines before (A-B-A), driven by the reading noise PHYS["jitter"]
+  (temperature SD 0.05 C, humidity 0.3% [assume]); with the noise set to 0, 81,850 lines. For comparison, Sensirion
+  SHT4x repeatability (3 SD) is 0.04-0.1 C and 0.08-0.25 %RH (datasheet V7.3, tables 1-2), so SD 0.013-0.033 C and
+  0.027-0.083 %RH; which chip SmartThings sensors use is not checked. Open: the noise level.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3

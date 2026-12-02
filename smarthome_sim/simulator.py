@@ -14,6 +14,10 @@ from .phone import Phone, PLACES
 # (pipeline/event-formats-v3.json: sensor reason "initial" only) nor SmartThings' history (unchanged values are not stored
 # unless the driver forces state_change) has them; kept as a setting.
 DEFAULT_BACKGROUND_PER_DAY = 0
+# which sensor reports the stored log keeps (2026-12-02): "device" = every report whose value differs from the last
+# stored one, as SmartThings history stores state changes; "thinned" = the earlier choice: reports right after an action
+# in that room (action_window, even unchanged) and big changes (BIG_CHANGE) only
+LOG_POLICY = "device"
 # minutes [before, after] an action whose room's sensor reports are all kept
 ACTION_WINDOWS = dict(light=[5, 10], lamp=[5, 10], curtain=[5, 10], tv=[5, 30], air_purifier=[5, 30],
                       heating_cooling_unit=[10, 60], humidifier=[10, 60], window_contact=[10, 60], door_contact=[10, 60],
@@ -422,7 +426,11 @@ class Simulator:
                 entry, key, ek = x["entry"], x["key"], x["ek"]
                 v = entry["value"]
                 self.last_raw[key] = v
-                reason = "action_window" if in_window(x) else big_change(ek, self.last_saved.get(key), v)
+                if LOG_POLICY == "device":
+                    last = self.last_saved.get(key)
+                    reason = "initial" if last is None else ("change" if v != last else None)
+                else:
+                    reason = "action_window" if in_window(x) else big_change(ek, self.last_saved.get(key), v)
                 if reason:
                     e = dict(entry)
                     e["previousValue"] = self.last_saved.get(key)
