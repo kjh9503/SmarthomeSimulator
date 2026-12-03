@@ -636,6 +636,18 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   (temperature SD 0.05 C, humidity 0.3% [assume]); with the noise set to 0, 81,850 lines. For comparison, Sensirion
   SHT4x repeatability (3 SD) is 0.04-0.1 C and 0.08-0.25 %RH (datasheet V7.3, tables 1-2), so SD 0.013-0.033 C and
   0.027-0.083 %RH; which chip SmartThings sensors use is not checked. Open: the noise level.
+- Lines per day by threshold (2026-12-03). Fix: report_sensors compared rounded floats, so 21.4 - 21.3 = 0.0999...
+  counted below a 0.1 threshold; about half of all 0.1 steps (236 of 500 between -10 and 40 C) and of 0.3 steps went
+  unreported; now `>= th - 1e-9`. Count [ours, 1 year, 4 profiles; each sensor's true value recorded every minute, the
+  device rule replayed offline with fresh noise; check: January of 063 replayed with the old float rule gives 181,611 /
+  181,345 temperature / humidity lines against 180,427 / 181,339 in the real run]. All lines per day, median, range over
+  063 / office / remote / retiree, other sensors at their current thresholds: 0.1 C / 1%: 12,831-19,692 (noise as now),
+  6,564-9,664 (SHT4x medium noise), 3,132-4,317 (no noise); 0.2 C / 2%: 3,527-5,006 / 2,812-3,837 / 2,797-3,786;
+  0.3 C / 3%: 2,795-3,835 / 2,712-3,681 / 2,707-3,649; 0.5 C / 5%: 2,705-3,723 / 2,645-3,597 / 2,631-3,571. The part
+  that does not change with these thresholds: noise sensors 782-1,208, CO2 326-516, illuminance 289-402, PM2.5 199-314,
+  other lines (actions, phone, presence) 396-562 a day. At 0.5 C without noise 82% of 063's temperature lines (90% of
+  humidity lines at 5%) are 30-minute heartbeat reports (heartbeatMin 30 [assume]) whose value moved less than the
+  threshold. Scripts in the session scratchpad (sweep/), not in the repository.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
