@@ -569,7 +569,8 @@ class Simulator:
                 v = int(v)
             prev, last = d.get(cap, attr), lr.get(ek)
             th = max(cfg["th"], abs(prev or 0) * cfg["rel"]) if cfg.get("rel") else cfg["th"]
-            if prev is None or last is None or abs(v - prev) >= th or t - last >= hb:
+            # 1e-9: rounded values differ by e.g. 21.4 - 21.3 = 0.0999999..., which must count as a 0.1 step
+            if prev is None or last is None or abs(v - prev) >= th - 1e-9 or t - last >= hb:
                 entry = self.build(d, d.set(cap, attr, v), "sensor", None, [], t)
                 self.pending["raw"].append(dict(t=t, entry=entry, key=key, ek=ek))
                 lr[ek] = t
