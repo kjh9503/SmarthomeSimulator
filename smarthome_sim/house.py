@@ -76,7 +76,9 @@ PHYS = dict(
     report=dict(temperature=dict(th=0.5, dec=1, maxMin=5), humidity=dict(th=5, dec=0, maxMin=60),
                 illuminance=dict(th=30, rel=0.1, dec=0), pm25=dict(th=3, dec=0), co2=dict(th=50, dec=0),
                 noise=dict(dec=0, periodMin=10, avgMin=5)),
-    jitter=dict(temperature=0.05, humidity=0.3, illuminance=0.02, pm25=0.5, co2=4, noise=0.8),
+    # reading noise, SD per reading (2026-12-04): temperature and humidity from Sensirion SHT4x, medium repeatability
+    # 0.07 C / 0.15 %RH (3 SD; datasheet V7.3, tables 1-2); before 0.05 / 0.3 [assume]. Others [assume].
+    jitter=dict(temperature=0.07 / 3, humidity=0.15 / 3, illuminance=0.02, pm25=0.5, co2=4, noise=0.8),
     windowLight=dict(large=.03, medium=.02, small=.012, none=.002),
     windowHeat=dict(large=1, medium=.6, small=.3, none=0),
     lightLux=300, lampLux=150, ceilingM=2.3,

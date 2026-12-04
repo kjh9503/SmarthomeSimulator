@@ -664,6 +664,9 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   5-minute mean flips between two whole dB); temperature / humidity thresholds and reading noise not chosen yet.
 - Thresholds 0.5 C / 5% (2026-12-04, user's choice). Expected [ours, replay of the year runs, 4 profiles, median a day]:
   all lines 3,405-4,855 with the current reading noise; temperature 1,472-2,247, humidity 155-212.
+- Reading noise from a sensor chip (2026-12-04, user's choice): temperature SD 0.023 C, humidity SD 0.05 %RH (Sensirion
+  SHT4x medium repeatability, 3 SD, datasheet V7.3); before 0.05 C / 0.3% [assume]. Expected [ours, replay, 4 profiles,
+  median a day]: all lines 2,865-4,008; temperature 944-1,432.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
