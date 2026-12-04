@@ -667,6 +667,16 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
 - Reading noise from a sensor chip (2026-12-04, user's choice): temperature SD 0.023 C, humidity SD 0.05 %RH (Sensirion
   SHT4x medium repeatability, 3 SD, datasheet V7.3); before 0.05 C / 0.3% [assume]. Expected [ours, replay, 4 profiles,
   median a day]: all lines 2,865-4,008; temperature 944-1,432.
+- Stored log keeps threshold-sized changes only (2026-12-04, user's choice). LOG_POLICY "device" keeps a sensor report
+  when it moved at least th (temperature 0.5 C, humidity 5%, illuminance 30 lux or 10%, PM2.5 3, CO2 50) from the last
+  kept value; noise (no th) any change. Reports sent only because maxMin ran out are no longer kept unless they moved that
+  far; whether SmartThings history keeps such reports is not checked, so real logs may be denser. Check [ours, 1 year,
+  063 / office / remote / retiree]: all lines per day, median 1,703 / 1,400 / 1,645 / 1,686 (year 620,693 / 536,621 /
+  597,630 / 627,830); temperature 154 / 150 / 127 / 165, humidity 38 / 45 / 39 / 41, noise 687 / 482 / 688 / 754,
+  illuminance 188 / 152 / 175 / 194; order checks all 0; longest silence per sensor, median 58.3 / 26.5 / 45.5 / 53.2 h.
+  Found: busiest temperature days 1,968 (office, 2026-06-07, room1 740) and 1,586 (retiree); room1 runs cooling at
+  setpoint 26 and its air swings about 24.5-26 C every ~5 minutes (off at -1.5 K, restart after 3 min); 64 office days and
+  21 retiree days have over 400 temperature lines. Not compared with measured on/off cycles yet.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3

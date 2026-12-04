@@ -14,8 +14,9 @@ from .phone import Phone, PLACES
 # (pipeline/event-formats-v3.json: sensor reason "initial" only) nor SmartThings' history (unchanged values are not stored
 # unless the driver forces state_change) has them; kept as a setting.
 DEFAULT_BACKGROUND_PER_DAY = 0
-# which sensor reports the stored log keeps (2026-12-02): "device" = every report whose value differs from the last
-# stored one, as SmartThings history stores state changes; "thinned" = the earlier choice: reports right after an action
+# which sensor reports the stored log keeps (2026-12-02): "device" = reports whose value moved at least the sensor's
+# threshold (PHYS["report"][type]["th"]) from the last stored one, any change for sensors without one (noise; 2026-12-04,
+# before: any change); "thinned" = the earlier choice: reports right after an action
 # in that room (action_window, even unchanged) and big changes (BIG_CHANGE) only
 LOG_POLICY = "device"
 # minutes [before, after] an action whose room's sensor reports are all kept
@@ -427,8 +428,18 @@ class Simulator:
                 v = entry["value"]
                 self.last_raw[key] = v
                 if LOG_POLICY == "device":
+                    # kept when it moved at least the sensor's threshold from the last kept value (2026-12-04): reports
+                    # sent only because the report interval ran out (maxMin) with a smaller change are not kept
                     last = self.last_saved.get(key)
-                    reason = "initial" if last is None else ("change" if v != last else None)
+                    if last is None:
+                        reason = "initial"
+                    else:
+                        cfg = PHYS["report"][ek]
+                        th = cfg.get("th")
+                        if th is not None and cfg.get("rel"):
+                            th = max(th, abs(last) * cfg["rel"])
+                        moved = v != last if th is None else abs(v - last) >= th - 1e-9
+                        reason = "change" if moved else None
                 else:
                     reason = "action_window" if in_window(x) else big_change(ek, self.last_saved.get(key), v)
                 if reason:
