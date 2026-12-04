@@ -662,6 +662,8 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Check [ours, 063, January, real run vs replay]: temperature 301,157 / 301,857, humidity 181,339 / 182,117, noise
   21,266 / 21,534; order checks 0. Still open: 72.6% of the noise lines go back to the value two lines before (the
   5-minute mean flips between two whole dB); temperature / humidity thresholds and reading noise not chosen yet.
+- Thresholds 0.5 C / 5% (2026-12-04, user's choice). Expected [ours, replay of the year runs, 4 profiles, median a day]:
+  all lines 3,405-4,855 with the current reading noise; temperature 1,472-2,247, humidity 155-212.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3

@@ -64,7 +64,8 @@ PHYS = dict(
     # dryer / washer / humidifierMax stay hPa a minute for a 10 m2 room (older values). Dryer 0 since 2026-11-27: a heat-pump
     # dryer condenses the water inside and drains it (was 0.035, no source).
     moisture=dict(personGh=52, showerGMin=48, rackKg=(2.2, 2.9), rackHours=(8, 12), dryer=0.0, washer=0.007, humidifierMax=0.04),
-    # sensor reports (2026-12-02): temperature 0.1 C and humidity 1%, SmartThings' Zigbee defaults (reportable change; min
+    # th (2026-12-04): temperature 0.5 C, humidity 5% (user's choice: the 0.1 C / 1% defaults gave 12,529-19,213 lines a
+    # day, docs 2026-12-04). Before, sensor reports (2026-12-02): temperature 0.1 C and humidity 1%, SmartThings' Zigbee defaults (reportable change; min
     # interval 30 s, our step is a minute); before 0.5 C and 2% [assume]. Illuminance, PM2.5, CO2 and noise: no published
     # default (the Zigbee "Sound Sensor" default is a sound-detected flag), our own thresholds [assume].
     # maxMin (2026-12-04): the longest gap between two reports of a sensor, sent even when the value moved less than th:
@@ -72,7 +73,7 @@ PHYS = dict(
     # PM2.5, CO2: no published default, heartbeatMin [assume]. Noise (2026-12-04): reported like the Netatmo indoor
     # module, the mean sound level of the last avgMin minutes every periodMin minutes (Netatmo help centre: average over 5
     # minutes; data sent every 10 minutes), whole dB; no threshold.
-    report=dict(temperature=dict(th=0.1, dec=1, maxMin=5), humidity=dict(th=1, dec=0, maxMin=60),
+    report=dict(temperature=dict(th=0.5, dec=1, maxMin=5), humidity=dict(th=5, dec=0, maxMin=60),
                 illuminance=dict(th=30, rel=0.1, dec=0), pm25=dict(th=3, dec=0), co2=dict(th=50, dec=0),
                 noise=dict(dec=0, periodMin=10, avgMin=5)),
     jitter=dict(temperature=0.05, humidity=0.3, illuminance=0.02, pm25=0.5, co2=4, noise=0.8),
