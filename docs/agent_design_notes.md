@@ -648,6 +648,20 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   other lines (actions, phone, presence) 396-562 a day. At 0.5 C without noise 82% of 063's temperature lines (90% of
   humidity lines at 5%) are 30-minute heartbeat reports (heartbeatMin 30 [assume]) whose value moved less than the
   threshold. Scripts in the session scratchpad (sweep/), not in the repository.
+- Report intervals per sensor type, noise sensor averaged (2026-12-04). PHYS["report"][type]["maxMin"]: temperature 5 min,
+  humidity 60 min (SmartThings Zigbee defaults, maximum_interval 300 s / 3600 s; the temperature page gives
+  reportable_change 16, labelled ".1 C", in 0.01 C units); illuminance, PM2.5, CO2 keep heartbeatMin 30 [assume]: the
+  SmartThings illuminance defaults page lists no configuration, and CO2, PM2.5 and sound pressure have no defaults
+  page. Noise: every 10 minutes the mean of the last 5 one-minute readings, whole dB, no threshold (Netatmo help
+  centre: average sound level over 5 minutes; data sent to the server every 10 minutes). Count [ours, offline replay of
+  the 2026-12-03 year runs, 4 profiles, median per day]: noise lines 782-1,208 -> 482-753; at 0.5 C temperature lines
+  rise (heartbeat 30 -> 5 min) 364-468 -> 580-822 without noise; humidity at 5% 190-248 -> 145-192. All lines per day,
+  thresholds temperature / humidity: 0.1 / 1: 12,529-19,213 (noise as now), 6,265-9,220 (SHT4x medium), 2,828-3,869
+  (none); 0.2 / 2: 4,025-5,778 / 2,993-4,161 / 2,624-3,544; 0.3 / 3: 3,469-4,931 / 2,911-4,078 / 2,554-3,467;
+  0.5 / 5: 3,405-4,855 / 2,865-4,008 / 2,492-3,406. Part that does not depend on these thresholds: 1,772-2,392 a day.
+  Check [ours, 063, January, real run vs replay]: temperature 301,157 / 301,857, humidity 181,339 / 182,117, noise
+  21,266 / 21,534; order checks 0. Still open: 72.6% of the noise lines go back to the value two lines before (the
+  5-minute mean flips between two whole dB); temperature / humidity thresholds and reading noise not chosen yet.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3

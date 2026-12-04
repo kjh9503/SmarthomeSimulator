@@ -557,13 +557,27 @@ class Simulator:
     def report_sensors(self, t):
         rooms = self.house.env.rooms
         rep, jit = PHYS["report"], PHYS["jitter"]
-        hb = PHYS["heartbeatMin"] * MIN_MS
+        hb0 = PHYS["heartbeatMin"]
         g = self.gauss
         for d, cap, attr, ek, key in self._sensors:
             e = rooms[d.roomId]
             lr = d.aux.setdefault("lastReport", {})
             cfg, j = rep[ek], jit[ek]
             v = e[ek] + (e[ek] * j if ek == "illuminance" else j) * g()
+            if cfg.get("periodMin"):
+                # averaging sensor (noise): keep the last avgMin readings, report their mean every periodMin minutes
+                buf = d.aux.setdefault("avgBuf", {}).setdefault(ek, [])
+                buf.append(v)
+                del buf[:-cfg["avgMin"]]
+                if (t // MIN_MS) % cfg["periodMin"]:
+                    continue
+                v = round_to(sum(buf) / len(buf), cfg["dec"])
+                v = int(v) if cfg["dec"] == 0 else v
+                entry = self.build(d, d.set(cap, attr, v), "sensor", None, [], t)
+                self.pending["raw"].append(dict(t=t, entry=entry, key=key, ek=ek))
+                lr[ek] = t
+                continue
+            hb = cfg.get("maxMin", hb0) * MIN_MS
             v = round_to(max(0, min(100, v) if ek == "humidity" else v), cfg["dec"])
             if cfg["dec"] == 0:
                 v = int(v)

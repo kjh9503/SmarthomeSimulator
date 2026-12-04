@@ -67,8 +67,14 @@ PHYS = dict(
     # sensor reports (2026-12-02): temperature 0.1 C and humidity 1%, SmartThings' Zigbee defaults (reportable change; min
     # interval 30 s, our step is a minute); before 0.5 C and 2% [assume]. Illuminance, PM2.5, CO2 and noise: no published
     # default (the Zigbee "Sound Sensor" default is a sound-detected flag), our own thresholds [assume].
-    report=dict(temperature=dict(th=0.1, dec=1), humidity=dict(th=1, dec=0), illuminance=dict(th=30, rel=0.1, dec=0),
-                pm25=dict(th=3, dec=0), co2=dict(th=50, dec=0), noise=dict(th=3, dec=0)),
+    # maxMin (2026-12-04): the longest gap between two reports of a sensor, sent even when the value moved less than th:
+    # temperature 5 min and humidity 60 min (SmartThings Zigbee defaults, maximum_interval 300 s / 3600 s); illuminance,
+    # PM2.5, CO2: no published default, heartbeatMin [assume]. Noise (2026-12-04): reported like the Netatmo indoor
+    # module, the mean sound level of the last avgMin minutes every periodMin minutes (Netatmo help centre: average over 5
+    # minutes; data sent every 10 minutes), whole dB; no threshold.
+    report=dict(temperature=dict(th=0.1, dec=1, maxMin=5), humidity=dict(th=1, dec=0, maxMin=60),
+                illuminance=dict(th=30, rel=0.1, dec=0), pm25=dict(th=3, dec=0), co2=dict(th=50, dec=0),
+                noise=dict(dec=0, periodMin=10, avgMin=5)),
     jitter=dict(temperature=0.05, humidity=0.3, illuminance=0.02, pm25=0.5, co2=4, noise=0.8),
     windowLight=dict(large=.03, medium=.02, small=.012, none=.002),
     windowHeat=dict(large=1, medium=.6, small=.3, none=0),
