@@ -677,6 +677,13 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Found: busiest temperature days 1,968 (office, 2026-06-07, room1 740) and 1,586 (retiree); room1 runs cooling at
   setpoint 26 and its air swings about 24.5-26 C every ~5 minutes (off at -1.5 K, restart after 3 min); 64 office days and
   21 retiree days have over 400 temperature lines. Not compared with measured on/off cycles yet.
+- Room air stays an empty room (2026-12-08, user's decision): c_air is the air only (1206 J/m3K x volume), no furniture or
+  contents. Found while tracing test_office room1 on 2026-06-07 [ours]: door and window closed; the compressor started 133
+  times in 901 minutes of cooling (on 363 min, about 0.32 kW on average against its 0.79 kW minimum); a minute on drops the
+  air about 1 K, off it rises 0.3-1.1 K a minute back to the setpoint in 4-6 min (air-to-surface 135 W/K, 36 kJ/K, time
+  constant about 4.5 min). The mass was 30.3 C when cooling started: south window without a curtain (about 600 W of sun at
+  noon, 4.5 kWh on 06-06), no window opened. Rooms can only be aired or shaded where the profile has a window_contact or
+  curtain device: test_office has no window_contact at all, the four profiles have a curtain in the living room only.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
