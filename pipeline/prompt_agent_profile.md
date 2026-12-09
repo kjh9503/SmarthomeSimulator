@@ -110,14 +110,14 @@ Laundry:
     { "kind": "place", "op": "is", "place": "home" },
     { "kind": "phone_state", "field": "asleep", "op": "==", "value": false },
     { "kind": "recent_action", "withinMinutes": 5760, "negate": true,
-      "action": { "do": "home.command", "args": { "device": "laundry.washer", "capability": "washerOperatingState",
+      "action": { "do": "home.command", "args": { "device": "utility_room.washer", "capability": "washerOperatingState",
         "command": "setMachineState", "args": ["run"], "channel": "physical" } } }
   ],
   "actions": [
-    { "do": "person.moveRoom", "args": { "room": "laundry" } },
-    { "do": "home.command", "args": { "device": "laundry.washer", "capability": "mode", "command": "setMode",
+    { "do": "person.moveRoom", "args": { "room": "utility_room" } },
+    { "do": "home.command", "args": { "device": "utility_room.washer", "capability": "mode", "command": "setMode",
       "args": [{ "choice": ["normal", "quick", "bedding"], "weights": [7, 2, 1] }], "channel": "physical" } },
-    { "do": "home.command", "args": { "device": "laundry.washer", "capability": "washerOperatingState",
+    { "do": "home.command", "args": { "device": "utility_room.washer", "capability": "washerOperatingState",
       "command": "setMachineState", "args": ["run"], "channel": "physical" } }
   ],
   "probability": 0.7, "maxPerDay": 1
@@ -157,7 +157,7 @@ Rules and habits say what the person does; between them the engine keeps them in
 `homeBaseRanges` from the persona: for weekdays and weekends, for each band (morning 05-09, day 09-18, evening 18-23,
 night 23-05; only the hours they are at home matter), the rooms they spend time in and a weight range for each
 (roles: bedroom, study_room, living_room, kitchen, dining_room). `stayMinutes`: median minutes in a home-base room
-before they may move to another; `errandMinutes`: median minutes left in any other room (laundry room, balcony,
+before they may move to another; `errandMinutes`: median minutes left in any other room (utility room, balcony,
 entryway) after an errand; `sofaSleepShare`: share of bedtimes that start in the living room and end asleep on the sofa.
 A stove on keeps them in the kitchen and a TV on in its room. No data: the LLM's choice; say so in notes.
 
@@ -192,8 +192,8 @@ Every room of our flats has an air conditioner. Write `coolingRanges` and `windo
 `pipeline/sample_cooling_person.py` and `pipeline/sample_window_person.py` draw the person's habits, and the engine then
 cools the room the person is in once it reaches the switch-on temperature, opens windows of hot rooms when outdoor air is
 cooler, airs the flat 0-2 times a day and closes windows for rain, cooling, leaving and (unless the person sleeps with them
-open) bedtime. The laundry room is the unheated rear utility balcony with an outer window: on going in, the person opens
-that window when the room is above `laundryOpenAboveC` (optional; else `openAboveC`) and closes it for rain or when it has
+open) bedtime. The utility room is the unheated rear utility balcony with an outer window: on going in, the person opens
+that window when the room is above `utilityRoomOpenAboveC` (optional; else `openAboveC`) and closes it for rain or when it has
 cooled; write the range from the persona (no data). Do not write rules that only do this; rules for particular situations (e.g. cooling before arriving home)
 stay. Figures: Seoul flats switched cooling on at 29.8 C and off at 27.3 C on average; rooms with cooling on were at 25.2 C;
 airing once a day 49.7%, twice 30.7%, under 20 min 43.0%, 20-40 min 39.6%; in winter mostly under 10 min. Bedtime and
@@ -216,7 +216,7 @@ leaving habits, opening for heat and sleeping with the window open have no data:
   "airingPerDay": { "0": 20, "1": 50, "2": 30 },
   "airingMinutes": { "min": 10, "max": 40 },
   "winterAiringMinutes": { "min": 5, "max": 10 },
-  "laundryOpenAboveC": { "min": 26, "max": 30 }
+  "utilityRoomOpenAboveC": { "min": 26, "max": 30 }
 }
 ```
 

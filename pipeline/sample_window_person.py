@@ -11,7 +11,7 @@ The LLM writes `windowRanges` from the persona (agreed 2026-11-20):
     "airingPerDay": {"0": 20, "1": 50, "2": 30},   airings a day (morning 9-11 and/or evening 17-19)
     "airingMinutes": {"min": 10, "max": 40},        the person's usual airing outside the heating season (whole minutes)
     "winterAiringMinutes": {"min": 5, "max": 10},   in the heating season
-    "laundryOpenAboveC": {"min": 26, "max": 30}     optional (2026-11-27): laundry room temperature at which the person
+    "utilityRoomOpenAboveC": {"min": 26, "max": 30}     optional (2026-11-27): utility room temperature at which the person
                                                     opens its outer window on going in (0.5 C steps); without it the
                                                     engine uses openAboveC
   }
@@ -42,9 +42,9 @@ def draw(rnd, R):
     h = dict(summerOpen=pick(rnd, R["summerOpen"]) == "yes", openAboveC=lo + 0.5 * int(rnd.random() * (round((hi - lo) / 0.5) + 1)),
                 sleepOpen=pick(rnd, R["sleepOpen"]) == "yes", airingPerDay=int(pick(rnd, R["airingPerDay"])),
                 airingMinutes=whole(rnd, R["airingMinutes"]), winterAiringMinutes=whole(rnd, R["winterAiringMinutes"]))
-    if "laundryOpenAboveC" in R:
-        lo, hi = R["laundryOpenAboveC"]["min"], R["laundryOpenAboveC"]["max"]
-        h["laundryOpenAboveC"] = lo + 0.5 * int(rnd.random() * (round((hi - lo) / 0.5) + 1))
+    if "utilityRoomOpenAboveC" in R:
+        lo, hi = R["utilityRoomOpenAboveC"]["min"], R["utilityRoomOpenAboveC"]["max"]
+        h["utilityRoomOpenAboveC"] = lo + 0.5 * int(rnd.random() * (round((hi - lo) / 0.5) + 1))
     return h
 
 

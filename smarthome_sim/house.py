@@ -11,14 +11,14 @@ SPEC = [json.loads(l) for l in open(os.path.join(DATA, "device_spec.jsonl"), enc
 ROOM_PROFILES = json.load(open(os.path.join(DATA, "room_profiles.json"), encoding="utf-8"))
 DEFAULT_VARIANT = "3room-A"
 
-ALL_ROOMS = ["room1", "room2", "room3", "room4", "living_room", "kitchen", "dining_room", "bathroom", "master_bathroom", "laundry", "closet", "hallway",
+ALL_ROOMS = ["room1", "room2", "room3", "room4", "living_room", "kitchen", "dining_room", "bathroom", "master_bathroom", "utility_room", "closet", "hallway",
              "entryway", "balcony"]
 HOUSE_EXCLUDE = {"2room": ["room3", "room4", "hallway", "master_bathroom"], "3room": ["room4"], "4room": []}
 # devices a house type does not have although their room exists: system air conditioning in the living room and every
 # room; a separate kitchen unit only in 4room (2room / 3room kitchens are open to the living room and use its unit)
 DEVICE_EXCLUDE = {"2room": {("heating_cooling_unit", "kitchen")}, "3room": {("heating_cooling_unit", "kitchen")}, "4room": set()}
 ROOM_LABEL = dict(room1="Room 1", room2="Room 2", room3="Room 3", room4="Room 4", living_room="Living room", kitchen="Kitchen",
-                  dining_room="Dining room", bathroom="Bathroom", master_bathroom="Master bathroom", laundry="Laundry", closet="Closet", hallway="Hallway", entryway="Entryway", balcony="Balcony")
+                  dining_room="Dining room", bathroom="Bathroom", master_bathroom="Master bathroom", utility_room="Utility room", closet="Closet", hallway="Hallway", entryway="Entryway", balcony="Balcony")
 DEVICE_LABEL = dict(temperature_sensor="Temperature", humidity_sensor="Humidity", light_sensor="Light level", occupancy_sensor="Occupancy",
                     air_quality_sensor="Air quality", noise_sensor="Noise", door_contact="Door contact", window_contact="Window contact",
                     water_leak_sensor="Water leak", smoke_alarm="Smoke alarm", doorbell="Doorbell", wifi_router="Wi-Fi router", light="Light",
@@ -176,9 +176,9 @@ OPEN_PLAN = ["living_room", "kitchen", "dining_room", "hallway", "entryway"]
 # ("open", a, b, width m): open plan, no door; widths are our own assumption (living-kitchen / living-dining 3 m,
 #   kitchen-dining 2 m, living-hallway / hallway-entryway / living-entryway 1.2 m)
 # ("room", a, room): the room's door, closed while its heating / cooling unit runs (see House.door_closed)
-# ("closed", a, b): a door kept closed (bathrooms, closet, laundry)
+# ("closed", a, b): a door kept closed (bathrooms, closet, utility room)
 _COMMON = [("open", "living_room", "kitchen", 3.0), ("open", "living_room", "dining_room", 3.0), ("open", "kitchen", "dining_room", 2.0),
-           ("closed", "kitchen", "laundry")]
+           ("closed", "kitchen", "utility_room")]
 CONNECTIONS = {
     "2room": _COMMON + [("open", "living_room", "entryway", 1.2), ("room", "living_room", "room1"), ("room", "living_room", "room2"),
                         ("closed", "living_room", "bathroom"), ("closed", "room1", "closet")],
@@ -566,7 +566,7 @@ class Environment:
         self.racks = []  # laundry drying indoors: dict(room, start, gMin, leftG) (agent, after a wash not dried in the dryer)
         self.real_balcony = "balcony" in house.room_ids  # only plans with a real balcony have one (House.room_ids)
         self.neighbours = Neighbours(0)  # the flats above and below; the Simulator gives it its seed
-        self.laundry_open = False  # the laundry room's outer window (no sensor; the person opens it, agent.laundry_window_visit)
+        self.utility_window_open = False  # the utility room's outer window (no sensor; the person opens it, agent.utility_window_visit)
         self.ac_hold = {}  # room -> compressor state of its air conditioner below the setpoint (dict(on, offAt))
         for r in house.room_ids:
             self.rooms[r] = dict(temperature=22, mass=22, humidity=45, pm25=15, co2=600, illuminance=0, noise=30)
@@ -625,7 +625,7 @@ class Environment:
         swap air quickly, so the minute is split into WINDOW_SUBSTEPS steps (2026-11-25: one step a minute gave 9.3 C
         after 10 min of airing in the office living room, 6 steps 11.0 C, 600 steps 11.3 C)"""
         H = self.house
-        n = WINDOW_SUBSTEPS if self.laundry_open or any(d.type == "window_contact" and d.state.get("contactSensor.contact") == "open"
+        n = WINDOW_SUBSTEPS if self.utility_window_open or any(d.type == "window_contact" and d.state.get("contactSensor.contact") == "open"
                                                          for d in H.devices.values()) else 1
         for i in range(n):
             self._step(ms, dt / n)
@@ -655,7 +655,7 @@ class Environment:
 
             occ = is_("occupancy_sensor", "presenceSensor", "presence", "present")
             light_on = is_("light", "switch", "switch", "on")
-            win_open = is_("window_contact", "contactSensor", "contact", "open") or (r == "laundry" and self.laundry_open)
+            win_open = is_("window_contact", "contactSensor", "contact", "open") or (r == "utility_room" and self.utility_window_open)
             is_open = win_open
             # what the room's windows and frames face: outdoors, or the balcony for the living room of a flat with one
             side = dict(temperature=bal0["temperature"], vapor=bal0["vapor"], pm25=bal0["pm25"], co2=bal0["co2"]) if RB and r == "living_room" else \
@@ -665,7 +665,7 @@ class Environment:
             if r == "balcony":  # outer glass instead of a window; leakier frames
                 B = E["balcony"]
                 E = dict(E, uWindow=B["uGlass"], shgc=B["shgc"], ach=B["ach"], windowHeightM=dict(E["windowHeightM"], large=B["glassHeightM"]))
-            elif r == "laundry":  # the rear utility balcony (2026-11-27): the front balcony's glass and frames [same assumptions]
+            elif r == "utility_room":  # the rear utility balcony (2026-11-27): the front balcony's glass and frames [same assumptions]
                 B = E["balcony"]
                 E = dict(E, uWindow=B["uGlass"], shgc=B["shgc"], ach=B["ach"])
             af = p["areaM2"]
@@ -686,7 +686,7 @@ class Environment:
             V = E["ventilator"]
             k_vent = V["ach"] / 60 if self.ventilator else 0.0  # outdoor air brought in by the ventilation unit, per minute
             rec = V["recoveryHeating"] if out["temperature"] < e["temperature"] else V["recoveryCooling"]
-            if r in ("balcony", "laundry"):
+            if r in ("balcony", "utility_room"):
                 k_vent = 0.0  # the ventilation unit serves the heated rooms
             k_side = k_open + k_inf  # air through the windows and frames (from outdoors, or from the balcony), per minute
             k_out = k_vent * (1 - rec)  # outdoor air from the ventilation unit (heat), per minute
@@ -773,13 +773,13 @@ class Environment:
             ta_mean = t_inf + (ta - t_inf) * ((1 - decay) / x if x > 1e-9 else 1.0)  # mean air temperature over the step
             ts = (h_is * ta_mean + b_s) / d_s
             # the downward share of the floor heating leaves to the flat below; the floor and ceiling slabs exchange heat with
-            # the flats below and above (NEIGHBOUR), all year; not the balcony and the laundry room, whose slabs face the
-            # neighbours' own (unheated) balcony and laundry room
-            # Laundry room (agreed 2026-11-27): the rear, unheated utility balcony with an outer window, as in Korean flats
+            # the flats below and above (NEIGHBOUR), all year; not the balcony and the utility room, whose slabs face the
+            # neighbours' own (unheated) balcony and utility room
+            # Utility room (agreed 2026-11-27): the rear, unheated utility balcony with an outer window, as in Korean flats
             # [assume, not checked against plans]: window on the kitchen's side, glass sqrt(area) x 1.5 m (room_profiles.json
             # glassM2), U and SHGC of the room windows; before: windowless, one insulated outer wall, slabs to heated
             # neighbours (with the 600 W dryer up to 41-48 C)
-            phi_nb = E["uPartyFloor"] * af * ((nb_above - tm) + (nb_below - tm)) if r not in ("balcony", "laundry") else 0.0
+            phi_nb = E["uPartyFloor"] * af * ((nb_above - tm) + (nb_below - tm)) if r not in ("balcony", "utility_room") else 0.0
             e["mass"] = tm + (h_ms * (ts - tm) + h_em * (t_side - tm) + phi_m + phi_nb) * sec / c_m
             if e.get("vapor") is None:
                 e["vapor"] = vapor_from_rh(e["humidity"], e["temperature"])

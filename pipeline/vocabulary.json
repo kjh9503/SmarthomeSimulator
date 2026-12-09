@@ -9,7 +9,7 @@
     "kitchen",
     "dining_room",
     "bathroom",
-    "laundry",
+    "utility_room",
     "closet",
     "entryway"
    ],
@@ -29,7 +29,7 @@
     "dining_room",
     "bathroom",
     "master_bathroom",
-    "laundry",
+    "utility_room",
     "closet",
     "hallway",
     "entryway",
@@ -53,7 +53,7 @@
     "dining_room",
     "bathroom",
     "master_bathroom",
-    "laundry",
+    "utility_room",
     "closet",
     "hallway",
     "entryway",
@@ -79,7 +79,7 @@
     "entryway",
     "hallway",
     "kitchen",
-    "laundry",
+    "utility_room",
     "living_room",
     "room1",
     "room2",
@@ -110,7 +110,7 @@
     "dining_room",
     "hallway",
     "kitchen",
-    "laundry",
+    "utility_room",
     "living_room",
     "room1",
     "room2",
@@ -143,7 +143,7 @@
     "entryway",
     "hallway",
     "kitchen",
-    "laundry",
+    "utility_room",
     "living_room",
     "room1",
     "room2",
@@ -175,7 +175,7 @@
     "entryway",
     "hallway",
     "kitchen",
-    "laundry",
+    "utility_room",
     "living_room",
     "room1",
     "room2",
@@ -207,7 +207,7 @@
     "entryway",
     "hallway",
     "kitchen",
-    "laundry",
+    "utility_room",
     "living_room",
     "room1",
     "room2",
@@ -250,7 +250,7 @@
     "entryway",
     "hallway",
     "kitchen",
-    "laundry",
+    "utility_room",
     "living_room",
     "room1",
     "room2",
@@ -332,7 +332,7 @@
     "bathroom",
     "master_bathroom",
     "kitchen",
-    "laundry"
+    "utility_room"
    ],
    "capabilities": [
     {
@@ -423,7 +423,7 @@
     "entryway",
     "hallway",
     "kitchen",
-    "laundry",
+    "utility_room",
     "living_room",
     "room1",
     "room2",
@@ -1111,7 +1111,7 @@
   "washer": {
    "label": "Washer",
    "rooms": [
-    "laundry"
+    "utility_room"
    ],
    "capabilities": [
     {
@@ -1182,7 +1182,7 @@
   "dryer": {
    "label": "Dryer",
    "rooms": [
-    "laundry"
+    "utility_room"
    ],
    "capabilities": [
     {
@@ -1285,7 +1285,7 @@
   "kitchen": "Kitchen",
   "dining_room": "Dining room",
   "bathroom": "Bathroom",
-  "laundry": "Laundry",
+  "utility_room": "Laundry",
   "closet": "Closet",
   "hallway": "Hallway",
   "entryway": "Entryway",

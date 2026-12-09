@@ -684,6 +684,15 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   constant about 4.5 min). The mass was 30.3 C when cooling started: south window without a curtain (about 600 W of sun at
   noon, 4.5 kWh on 06-06), no window opened. Rooms can only be aired or shaded where the profile has a window_contact or
   curtain device: test_office has no window_contact at all, the four profiles have a curtain in the living room only.
+- Room name: laundry -> utility_room (2026-12-09, user's decision). The room id "laundry" (다용도실) read like washing
+  clothes and was mixed up with laundry in that sense (laundryHabits, laundry_tick...), and the room's window flag
+  laundry_open read like an open washer. Renamed: room id and device ids (utility_room.washer, utility_room.dryer...),
+  label "Utility room", Environment.utility_window_open, agent.utility_window_visit, windowHabits.utilityRoomOpenAboveC,
+  summary windows.utilityWindowOpen / utilityWindowClosed. Kept: laundry for washing clothes (laundryHabits,
+  laundryRanges, sample_laundry_person.py, laundry_tick). DIFFERS FROM the Samsung Research format on purpose:
+  pipeline/event-formats-v3.json (left as received) has "roomId": "laundry" and "laundry.washer"; ours is utility_room.
+  Earlier entries in this file still say laundry room. Not changed: browser/ (not maintained) and tools/physics_script.json
+  (browser side).
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3

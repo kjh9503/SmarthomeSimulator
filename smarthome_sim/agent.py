@@ -93,14 +93,14 @@ LAUNDRY_WAIT_MIN = (5, 40)  # the laundry is dealt with this long after the wash
 COOL_ROOM = dict(kitchen="living_room", dining_room="living_room", hallway="living_room", entryway="living_room")  # no unit there: the living room's
 WINDOW_CLOSE_BELOW_K = 4.0
 BATH_FAN_AFTER_MIN = 15  # fan minutes after a shower without showerHabits.fanMinutesAfter (a newspaper's advice of 15+ min, Kyunghyang 2026-08-12) [assume]
-LAUNDRY_OPEN_DEFAULT_C = 28.0  # a profile with no window habits [assume]
+UTILITY_OPEN_DEFAULT_C = 28.0  # a profile with no window habits [assume]
 WINDOW_MIN_OPEN_MIN = 60  # a window opened for heat stays open at least this long (no data; avoids opening and closing every few minutes)
-# Laundry room window (agreed 2026-11-27, every person): on coming into the laundry room (the unheated rear utility balcony)
-# the person opens its outer window when the room is above windowHabits.laundryOpenAboveC (the persona's; without it the
+# Utility room window (agreed 2026-11-27, every person): on coming into the utility room (the unheated rear utility balcony)
+# the person opens its outer window when the room is above windowHabits.utilityRoomOpenAboveC (the persona's; without it the
 # persona's openAboveC), and keeps the door to the kitchen shut as always. Closing [our assumption, the user left it open]:
 # as the other windows opened for heat: for rain or snow (while home and awake), and on a later visit after
 # WINDOW_MIN_OPEN_MIN when the room is WINDOW_CLOSE_BELOW_K below the threshold or outdoor air is hotter than the room.
-# Not closed on leaving or at bedtime [assume]. The window has no sensor: no line, only its effect (Environment.laundry_open).
+# Not closed on leaving or at bedtime [assume]. The window has no sensor: no line, only its effect (Environment.utility_window_open).
 AIRING_SLOTS = [(9, 11, 55.8), (17, 19, 33.4)]  # local hours and the survey's share for one airing a day
 # ventilation habits (profile ventilationHabits, drawn by pipeline/sample_ventilation_person.py; agreed 2026-11-18): the
 # flat's ventilation unit (house.py PHYS envelope.ventilator) runs always / while someone is home / while the person is
@@ -255,8 +255,8 @@ class AgentRunner:
         self.win = profile.get("windowHabits")  # None: windows only by the profile's rules
         self.cool_stats = dict(switchedOn=0, setpoint=0, sleepOff=0, leaveOff=0, keptOn=0, unusedOff=0)
         self.win_stats = dict(hotOpen=0, closedCool=0, closedHotOutside=0, closedRain=0, closedForCooling=0, airings=0, sleepOpen=0, closedAtCheck=0,
-                              laundryOpen=0, laundryClosed=0)
-        self.laundry_opened = 0
+                              utilityWindowOpen=0, utilityWindowClosed=0)
+        self.utility_window_opened = 0
         self.airing_plan = {}  # local day -> list of dict(at, until, done)
         self.win_hot, self.win_airing = {}, set()  # windows the habit opened because of heat (id -> opened at) / for airing
         self.vent = profile.get("ventilationHabits")  # None: no ventilation unit running
@@ -630,8 +630,8 @@ class AgentRunner:
             self.sec = sec
             self.sim.clock.set_to(self.minute_ms + self.sec * 1000)
             n += self.phone.move_room(hop, WALK_STEPS)
-            if hop == "laundry" and hop == room:
-                self.laundry_window_visit()
+            if hop == "utility_room" and hop == room:
+                self.utility_window_visit()
             if door is not None and hop == "living_room" and self.door_to_close:
                 self.door_to_close = False
                 if self.win_is_open(door):
@@ -760,7 +760,7 @@ class AgentRunner:
                 self.end_act()
             room = S["room"]
             if S["place"] == "home" and not S["trip"] and room and not (room.startswith("room") or room in SLEEP_ROOMS_EXTRA):
-                self.go_to(self.real_room("bedroom"))  # agreed 2026-11-24: nobody falls asleep in the laundry room
+                self.go_to(self.real_room("bedroom"))  # agreed 2026-11-24: nobody falls asleep in the utility room
                 self.hb_stats["walkedToBed"] += 1
             out = done(ph.sleep())
         elif do == "phone.wake":
@@ -1106,7 +1106,7 @@ class AgentRunner:
 
     def home_base_tick(self, t):
         """layer A (agreed 2026-11-24): where the person is when no rule or habit is doing anything. In a room outside
-        the home-base rooms of the time band (laundry room, balcony...) they go back after errandMinutes; in a home-base
+        the home-base rooms of the time band (utility room, balcony...) they go back after errandMinutes; in a home-base
         room they choose again after stayMinutes (homeBaseHabits); a stove on in the kitchen or a TV on holds them"""
         if self.idle:
             return self.idle_tick(t)
@@ -1197,7 +1197,7 @@ class AgentRunner:
                 self.end_act()
         room = S["room"]
         everywhere = {r for k in self.idle for r in self.idle_rooms(k)}
-        if room not in everywhere:  # after an errand (laundry room, entryway...): a moment before the next thing
+        if room not in everywhere:  # after an errand (utility room, entryway...): a moment before the next thing
             if room != self.hb_room:
                 med = (self.hb or {}).get("errandMinutes", 3)
                 self.hb_room, self.hb_since = room, t
@@ -1326,20 +1326,20 @@ class AgentRunner:
             if back:
                 self.go_to(back)
 
-    def laundry_window_visit(self):
+    def utility_window_visit(self):
         W, env = self.win or {}, self.sim.house.env
-        if "laundry" not in env.rooms:
+        if "utility_room" not in env.rooms:
             return
-        t, out, temp = self.now(), outdoor_at(self.now()), env.rooms["laundry"]["temperature"]
-        th = W.get("laundryOpenAboveC", W.get("openAboveC", LAUNDRY_OPEN_DEFAULT_C))
+        t, out, temp = self.now(), outdoor_at(self.now()), env.rooms["utility_room"]["temperature"]
+        th = W.get("utilityRoomOpenAboveC", W.get("openAboveC", UTILITY_OPEN_DEFAULT_C))
         wet = out["weather"] in ("rain", "snow")
-        if not env.laundry_open:
+        if not env.utility_window_open:
             if not wet and temp > th:
-                env.laundry_open, self.laundry_opened = True, t
-                self.win_stats["laundryOpen"] += 1
-        elif wet or (t - self.laundry_opened >= WINDOW_MIN_OPEN_MIN * MIN_MS and (temp <= th - WINDOW_CLOSE_BELOW_K or out["temperature"] > temp + 1)):
-            env.laundry_open = False
-            self.win_stats["laundryClosed"] += 1
+                env.utility_window_open, self.utility_window_opened = True, t
+                self.win_stats["utilityWindowOpen"] += 1
+        elif wet or (t - self.utility_window_opened >= WINDOW_MIN_OPEN_MIN * MIN_MS and (temp <= th - WINDOW_CLOSE_BELOW_K or out["temperature"] > temp + 1)):
+            env.utility_window_open = False
+            self.win_stats["utilityWindowClosed"] += 1
 
     def window_tick(self, t):
         """awake at home: windows closed for rain; the room's window opened when it is hot inside and cooler outside, closed
@@ -1349,9 +1349,9 @@ class AgentRunner:
             return
         out, rooms = outdoor_at(t), self.sim.house.env.rooms
         if out["weather"] in ("rain", "snow"):
-            if self.sim.house.env.laundry_open:
-                self.sim.house.env.laundry_open = False
-                self.win_stats["laundryClosed"] += 1
+            if self.sim.house.env.utility_window_open:
+                self.sim.house.env.utility_window_open = False
+                self.win_stats["utilityWindowClosed"] += 1
             wins = sorted((d for d in self.sim.house.devices.values() if d.type == "window_contact"),
                           key=lambda d: d.id != "balcony.window_contact")  # the outer window before the sliding door
             for d in wins:
@@ -1467,10 +1467,10 @@ class AgentRunner:
 
     def laundry_behaviours(self, H):
         """routines made from laundryHabits (agreed 2026-11-21): washesPerWeek split into weekend mornings (09-12) and weekday
-        evenings (19-22) by the person's weekendShare; the person goes to the laundry room and starts the washer by hand"""
+        evenings (19-22) by the person's weekendShare; the person goes to the utility room and starts the washer by hand"""
         if not H or not H.get("washesPerWeek"):
             return []
-        w = self.sim.house.at("laundry", "washer") or next((d for d in self.sim.house.devices.values() if d.type == "washer"), None)
+        w = self.sim.house.at("utility_room", "washer") or next((d for d in self.sim.house.devices.values() if d.type == "washer"), None)
         if w is None:
             return []
         n = H["washesPerWeek"]
@@ -1491,10 +1491,10 @@ class AgentRunner:
     def laundry_tick(self, t):
         """after each wash, once the person is home and awake (LAUNDRY_WAIT_MIN after the wash ends at the earliest), the
         laundry goes into the dryer with the person's share (laundryHabits.dryerShare; started by hand, logged) or onto a
-        rack indoors: water (moisture.rackKg) released evenly over moisture.rackHours in the laundry room (else the living
+        rack indoors: water (moisture.rackKg) released evenly over moisture.rackHours in the utility room (else the living
         room), no line. A dryer a rule started since the wash counts as the dryer."""
         H, L, env, S = self.sim.house, self.laundry, self.sim.house.env, self.S
-        w = H.at("laundry", "washer") or next((d for d in H.devices.values() if d.type == "washer"), None)
+        w = H.at("utility_room", "washer") or next((d for d in H.devices.values() if d.type == "washer"), None)
         if w is None:
             return
         st = w.get("washerOperatingState", "machineState")
@@ -1528,7 +1528,7 @@ class AgentRunner:
                 self.laundry_stats["dried"] += 1
                 return
         # to a rack: first to the washer to take the laundry out (agreed 2026-12-02; before, the person went straight to
-        # the rack and never passed the laundry room), LAUNDRY_UNLOAD_MIN there, then to the rack
+        # the rack and never passed the utility room), LAUNDRY_UNLOAD_MIN there, then to the rack
         self.exec(dict(do="person.moveRoom", args=dict(room=w.roomId)))
         room = "balcony" if env.real_balcony else "living_room"  # agreed 2026-11-22: the balcony, else the living room
         L["rackPending"] = dict(room=room, at=t + int(self.uni(*LAUNDRY_UNLOAD_MIN) * MIN_MS), **{"from": w.roomId})

@@ -10,7 +10,7 @@ persona, `homeBaseRanges`:
                  "evening": {...}, "night": {...}},
     "weekends": {...},
     "stayMinutes": {"min": 30, "max": 90},      median time in a home-base room before choosing again
-    "errandMinutes": {"min": 1, "max": 4},      median time left in any other room (laundry, balcony...) after an errand
+    "errandMinutes": {"min": 1, "max": 4},      median time left in any other room (utility room, balcony...) after an errand
     "sofaSleepShare": {"min": 0, "max": 0.1}    share of bedtimes, starting in the living room, slept on the sofa
   }
 Bands: morning 05-09, day 09-18, evening 18-23, night 23-05. Rooms are role names (bedroom, study_room, living_room,

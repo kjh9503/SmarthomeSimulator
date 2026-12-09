@@ -1,23 +1,23 @@
 ## Home (one person, one house)
-- 2room: rooms room1, room2, living_room, kitchen, dining_room, bathroom, laundry, closet, entryway, balcony
-- 3room: rooms room1, room2, room3, living_room, kitchen, dining_room, bathroom, master_bathroom, laundry, closet, hallway, entryway, balcony
-- 4room: rooms room1, room2, room3, room4, living_room, kitchen, dining_room, bathroom, master_bathroom, laundry, closet, hallway, entryway, balcony
+- 2room: rooms room1, room2, living_room, kitchen, dining_room, bathroom, utility_room, closet, entryway, balcony
+- 3room: rooms room1, room2, room3, living_room, kitchen, dining_room, bathroom, master_bathroom, utility_room, closet, hallway, entryway, balcony
+- 4room: rooms room1, room2, room3, room4, living_room, kitchen, dining_room, bathroom, master_bathroom, utility_room, closet, hallway, entryway, balcony
 - room1..room4 can play any role (bedroom, study room, nursery, kids' room, home office); balcony is outdoors.
 
 ## Home devices (device type: rooms | capability.attribute values | commands)
-- temperature_sensor: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, laundry, living_room, room1, room2, room3, room4 | temperatureMeasurement.temperature=number C
-- humidity_sensor: balcony, bathroom, master_bathroom, closet, dining_room, hallway, kitchen, laundry, living_room, room1, room2, room3, room4 | relativeHumidityMeasurement.humidity=integer % 0-100
-- light_sensor: bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, laundry, living_room, room1, room2, room3, room4 | illuminanceMeasurement.illuminance=number lux
-- occupancy_sensor: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, laundry, living_room, room1, room2, room3, room4 | presenceSensor.presence=present|not present
-- air_quality_sensor: balcony, dining_room, entryway, hallway, kitchen, laundry, living_room, room1, room2, room3, room4 | fineDustSensor.fineDustLevel=number µg/m³; carbonDioxideMeasurement.carbonDioxide=number ppm
-- noise_sensor: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, laundry, living_room, room1, room2, room3, room4 | soundPressureLevel.soundPressureLevel=number dB
+- temperature_sensor: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | temperatureMeasurement.temperature=number C
+- humidity_sensor: balcony, bathroom, master_bathroom, closet, dining_room, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | relativeHumidityMeasurement.humidity=integer % 0-100
+- light_sensor: bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | illuminanceMeasurement.illuminance=number lux
+- occupancy_sensor: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | presenceSensor.presence=present|not present
+- air_quality_sensor: balcony, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | fineDustSensor.fineDustLevel=number µg/m³; carbonDioxideMeasurement.carbonDioxide=number ppm
+- noise_sensor: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | soundPressureLevel.soundPressureLevel=number dB
 - door_contact: balcony, entryway | contactSensor.contact=open|closed
 - window_contact: living_room, room1, room2, room3, room4 | contactSensor.contact=open|closed
-- water_leak_sensor: bathroom, master_bathroom, kitchen, laundry | waterSensor.water=dry|wet
+- water_leak_sensor: bathroom, master_bathroom, kitchen, utility_room | waterSensor.water=dry|wet
 - smoke_alarm: kitchen | smokeDetector.smoke=clear|detected
 - doorbell: entryway | button.button=pushed
 - wifi_router: living_room | connectedDevices.connectedDevices=integer
-- light: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, laundry, living_room, room1, room2, room3, room4 | switch.switch=on|off; cmd on(), off()
+- light: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | switch.switch=on|off; cmd on(), off()
 - lamp: living_room, room1, room2, room3, room4 | switch.switch=on|off; cmd on(), off(); switchLevel.level=integer 0-100; cmd setLevel(level); colorTemperature.colorTemperature=integer K 2700-6500; cmd setColorTemperature(K)
 - heating_cooling_unit: kitchen, living_room, room1, room2, room3, room4 | thermostatMode.thermostatMode=off|cool; cmd setThermostatMode(mode); thermostatCoolingSetpoint.coolingSetpoint=number C; cmd setCoolingSetpoint(C)
 - floor_heating: kitchen, living_room, room1, room2, room3, room4 | thermostatMode.thermostatMode=off|heat; cmd setThermostatMode(mode); thermostatHeatingSetpoint.heatingSetpoint=number C; cmd setHeatingSetpoint(C); thermostatOperatingState.thermostatOperatingState=idle|heating; sim.heatingTimer.onTimer=integer min; sim.heatingTimer.offTimer=integer min; cmd setOnTimer(minutes), setOffTimer(minutes), cancelTimer()
@@ -29,8 +29,8 @@
 - dishwasher: kitchen | dishwasherOperatingState.machineState=stop|run|pause; dishwasherOperatingState.dishwasherJobState=none|wash|finish; dishwasherOperatingState.completionTime=string; cmd setMachineState(state); contactSensor.contact=open|closed
 - oven: kitchen | mode.mode=off|bake|convection; cmd setMode(mode); temperatureSetpoint.temperatureSetpoint=number C; cmd setTemperatureSetpoint(C); temperatureMeasurement.temperature=number C; contactSensor.contact=open|closed; ovenOperatingState.machineState=ready|running|paused; ovenOperatingState.ovenJobState=ready|preheat|cooking
 - stove: kitchen | switch.switch=on|off; cmd on(), off()
-- washer: laundry | washerOperatingState.machineState=stop|run|pause; washerOperatingState.washerJobState=none|wash|finish; washerOperatingState.completionTime=string; cmd setMachineState(state); mode.mode=normal|quick|bedding; cmd setMode(mode) | washer modes: normal, quick, bedding
-- dryer: laundry | dryerOperatingState.machineState=stop|run|pause; dryerOperatingState.dryerJobState=none|drying|finished; dryerOperatingState.completionTime=string; cmd setMachineState(state); mode.mode=normal|delicate; cmd setMode(mode)
+- washer: utility_room | washerOperatingState.machineState=stop|run|pause; washerOperatingState.washerJobState=none|wash|finish; washerOperatingState.completionTime=string; cmd setMachineState(state); mode.mode=normal|quick|bedding; cmd setMode(mode) | washer modes: normal, quick, bedding
+- dryer: utility_room | dryerOperatingState.machineState=stop|run|pause; dryerOperatingState.dryerJobState=none|drying|finished; dryerOperatingState.completionTime=string; cmd setMachineState(state); mode.mode=normal|delicate; cmd setMode(mode)
 - lock: entryway | lock.lock=locked|unlocked; cmd lock(), unlock()
 
 ## Home device alerts the phone receives (SmartThings app notifications)

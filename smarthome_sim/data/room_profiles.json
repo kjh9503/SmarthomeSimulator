@@ -41,7 +41,7 @@
     "windowSize": "none",
     "exteriorWalls": 0
    },
-   "laundry": {
+   "utility_room": {
     "areaM2": 2.6,
     "window": "N",
     "windowSize": "medium",
@@ -104,7 +104,7 @@
     "windowSize": "none",
     "exteriorWalls": 0
    },
-   "laundry": {
+   "utility_room": {
     "areaM2": 2.4,
     "window": "W",
     "windowSize": "medium",
@@ -167,7 +167,7 @@
     "windowSize": "none",
     "exteriorWalls": 0
    },
-   "laundry": {
+   "utility_room": {
     "areaM2": 2.6,
     "window": "W",
     "windowSize": "medium",
@@ -236,7 +236,7 @@
     "windowSize": "none",
     "exteriorWalls": 0
    },
-   "laundry": {
+   "utility_room": {
     "areaM2": 2.3,
     "window": "N",
     "windowSize": "medium",
@@ -324,7 +324,7 @@
     "windowSize": "none",
     "exteriorWalls": 0
    },
-   "laundry": {
+   "utility_room": {
     "areaM2": 2.3,
     "window": "NW",
     "windowSize": "medium",
@@ -412,7 +412,7 @@
     "windowSize": "none",
     "exteriorWalls": 0
    },
-   "laundry": {
+   "utility_room": {
     "areaM2": 1.9,
     "window": "E",
     "windowSize": "medium",
@@ -499,7 +499,7 @@
     "windowSize": "none",
     "exteriorWalls": 0
    },
-   "laundry": {
+   "utility_room": {
     "areaM2": 3.9,
     "window": "N",
     "windowSize": "medium",
@@ -593,7 +593,7 @@
     "windowSize": "none",
     "exteriorWalls": 0
    },
-   "laundry": {
+   "utility_room": {
     "areaM2": 3.1,
     "window": "NW",
     "windowSize": "medium",
@@ -687,7 +687,7 @@
     "windowSize": "none",
     "exteriorWalls": 0
    },
-   "laundry": {
+   "utility_room": {
     "areaM2": 3.9,
     "window": "W",
     "windowSize": "medium",
