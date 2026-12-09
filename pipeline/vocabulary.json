@@ -301,7 +301,9 @@
     "room1",
     "room2",
     "room3",
-    "room4"
+    "room4",
+   "kitchen",
+   "utility_room"
    ],
    "capabilities": [
     {

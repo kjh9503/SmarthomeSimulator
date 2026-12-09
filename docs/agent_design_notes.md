@@ -693,6 +693,17 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   pipeline/event-formats-v3.json (left as received) has "roomId": "laundry" and "laundry.washer"; ours is utility_room.
   Earlier entries in this file still say laundry room. Not changed: browser/ (not maintained) and tools/physics_script.json
   (browser side).
+- Kitchen and utility room windows are window devices (2026-12-09, agreed). Before, the kitchen had no window device
+  (its window could not open) and the utility room's window was a flag of its own (no sensor possible). Now
+  device_spec.jsonl gives window_contact to kitchen and utility_room too; whether it writes a line follows the persona's
+  windowSensors (schema enum and vocabulary widened; the four test profiles list neither, so no lines). The utility room
+  window keeps its own rule (utility_window_visit: opened on going in above utilityRoomOpenAboveC, closed for rain or on a
+  later visit) and is left out of the heat habit and of the bedtime / leaving closing (UTILITY_WINDOW). The kitchen window
+  follows the heat habit like the other rooms (opened while the person is in the kitchen). summary windows.openedByRoom
+  counts every opening by room, sensor or not. Check [ours, 1 year, 063 / office / remote / retiree, before -> after]:
+  kitchen openings 135 / - / - / 160 (office and remote: summerOpen false); utility room 31 -> 23 / 34 -> 28 / 38 -> 41 /
+  31 -> 27; hotOpen 413 -> 560 / 0 / 0 / 438 -> 547; lines 620,693 -> 624,060 / 536,621 -> 536,697 / 597,630 -> 600,414 /
+  627,830 -> 621,673; order checks all 0.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3

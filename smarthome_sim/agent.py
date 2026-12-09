@@ -100,7 +100,10 @@ WINDOW_MIN_OPEN_MIN = 60  # a window opened for heat stays open at least this lo
 # persona's openAboveC), and keeps the door to the kitchen shut as always. Closing [our assumption, the user left it open]:
 # as the other windows opened for heat: for rain or snow (while home and awake), and on a later visit after
 # WINDOW_MIN_OPEN_MIN when the room is WINDOW_CLOSE_BELOW_K below the threshold or outdoor air is hotter than the room.
-# Not closed on leaving or at bedtime [assume]. The window has no sensor: no line, only its effect (Environment.utility_window_open).
+# Not closed on leaving or at bedtime [assume]. Since 2026-12-09 the window is a window device (utility_room.window_contact,
+# as the other windows): it writes a line only when the persona's windowSensors lists utility_room; before, a flag of its own
+# with no sensor (Environment.laundry_open). The heat habit of window_tick and the bedtime / leaving closing leave it alone.
+UTILITY_WINDOW = "utility_room.window_contact"
 AIRING_SLOTS = [(9, 11, 55.8), (17, 19, 33.4)]  # local hours and the survey's share for one airing a day
 # ventilation habits (profile ventilationHabits, drawn by pipeline/sample_ventilation_person.py; agreed 2026-11-18): the
 # flat's ventilation unit (house.py PHYS envelope.ventilator) runs always / while someone is home / while the person is
@@ -254,6 +257,7 @@ class AgentRunner:
         self.cool = profile.get("coolingHabits")  # None: cooling only by the profile's rules
         self.win = profile.get("windowHabits")  # None: windows only by the profile's rules
         self.cool_stats = dict(switchedOn=0, setpoint=0, sleepOff=0, leaveOff=0, keptOn=0, unusedOff=0)
+        self.win_opened_by_room = {}  # every window opened by the person's window habits, sensor or not (summary)
         self.win_stats = dict(hotOpen=0, closedCool=0, closedHotOutside=0, closedRain=0, closedForCooling=0, airings=0, sleepOpen=0, closedAtCheck=0,
                               utilityWindowOpen=0, utilityWindowClosed=0)
         self.utility_window_opened = 0
@@ -1090,6 +1094,8 @@ class AgentRunner:
 
     def win_set(self, d, value):
         out = self.exec(dict(do="home.record", args=dict(device=d.id, capability="contactSensor", attribute="contact", value=value)))
+        if out["result"] == "done" and value == "open":
+            self.win_opened_by_room[d.roomId] = self.win_opened_by_room.get(d.roomId, 0) + 1
         if out["result"] == "done" and value == "closed":
             self.win_hot.pop(d.id, None)
             self.win_airing.discard(d.id)
@@ -1328,18 +1334,19 @@ class AgentRunner:
 
     def utility_window_visit(self):
         W, env = self.win or {}, self.sim.house.env
-        if "utility_room" not in env.rooms:
+        d = self.win_dev("utility_room")
+        if d is None:
             return
         t, out, temp = self.now(), outdoor_at(self.now()), env.rooms["utility_room"]["temperature"]
         th = W.get("utilityRoomOpenAboveC", W.get("openAboveC", UTILITY_OPEN_DEFAULT_C))
         wet = out["weather"] in ("rain", "snow")
-        if not env.utility_window_open:
-            if not wet and temp > th:
-                env.utility_window_open, self.utility_window_opened = True, t
+        if not self.win_is_open(d):
+            if not wet and temp > th and self.win_set(d, "open")["result"] == "done":
+                self.utility_window_opened = t
                 self.win_stats["utilityWindowOpen"] += 1
         elif wet or (t - self.utility_window_opened >= WINDOW_MIN_OPEN_MIN * MIN_MS and (temp <= th - WINDOW_CLOSE_BELOW_K or out["temperature"] > temp + 1)):
-            env.utility_window_open = False
-            self.win_stats["utilityWindowClosed"] += 1
+            if self.win_set(d, "closed")["result"] == "done":
+                self.win_stats["utilityWindowClosed"] += 1
 
     def window_tick(self, t):
         """awake at home: windows closed for rain; the room's window opened when it is hot inside and cooler outside, closed
@@ -1349,17 +1356,14 @@ class AgentRunner:
             return
         out, rooms = outdoor_at(t), self.sim.house.env.rooms
         if out["weather"] in ("rain", "snow"):
-            if self.sim.house.env.utility_window_open:
-                self.sim.house.env.utility_window_open = False
-                self.win_stats["utilityWindowClosed"] += 1
             wins = sorted((d for d in self.sim.house.devices.values() if d.type == "window_contact"),
                           key=lambda d: d.id != "balcony.window_contact")  # the outer window before the sliding door
             for d in wins:
                 if self.win_is_open(d) and self.win_set(d, "closed")["result"] == "done":
-                    self.win_stats["closedRain"] += 1
+                    self.win_stats["utilityWindowClosed" if d.id == UTILITY_WINDOW else "closedRain"] += 1
             return
         d = self.win_dev(S["room"])
-        if d is not None and d.id not in self.win_airing and d.id != "balcony.window_contact":  # the outer window follows the living room window, laundry and rain
+        if d is not None and d.id not in self.win_airing and d.id not in ("balcony.window_contact", UTILITY_WINDOW):  # the outer window follows the living room window, laundry and rain
             temp = rooms[d.roomId]["temperature"]
             unit = self.cool_unit(S["room"])
             cooling = unit is not None and unit.get("thermostatMode", "thermostatMode") == "cool"
@@ -1423,7 +1427,7 @@ class AgentRunner:
         out, rooms = outdoor_at(t), self.sim.house.env.rooms
         outer = self.outer_win()
         for d in list(self.sim.house.devices.values()):
-            if d.type != "window_contact" or not self.win_is_open(d) or d is outer:
+            if d.type != "window_contact" or not self.win_is_open(d) or d is outer or d.id == UTILITY_WINDOW:
                 continue
             if (moment == "bedtime" and W.get("sleepOpen") and out["meanTemperature"] >= HEAT_SEASON_MEAN_C
                     and out["weather"] not in ("rain", "snow") and rooms[d.roomId]["temperature"] > out["temperature"]):
@@ -2380,7 +2384,7 @@ class AgentRunner:
                        cooking=dict(times=len(c), minutesMedian=q(0.5), minutesP10=q(0.1), minutesP90=q(0.9), minutesMax=c[-1] if c else None),
                        behaviours=self.stats, checks=self.check_stats, planSkips=plan_check, heating=dict(self.heat_stats, kWh=round(sum(self.sim.house.env.heat_wh.values()) / 1000, 1),
                                        kWhPerM2=round(sum(self.sim.house.env.heat_wh.values()) / 1000 / self.sim.house.profile["areaM2"], 1)),
-                       cooling=dict(habits=self.cool, **self.cool_stats), windows=dict(habits=self.win, **self.win_stats),
+                       cooling=dict(habits=self.cool, **self.cool_stats), windows=dict(habits=self.win, **self.win_stats, openedByRoom=self.win_opened_by_room),
                        hood=dict(habits=self.hood, **self.hood_stats), showers=dict(habits=self.prof_shower, **self.shower_stats),
                        laundry=dict(habits=self.laundry_h, **self.laundry_stats),
                        homeBase=dict(habits=self.hb, **self.hb_stats),
