@@ -704,6 +704,17 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   kitchen openings 135 / - / - / 160 (office and remote: summerOpen false); utility room 31 -> 23 / 34 -> 28 / 38 -> 41 /
   31 -> 27; hotOpen 413 -> 560 / 0 / 0 / 438 -> 547; lines 620,693 -> 624,060 / 536,621 -> 536,697 / 597,630 -> 600,414 /
   627,830 -> 621,673; order checks all 0.
+- Kitchen / utility room window combinations (2026-12-09). Sources: no share of flats with or without these windows
+  found; kitchens without an outer window are common in "flat" units on the corner of L-shaped blocks (Hankyung
+  2017-11-15), mid units of tower blocks (LH 2013 press) and mixed-use towers (Hankyung 2018-11-28); building forms in
+  Daegu 2000s complexes: flat 42.3%, modified flat 25.5%, modified tower 28.0%, tower 4.2% (blocks, not units). Kitchen
+  window now 0.72 m2 (1200 x 600, a common size per a community comment; before 0.15 x area = 1.0-1.4 m2); utility room
+  window size unchanged [assume]; a utility room without one keeps the plain envelope. Year runs [ours, 4 profiles x 4
+  combinations, one seed each]: the kitchen window changes kitchen and living room means by 0.5 K and 1 %RH or less,
+  cooking peaks without a consistent direction; the utility room window sets the utility room: winter 11.8-12.4 C with,
+  18.9-19.4 C without, lowest 3.6-5.0 vs 13.5-14.2 C, winter RH 28.6-33.4 vs 19.1-23.3%; heating with it +100-230 kWh a
+  year (k1u1 vs k1u0: +5% / +12% / +7% / +9%). Living room within 0.3 K in every case. Unchanged by any combination:
+  utility room year maximum 43-51 C, winter living room RH 15.7-19.9%.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
