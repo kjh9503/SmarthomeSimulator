@@ -664,7 +664,8 @@ class Environment:
             if r == "balcony":  # outer glass instead of a window; leakier frames
                 B = E["balcony"]
                 E = dict(E, uWindow=B["uGlass"], shgc=B["shgc"], ach=B["ach"], windowHeightM=dict(E["windowHeightM"], large=B["glassHeightM"]))
-            elif r == "utility_room":  # the rear utility balcony (2026-11-27): the front balcony's glass and frames [same assumptions]
+            elif r == "utility_room" and p.get("glassM2"):  # the rear utility balcony (2026-11-27): the front balcony's glass and frames
+                # [same assumptions]; a utility room without an outer window keeps the plain envelope (2026-12-09)
                 B = E["balcony"]
                 E = dict(E, uWindow=B["uGlass"], shgc=B["shgc"], ach=B["ach"])
             af = p["areaM2"]

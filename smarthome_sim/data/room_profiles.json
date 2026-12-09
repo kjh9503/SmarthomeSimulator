@@ -27,7 +27,8 @@
     "areaM2": 4.7,
     "window": "N",
     "windowSize": "small",
-    "exteriorWalls": 1
+    "exteriorWalls": 1,
+    "glassM2": 0.72
    },
    "dining_room": {
     "areaM2": 3.3,
@@ -90,7 +91,8 @@
     "areaM2": 4.3,
     "window": "W",
     "windowSize": "small",
-    "exteriorWalls": 1
+    "exteriorWalls": 1,
+    "glassM2": 0.72
    },
    "dining_room": {
     "areaM2": 3.0,
@@ -153,7 +155,8 @@
     "areaM2": 4.7,
     "window": "W",
     "windowSize": "small",
-    "exteriorWalls": 1
+    "exteriorWalls": 1,
+    "glassM2": 0.72
    },
    "dining_room": {
     "areaM2": 3.3,
@@ -222,7 +225,8 @@
     "areaM2": 7.5,
     "window": "N",
     "windowSize": "small",
-    "exteriorWalls": 1
+    "exteriorWalls": 1,
+    "glassM2": 0.72
    },
    "dining_room": {
     "areaM2": 5.8,
@@ -310,7 +314,8 @@
     "areaM2": 7.5,
     "window": "NW",
     "windowSize": "small",
-    "exteriorWalls": 1
+    "exteriorWalls": 1,
+    "glassM2": 0.72
    },
    "dining_room": {
     "areaM2": 5.8,
@@ -398,7 +403,8 @@
     "areaM2": 6.5,
     "window": "E",
     "windowSize": "small",
-    "exteriorWalls": 1
+    "exteriorWalls": 1,
+    "glassM2": 0.72
    },
    "dining_room": {
     "areaM2": 5.1,
@@ -485,7 +491,8 @@
     "areaM2": 9.2,
     "window": "N",
     "windowSize": "small",
-    "exteriorWalls": 1
+    "exteriorWalls": 1,
+    "glassM2": 0.72
    },
    "dining_room": {
     "areaM2": 8.1,
@@ -579,7 +586,8 @@
     "areaM2": 8.2,
     "window": "NW",
     "windowSize": "small",
-    "exteriorWalls": 1
+    "exteriorWalls": 1,
+    "glassM2": 0.72
    },
    "dining_room": {
     "areaM2": 7.2,
@@ -673,7 +681,8 @@
     "areaM2": 9.2,
     "window": "W",
     "windowSize": "small",
-    "exteriorWalls": 1
+    "exteriorWalls": 1,
+    "glassM2": 0.72
    },
    "dining_room": {
     "areaM2": 8.1,
