@@ -739,7 +739,9 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   / 464 -> 987 / 446 -> 1,297 / 448 -> 1,200 a year; summer bedroom means within 0.1-0.8 K (remote -0.8 K); cooling hours
   0 / 1,039 -> 837 / 0 / 291 -> 209; days with more than 400 temperature lines 0 / 79 -> 57 / 0 / 19 -> 17. Order checks 0
   except 063 F3 = 2 (2026-11-06 20:20: the SmartThings app still in the foreground when the screen went off; no curtain
-  action then; not investigated yet).
+  action then; fixed 2026-12-10: due_loose ran leftover app-task steps chain by chain, so a later close of one chain
+  ran before an earlier step of another, which then planned the screen-off before the close; now in time order across
+  chains. Recheck [ours, 1 year, 4 profiles]: every order check 0, line counts unchanged).
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
