@@ -182,7 +182,8 @@ Only the entrance door has an open/close sensor in every flat. A window sensor i
 `windowSensors.rooms` from the persona: often none, sometimes a few (living room, a bedroom), rarely every window;
 `balcony` means the balcony's outer window (flats of 84 m2 and more only). Only 3room-A/B and 4room-A/B/C have a
 balcony; 2room-A/B/C and 3room-C are expanded and have no balcony at all (no room, devices or way to it): no rule,
-room weight or activity room may use it there. Windows without a sensor still open and close
+room weight or activity room may use it there. The kitchen has an outer window only in the flat plans (2room-A/B,
+3room-A/C, 4room-A/C), not in the tower plans (2room-C, 3room-B, 4room-B); every utility room has one. Windows without a sensor still open and close
 (the physics is the same), they only write no line. A PATTERN may use a window_contact only of a room in this list.
 Give one sentence in `windowSensors.reason`. No data on how common window sensors are: say so in notes.
 

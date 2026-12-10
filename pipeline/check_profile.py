@@ -120,9 +120,14 @@ def main():
         for b in prof["behaviours"]:
             if b["kind"] != "pattern":
                 continue
-            for r in ("living_room", "room1", "room2", "room3", "room4", "balcony"):
+            for r in ("living_room", "room1", "room2", "room3", "room4", "kitchen", "utility_room", "balcony"):
                 if f"{r}.window_contact" in json.dumps(b) and r not in ws["rooms"]:
                     out.append(("ERROR", b["id"], f"pattern uses {r}.window_contact but windowSensors has no {r}: that window writes no line"))
+        plans = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "smarthome_sim", "data", "room_profiles.json")))
+        rooms = plans.get(prof.get("variant"), {}).get("rooms", {})
+        for r in ws["rooms"]:
+            if r != "balcony" and rooms and not rooms.get(r, {}).get("window"):
+                out.append(("ERROR", "-", f"windowSensors has {r} but {prof.get('variant')} has no outer window there"))
         if "balcony" in ws["rooms"] and prof.get("variant") not in REAL_BALCONY:
             out.append(("ERROR", "-", f"windowSensors has balcony but {prof.get('variant')} has no real balcony"))
     if "heatingRanges" in prof and "heatingHabits" not in prof:

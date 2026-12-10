@@ -421,6 +421,8 @@ class House:
         by_room = {r: [] for r in self.room_ids}
         for d in spec:
             for i, r in enumerate(d["rooms"]):
+                if d["device"] == "window_contact" and r != "balcony" and not self.profile["rooms"].get(r, {}).get("window"):
+                    continue  # no outer window in this plan (2026-12-10: kitchens of the tower plans)
                 if r in by_room and (d["device"], r) not in DEVICE_EXCLUDE[self.type]:
                     by_room[r].append(Device(d["deviceIds"][i], d["device"], r, d["capabilities"]))
         self.devices = {}
@@ -664,10 +666,14 @@ class Environment:
             if r == "balcony":  # outer glass instead of a window; leakier frames
                 B = E["balcony"]
                 E = dict(E, uWindow=B["uGlass"], shgc=B["shgc"], ach=B["ach"], windowHeightM=dict(E["windowHeightM"], large=B["glassHeightM"]))
-            elif r == "utility_room" and p.get("glassM2"):  # the rear utility balcony (2026-11-27): the front balcony's glass and frames
-                # [same assumptions]; a utility room without an outer window keeps the plain envelope (2026-12-09)
+            elif r == "utility_room" and p.get("glassM2"):  # the rear utility balcony (2026-11-27): the front balcony's glass U
+                # [assume]; a utility room without an outer window keeps the plain envelope (2026-12-09). Sun and leakage
+                # (2026-12-10): SHGC 0.63 = clear double glazing 0.7 (Korean patent KR101338923B1: "0.7 or more") x frame
+                # factor 0.9 (energy-saving plan guide 2017, when the frame is unknown); leakage 0.1 /h (apartments with the
+                # outer windows shut, 0.07-0.1 /h measured; koreascience JAKO201654942433481). Before: the front balcony's
+                # SHGC 0.7 and 1.0 /h [assume]
                 B = E["balcony"]
-                E = dict(E, uWindow=B["uGlass"], shgc=B["shgc"], ach=B["ach"])
+                E = dict(E, uWindow=B["uGlass"], shgc=0.63, ach=0.1)
             af = p["areaM2"]
             vol = af * PHYS["ceilingM"]
             k_open = 0.0

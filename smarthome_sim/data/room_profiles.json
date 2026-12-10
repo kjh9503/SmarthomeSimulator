@@ -153,10 +153,9 @@
    },
    "kitchen": {
     "areaM2": 4.7,
-    "window": "W",
-    "windowSize": "small",
-    "exteriorWalls": 1,
-    "glassM2": 0.72
+    "window": null,
+    "windowSize": "none",
+    "exteriorWalls": 1
    },
    "dining_room": {
     "areaM2": 3.3,
@@ -312,10 +311,9 @@
    },
    "kitchen": {
     "areaM2": 7.5,
-    "window": "NW",
-    "windowSize": "small",
-    "exteriorWalls": 1,
-    "glassM2": 0.72
+    "window": null,
+    "windowSize": "none",
+    "exteriorWalls": 1
    },
    "dining_room": {
     "areaM2": 5.8,
@@ -584,10 +582,9 @@
    },
    "kitchen": {
     "areaM2": 8.2,
-    "window": "NW",
-    "windowSize": "small",
-    "exteriorWalls": 1,
-    "glassM2": 0.72
+    "window": null,
+    "windowSize": "none",
+    "exteriorWalls": 1
    },
    "dining_room": {
     "areaM2": 7.2,

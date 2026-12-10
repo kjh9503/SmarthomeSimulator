@@ -715,6 +715,19 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   18.9-19.4 C without, lowest 3.6-5.0 vs 13.5-14.2 C, winter RH 28.6-33.4 vs 19.1-23.3%; heating with it +100-230 kWh a
   year (k1u1 vs k1u0: +5% / +12% / +7% / +9%). Living room within 0.3 K in every case. Unchanged by any combination:
   utility room year maximum 43-51 C, winter living room RH 15.7-19.9%.
+- Utility room heat (2026-12-10). Year maximum 43-51 C traced [ours, 063, year runs, one change each]: summer mean when
+  the dryer had not run for 6 h 30.1 C (kitchen +3.2 K); dryer heat off 30.0 (+3.0); slabs to the neighbours 29.5 (+2.6);
+  door to the kitchen open 27.4 (+0.4), max 35.2. The door is kept closed in real flats (user), so the room holds the heat
+  from its glass and the outdoor air; the dryer adds 7-12 K while it runs (US laundry rooms with heat-pump dryers: about
+  8-9 K, ACEEE 2016, Slipstream). Glass and leakage set from data: SHGC 0.63 (clear double glazing 0.7 x frame factor
+  0.9), leakage 0.1 /h (apartments with outer windows shut 0.07-0.1 /h); before 0.7 and 1.0 /h. Tested: SHGC 0.45 ->
+  +2.4 K, leakage 0.1 -> +3.6 K, both -> +3.6 K. No measured utility-room temperature found (one resident: near 50 C with
+  the air-conditioner's outdoor unit inside, Hankyung apt. news). Closed here (user, 2026-12-10).
+- Kitchen windows by plan (2026-12-10, agreed): flat plans (2room-A/B, 3room-A/C, 4room-A/C) keep a 0.72 m2 kitchen
+  window; tower plans (2room-C, 3room-B, 4room-B) have none (window None, size none; no window_contact there: House
+  skips a window device where the plan has no outer window). Three of nine plans, close to the tower share of Daegu
+  blocks (modified tower 28.0% + tower 4.2%). Every utility room keeps its window (no data on ones without).
+  check_profile.py: windowSensors on a window the plan lacks is an error; the prompt states the rule.
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
