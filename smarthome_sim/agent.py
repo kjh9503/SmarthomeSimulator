@@ -1774,10 +1774,15 @@ class AgentRunner:
         if not self.loose_chains or self.in_due:
             return
         self.in_due, now = True, self.now()
-        for c in list(self.loose_chains):
-            self.chain_events(c, to_ms, None)
-            if c["i"] >= len(c["events"]):
-                self.loose_chains.remove(c)
+        # in time order across the chains (2026-12-10): before, chain by chain, so a later close of one chain could run
+        # before an earlier step of another (063, 2026-11-06 20:20: SmartThings closed at :29 first, then an older chain's
+        # step at :17 saw no app in front and planned the screen-off at :19, before the close: order check F3)
+        while True:
+            live = sorted((c for c in self.loose_chains if c["i"] < len(c["events"])), key=lambda c: c["at"])
+            if not live or live[0]["at"] >= to_ms:
+                break
+            self.chain_events(live[0], min(to_ms, live[1]["at"] + 1) if len(live) > 1 else to_ms, None)
+        self.loose_chains = [c for c in self.loose_chains if c["i"] < len(c["events"])]
         self.in_due = False
         self.sim.clock.set_to(now)
 
