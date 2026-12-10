@@ -728,6 +728,18 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   skips a window device where the plan has no outer window). Three of nine plans, close to the tower share of Daegu
   blocks (modified tower 28.0% + tower 4.2%). Every utility room keeps its window (no data on ones without).
   check_profile.py: windowSensors on a window the plan lacks is an error; the prompt states the rule.
+- Bedroom smart curtains (2026-12-10, agreed). SmartThings has a Window Shade capability (open / close / presetPosition;
+  states open, closed, opening, closing, partially open, unknown) with a Zigbee default driver, and Samsung's Korean
+  SmartThings shop sells curtain motors (Somfy IoT, Aqara). Every bedroom (room1-4) now has a curtain device like the
+  living room's (logged); the person moves it by profile curtainHabits [common sense, the persona's, no data]:
+  bedroomCloseAt dark / bedtime / never, bedroomOpenAt wake / never, hotDayKeepClosed (outdoor daily mean >= 25 C),
+  balconyGlass (a curtain on the balcony glass drawn with the living room's; house.py). The living room curtain keeps the
+  profile's routines. Bedrooms start open (closed if bedroomOpenAt is never). Schema, prompt, check_profile and the four
+  test profiles updated. Check [ours, 1 year, 063 / office / remote / retiree, before -> after]: curtain lines 491 -> 1,200
+  / 464 -> 987 / 446 -> 1,297 / 448 -> 1,200 a year; summer bedroom means within 0.1-0.8 K (remote -0.8 K); cooling hours
+  0 / 1,039 -> 837 / 0 / 291 -> 209; days with more than 400 temperature lines 0 / 79 -> 57 / 0 / 19 -> 17. Order checks 0
+  except 063 F3 = 2 (2026-11-06 20:20: the SmartThings app still in the foreground when the screen went off; no curtain
+  action then; not investigated yet).
 - Neighbours above and below, all year from measurement (agreed 2026-11-26). Before (2026-11-05): 22 C [our assumption]
   while the outdoor daily mean was below 15 C, otherwise no heat flow at all (the old "same temperature as this flat"
   assumption left over, never decided for summer), so a closed flat kept all its summer heat. Now Yun et al. 2020 table 3
