@@ -566,6 +566,7 @@ class Environment:
         self.shower = None  # (room, until ms): a shower running (agent action person.shower)
         self.bath_fan = {}  # room -> until ms: the bathroom's exhaust fan running (agent: during a shower and after it)
         self.racks = []  # laundry drying indoors: dict(room, start, gMin, leftG) (agent, after a wash not dried in the dryer)
+        self.balcony_curtain = False  # a curtain on the balcony's outer glass (agent: profile curtainHabits.balconyGlass)
         self.real_balcony = "balcony" in house.room_ids  # only plans with a real balcony have one (House.room_ids)
         self.neighbours = Neighbours(0)  # the flats above and below; the Simulator gives it its seed
         self.ac_hold = {}  # room -> compressor state of its air conditioner below the setpoint (dict(on, offAt))
@@ -725,12 +726,17 @@ class Environment:
             # quarter of the measured horizontal irradiation and ignored the sun height
             irr = vertical_irradiance(AZIMUTH[p["window"]], solar_at(ms)) if a_win else 0.0
             phi_sol = E["shgc"] * a_win * irr * shade
+            # a curtain on the balcony's outer glass (curtainHabits.balconyGlass, 2026-12-10) is drawn with the living room's
+            outer = 1.0
+            if RB and r in ("living_room", "balcony") and self.balcony_curtain:
+                lc = H.at("living_room", "curtain")
+                outer = PHYS["curtain"].get(lc.state.get("windowShade.windowShade"), 0.6) if lc is not None else 1.0
             if RB and r == "living_room":  # sun reaches the living room through the balcony glass first
-                phi_sol *= E["balcony"]["tau"]
+                phi_sol *= E["balcony"]["tau"] * outer
             if r == "balcony":  # sun kept in the balcony: what its glass lets in minus what goes on into the living room
                 lp = H.room_profile("living_room")
                 passed = PHYS["envelope"]["shgc"] * PHYS["envelope"]["windowShare"][lp["windowSize"]] * lp["areaM2"] * irr * E["balcony"]["tau"]
-                phi_sol = max(0.0, phi_sol - passed)
+                phi_sol = max(0.0, phi_sol - passed) * outer
             G = E["gains"]
             phi_int = (G["person"] if occ else 0) + (G["lightPerM2"] * af if light_on else 0)
             tv_dev = devs.get("tv")

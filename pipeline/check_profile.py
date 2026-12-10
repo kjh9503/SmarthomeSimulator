@@ -130,6 +130,11 @@ def main():
                 out.append(("ERROR", "-", f"windowSensors has {r} but {prof.get('variant')} has no outer window there"))
         if "balcony" in ws["rooms"] and prof.get("variant") not in REAL_BALCONY:
             out.append(("ERROR", "-", f"windowSensors has balcony but {prof.get('variant')} has no real balcony"))
+    ch = prof.get("curtainHabits")
+    if ch is None:
+        out.append(("WARN", "-", "no curtainHabits: bedroom curtains stay as they start (open)"))
+    elif ch.get("balconyGlass") and prof.get("variant") not in REAL_BALCONY:
+        out.append(("ERROR", "-", f"curtainHabits.balconyGlass but {prof.get('variant')} has no real balcony"))
     if "heatingRanges" in prof and "heatingHabits" not in prof:
         out.append(("WARN", "-", "heatingRanges without heatingHabits: run pipeline/sample_heating_person.py"))
     if "idleActivityRanges" in prof and "idleActivityHabits" not in prof:

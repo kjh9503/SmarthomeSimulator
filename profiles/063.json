@@ -3733,5 +3733,12 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
+  },
+  "curtainHabits": {
+    "bedroomCloseAt": "bedtime",
+    "bedroomOpenAt": "wake",
+    "hotDayKeepClosed": false,
+    "balconyGlass": false,
+    "reason": "A student who closes the bedroom curtain when going to bed and opens it on getting up; no balcony curtain."
   }
 }

@@ -916,6 +916,19 @@
       "type": "object",
       "description": "Written by pipeline/sample_drying_person.py: seed and the ranges used. Not read by the engine."
     },
+    "curtainHabits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bedroomCloseAt", "bedroomOpenAt", "hotDayKeepClosed", "balconyGlass", "reason"],
+      "description": "Bedroom curtains (2026-12-10): every bedroom has a smart curtain (logged); the person moves it by these habits, chosen by the LLM from the persona with common sense (no data). The living room curtain stays with the profile's own rules.",
+      "properties": {
+        "bedroomCloseAt": {"type": "string", "enum": ["dark", "bedtime", "never"], "description": "dark: closed while in a bedroom after sunset; bedtime: the sleeping room's at bedtime; never"},
+        "bedroomOpenAt": {"type": "string", "enum": ["wake", "never"], "description": "wake: opened while in a bedroom in daylight; never: kept closed"},
+        "hotDayKeepClosed": {"type": "boolean", "description": "on hot days (outdoor daily mean 25 C or more) kept closed in daylight while in the room"},
+        "balconyGlass": {"type": "boolean", "description": "a curtain or blind on the balcony's outer glass, drawn with the living room curtain (flats with a real balcony)"},
+        "reason": {"type": "string"}
+      }
+    },
     "windowSensors": {
       "type": "object",
       "additionalProperties": false,

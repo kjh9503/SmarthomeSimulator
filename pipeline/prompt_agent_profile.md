@@ -175,6 +175,15 @@ one go) and `rooms` (role names from the pool's rooms); `apps` for video / game 
 goes to the toilet and has snacks. No data on how people switch: say so in notes. With idleActivityRanges the room
 weights of homeBaseRanges are not used (errandMinutes and sofaSleepShare still are).
 
+### Curtain habits
+
+Every bedroom has a smart curtain (SmartThings Window Shade, as the living room's): moving it writes a line. Give
+`curtainHabits` from the persona with common sense (no data): `bedroomCloseAt` "dark" (closes it when in the bedroom after
+sunset) / "bedtime" (closes the sleeping room's at bedtime) / "never"; `bedroomOpenAt` "wake" (opens it in daylight) /
+"never"; `hotDayKeepClosed` (keeps it closed in daylight on hot days); `balconyGlass` (a curtain or blind on the balcony's
+outer glass, drawn with the living room curtain; only flats with a real balcony); one sentence in `reason`. The living
+room curtain is moved by the profile's own routines, not by these habits.
+
 ### Window sensors
 
 Only the entrance door has an open/close sensor in every flat. A window sensor is something the person buys and fits

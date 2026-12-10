@@ -777,7 +777,11 @@
   "curtain": {
    "label": "Curtain",
    "rooms": [
-    "living_room"
+    "living_room",
+    "room1",
+    "room2",
+    "room3",
+    "room4"
    ],
    "capabilities": [
     {

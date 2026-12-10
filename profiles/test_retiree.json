@@ -2807,5 +2807,12 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
+  },
+  "curtainHabits": {
+    "bedroomCloseAt": "dark",
+    "bedroomOpenAt": "wake",
+    "hotDayKeepClosed": false,
+    "balconyGlass": true,
+    "reason": "Draws the curtains at dusk and opens them in the morning; a blind on the balcony glass as many older flats have."
   }
 }

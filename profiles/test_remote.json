@@ -2999,5 +2999,12 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
+  },
+  "curtainHabits": {
+    "bedroomCloseAt": "dark",
+    "bedroomOpenAt": "wake",
+    "hotDayKeepClosed": true,
+    "balconyGlass": false,
+    "reason": "Works at home: draws the bedroom curtain when it gets dark, keeps it shut on hot days, opens it in the morning."
   }
 }

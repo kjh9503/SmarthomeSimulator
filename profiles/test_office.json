@@ -2896,5 +2896,12 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
+  },
+  "curtainHabits": {
+    "bedroomCloseAt": "bedtime",
+    "bedroomOpenAt": "wake",
+    "hotDayKeepClosed": true,
+    "balconyGlass": false,
+    "reason": "Out all day: closes the bedroom curtain at night and keeps it shut on hot days so the room is not an oven at 19:00."
   }
 }

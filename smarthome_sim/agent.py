@@ -104,6 +104,13 @@ WINDOW_MIN_OPEN_MIN = 60  # a window opened for heat stays open at least this lo
 # as the other windows): it writes a line only when the persona's windowSensors lists utility_room; before, a flag of its own
 # with no sensor (Environment.laundry_open). The heat habit of window_tick and the bedtime / leaving closing leave it alone.
 UTILITY_WINDOW = "utility_room.window_contact"
+# Bedroom curtains (agreed 2026-12-10): every bedroom has a smart curtain (SmartThings Window Shade; logged like the living
+# room's), moved by the person's curtainHabits [common sense, the persona's choice; no data looked for, as agreed]:
+# bedroomCloseAt "dark" (closed while in a bedroom after sunset) / "bedtime" (the sleeping room's, at bedtime) / "never";
+# bedroomOpenAt "wake" (opened while in a bedroom in daylight) / "never"; hotDayKeepClosed: on hot days kept closed in
+# daylight while in the room; balconyGlass: a curtain on the balcony's outer glass, drawn with the living room's (house.py).
+# The living room curtain stays with the profile's own rules. Bedrooms start open, or closed when bedroomOpenAt is "never".
+CURTAIN_HOT_MEAN_C = 25.0  # a hot day for hotDayKeepClosed: outdoor daily mean at least this [assume]
 AIRING_SLOTS = [(9, 11, 55.8), (17, 19, 33.4)]  # local hours and the survey's share for one airing a day
 # ventilation habits (profile ventilationHabits, drawn by pipeline/sample_ventilation_person.py; agreed 2026-11-18): the
 # flat's ventilation unit (house.py PHYS envelope.ventilator) runs always / while someone is home / while the person is
@@ -271,6 +278,13 @@ class AgentRunner:
         self.laundry = dict(washerWas=None, finishedAt=None, dryerSince=False)
         self.laundry_stats = dict(washes=0, dried=0, racks=0)
         self.laundry_h = profile.get("laundryHabits")  # None: no dryer use by habit (racks only)
+        self.curt = profile.get("curtainHabits")  # None: bedroom curtains are not moved by habit
+        self.curt_stats = dict(closedDark=0, closedBedtime=0, closedHot=0, opened=0)
+        self.sim.house.env.balcony_curtain = bool((self.curt or {}).get("balconyGlass"))
+        if self.curt:
+            for d in self.sim.house.devices.values():
+                if d.type == "curtain" and d.roomId != "living_room":
+                    d.set("windowShade", "windowShade", "closed" if self.curt.get("bedroomOpenAt") == "never" else "open")
         self.dry_h = profile.get("dryingHabits")  # None: DRY_DEFAULT
         self.hb = profile.get("homeBaseHabits")  # None: no layer A (the person stays where the last action left them)
         self.hb_room, self.hb_since, self.hb_limit = None, 0, 0
@@ -1348,6 +1362,43 @@ class AgentRunner:
             if self.win_set(d, "closed")["result"] == "done":
                 self.win_stats["utilityWindowClosed"] += 1
 
+    def curtain_cmd(self, d, cmd):
+        return self.exec(dict(do="home.command", args=dict(device=d.id, capability="windowShade", command=cmd, args=[])))
+
+    def curtain_tick(self, t):
+        """awake at home in a bedroom: its curtain closed after dark (bedroomCloseAt "dark") or on a hot day
+        (hotDayKeepClosed), opened in daylight (bedroomOpenAt "wake")"""
+        C, S = self.curt, self.S
+        if not C or S["place"] != "home" or S["trip"] or S["asleep"] or self.minute_full():
+            return
+        r = S["room"]
+        d = self.sim.house.at(r, "curtain") if r and r.startswith("room") else None
+        if d is None:
+            return
+        is_open = d.get("windowShade", "windowShade") in ("open", "opening", "partially_open")
+        out = outdoor_at(t)
+        if out["sunAz"] is None:
+            if is_open and C.get("bedroomCloseAt") == "dark" and self.curtain_cmd(d, "close")["result"] == "done":
+                self.curt_stats["closedDark"] += 1
+        elif C.get("hotDayKeepClosed") and out["meanTemperature"] >= CURTAIN_HOT_MEAN_C:
+            if is_open and self.curtain_cmd(d, "close")["result"] == "done":
+                self.curt_stats["closedHot"] += 1
+        elif not is_open and C.get("bedroomOpenAt") == "wake" and self.curtain_cmd(d, "open")["result"] == "done":
+            self.curt_stats["opened"] += 1
+
+    def curtain_moment(self, moment, t):
+        """at bedtime the sleeping room's curtain is closed (bedroomCloseAt "bedtime" or "dark")"""
+        C = self.curt
+        if not C or moment != "bedtime" or C.get("bedroomCloseAt") not in ("bedtime", "dark"):
+            return
+        d = self.sim.house.at(self.real_room("bedroom"), "curtain")
+        if d is not None and d.get("windowShade", "windowShade") in ("open", "opening", "partially_open"):
+            back = self.S["room"]
+            if self.curtain_cmd(d, "close")["result"] == "done":
+                self.curt_stats["closedBedtime"] += 1
+            if back:
+                self.go_to(back)
+
     def window_tick(self, t):
         """awake at home: windows closed for rain; the room's window opened when it is hot inside and cooler outside, closed
         again when cool enough, when outdoor air is hotter or for cooling (only windows the habit opened); airing"""
@@ -1921,6 +1972,7 @@ class AgentRunner:
             self.drying_moment(moment, t)
             self.cooling_moment(moment, t)
             self.window_moment(moment, t)
+            self.curtain_moment(moment, t)
         on = self.on_devices(t, only)
         if only is None:
             self.keep_on &= {d.id for d, _ in on}  # a keepOn device switched off since is an ordinary device again
@@ -2338,6 +2390,7 @@ class AgentRunner:
             self.drying_tick(t)
             self.cooling_tick(t)
             self.window_tick(t)
+            self.curtain_tick(t)
             self.home_base_tick(t)
             self.due_loose(t + MIN_MS)  # the rest of this minute: closes after the person's last action
             self.maybe_glance(t)
@@ -2384,7 +2437,7 @@ class AgentRunner:
                        cooking=dict(times=len(c), minutesMedian=q(0.5), minutesP10=q(0.1), minutesP90=q(0.9), minutesMax=c[-1] if c else None),
                        behaviours=self.stats, checks=self.check_stats, planSkips=plan_check, heating=dict(self.heat_stats, kWh=round(sum(self.sim.house.env.heat_wh.values()) / 1000, 1),
                                        kWhPerM2=round(sum(self.sim.house.env.heat_wh.values()) / 1000 / self.sim.house.profile["areaM2"], 1)),
-                       cooling=dict(habits=self.cool, **self.cool_stats), windows=dict(habits=self.win, **self.win_stats, openedByRoom=self.win_opened_by_room),
+                       cooling=dict(habits=self.cool, **self.cool_stats), windows=dict(habits=self.win, **self.win_stats, openedByRoom=self.win_opened_by_room), curtains=dict(habits=self.curt, **self.curt_stats),
                        hood=dict(habits=self.hood, **self.hood_stats), showers=dict(habits=self.prof_shower, **self.shower_stats),
                        laundry=dict(habits=self.laundry_h, **self.laundry_stats),
                        homeBase=dict(habits=self.hb, **self.hb_stats),

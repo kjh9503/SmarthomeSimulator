@@ -23,7 +23,7 @@
 - floor_heating: kitchen, living_room, room1, room2, room3, room4 | thermostatMode.thermostatMode=off|heat; cmd setThermostatMode(mode); thermostatHeatingSetpoint.heatingSetpoint=number C; cmd setHeatingSetpoint(C); thermostatOperatingState.thermostatOperatingState=idle|heating; sim.heatingTimer.onTimer=integer min; sim.heatingTimer.offTimer=integer min; cmd setOnTimer(minutes), setOffTimer(minutes), cancelTimer()
 - humidifier: room1, room2, room3, room4 | switch.switch=on|off; cmd on(), off(); humiditySetpoint.humiditySetpoint=integer % 0-100; cmd setHumiditySetpoint(%)
 - air_purifier: living_room | fanSpeedPercent.percent=integer 0-100; cmd setPercent(percent)
-- curtain: living_room | windowShade.windowShade=open|closed|opening|closing|partially_open|unknown; cmd open(), close(), pause()
+- curtain: living_room, room1, room2, room3, room4 | windowShade.windowShade=open|closed|opening|closing|partially_open|unknown; cmd open(), close(), pause()
 - tv: living_room | switch.switch=on|off; cmd on(), off(); mediaPlayback.playbackStatus=playing|paused|stopped; cmd play(), pause(), stop()
 - robot_vacuum: living_room | robotCleanerOperatingState.operatingState=docked|running|seekingCharger|charging|paused|stopped; cmd start(), pause(), goHome(); battery.battery=integer % 0-100
 - dishwasher: kitchen | dishwasherOperatingState.machineState=stop|run|pause; dishwasherOperatingState.dishwasherJobState=none|wash|finish; dishwasherOperatingState.completionTime=string; cmd setMachineState(state); contactSensor.contact=open|closed
