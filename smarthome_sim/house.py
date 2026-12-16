@@ -103,9 +103,11 @@ PHYS = dict(
     # until 2026-11-26 22 C below a 15 C outdoor daily mean [our assumption], otherwise no heat flow).
     envelope=dict(uWall=0.170, uWindow=1.0, windowShare=dict(large=0.40, medium=0.25, small=0.15, none=0.0), shgc=0.5,
                   luxPerW=110, ach=3.51 / 20, hIs=3.45, aTotPerFloor=4.5, hMs=9.1, aMassPerFloor=3.0, cMassPerFloor=260000,
-                  # furniture and contents (2026-12-16, under test): J/K per m2 of floor added to the air node, as EnergyPlus's
-                  # zone air capacitance multiplier; not the balcony. 0 = the empty room
-                  cFurniturePerFloor=0,
+                  # furniture and contents (agreed 2026-12-16): J/K per m2 of floor added to the air node, as EnergyPlus's
+                  # zone air capacitance multiplier; not the balcony. 9 x the air (1206 x 2.3 m), so air + furniture = 10 x
+                  # the air, 27.7 kJ/K m2: literature 17-45 kJ/K m2 (Johra & Heiselberg 2017), LBNL multiplier 8 for a
+                  # typical office. Before: 0, the empty room, where the AC compressor cycled 4.2 times an hour of cooling
+                  cFurniturePerFloor=24964,
                   # floor heating (ondol, 2026-11-05): heat into the slab (mass node) at 52 W/m2 of floor for 40 C supply water and a
                   # 22 C room, wood finish (Jang, Yu & Cho 2007, SAREK winter conference: wood 52.0, vinyl 70.7, tile 79.3 W/m2),
                   # in proportion to (supply - air); supply water 40 C and the thermostat's +-0.5 K band are our own assumptions

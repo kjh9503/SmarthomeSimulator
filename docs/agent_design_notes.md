@@ -816,7 +816,8 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Jan 15.0 -> 22.0 C in 30 min (heat, setpoint 22) [ours].
 - Phone log only (no separate home log); SMARTTHINGS copies stored without derivable fields, `expand()` restores them
   byte-exact.
-- Furniture heat capacity, under test (2026-12-16). With the empty room (air only, 2.8 kJ/K per m2 of floor) the
+- Furniture heat capacity (agreed 2026-12-16): `cFurniturePerFloor` 24,964 J/K per m2 of floor (air + furniture = 10 x the
+  air, 27.7 kJ/K m2). Tests before choosing: With the empty room (air only, 2.8 kJ/K per m2 of floor) the
   air conditioner's compressor cycled 4.2 starts per hour of cooling (median room-day, test_office; p90 8.8) and 57 days
   had over 400 temperature lines. `envelope.cFurniturePerFloor` (J/K per m2 of floor, added to the air node, not the
   balcony; default 0 = unchanged) follows EnergyPlus's zone air capacitance multiplier; the AC's cooling of the air and
@@ -828,7 +829,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   4.2 / 0.9 / 0.5 / 0.3 / 0.2 (p90 8.8 / 2.4 / 1.1 / 0.8 / 0.5), compressor on 60 / 75 / 73 / 82 / 78%, summer
   temperature lines a day median 333 / 144 / 113 / 94 / 86 (max 2153 / 588 / 244 / 216 / 181), days over 400:
   57 / 4 / 0 / 0 / 0, heating kWh 1155 / 1165 / 1197 / 1173 / 1201 (agent switched heating on 692 / 743 / 757 / 698 / 654
-  times). Value not chosen.
+  times). Chosen: 10.
 
 ## 13. Open tasks
 
