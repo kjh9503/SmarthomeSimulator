@@ -103,6 +103,9 @@ PHYS = dict(
     # until 2026-11-26 22 C below a 15 C outdoor daily mean [our assumption], otherwise no heat flow).
     envelope=dict(uWall=0.170, uWindow=1.0, windowShare=dict(large=0.40, medium=0.25, small=0.15, none=0.0), shgc=0.5,
                   luxPerW=110, ach=3.51 / 20, hIs=3.45, aTotPerFloor=4.5, hMs=9.1, aMassPerFloor=3.0, cMassPerFloor=260000,
+                  # furniture and contents (2026-12-16, under test): J/K per m2 of floor added to the air node, as EnergyPlus's
+                  # zone air capacitance multiplier; not the balcony. 0 = the empty room
+                  cFurniturePerFloor=0,
                   # floor heating (ondol, 2026-11-05): heat into the slab (mass node) at 52 W/m2 of floor for 40 C supply water and a
                   # 22 C room, wood finish (Jang, Yu & Cho 2007, SAREK winter conference: wood 52.0, vinyl 70.7, tile 79.3 W/m2),
                   # in proportion to (supply - air); supply water 40 C and the thermostat's +-0.5 K band are our own assumptions
@@ -718,7 +721,7 @@ class Environment:
             h_is, h_ms = E["hIs"] * a_tot, E["hMs"] * a_m
             h_em = 1 / (1 / h_op - 1 / h_ms) if h_op > 0 else 0.0
             h_ve = 1206 * vol * k / 60  # W/K (both air paths)
-            c_air, c_m = 1206 * vol, E["cMassPerFloor"] * af
+            c_air, c_m = 1206 * vol + (E["cFurniturePerFloor"] * af if r != "balcony" else 0.0), E["cMassPerFloor"] * af
             curtain_dev = devs.get("curtain")
             shade = PHYS["curtain"].get(curtain_dev.state.get("windowShade.windowShade"), 0.6) if curtain_dev is not None else 1
             # sun on the window (2026-11-20): vertical irradiance from the sun position and the calibrated horizontal
@@ -843,7 +846,8 @@ class Environment:
                     t_out, e_out = coil_outlet(e["temperature"], e["vapor"], kw, fan, rated)
                     f = min(1, fan * dt / n / (p["areaM2"] * PHYS["ceilingM"]))  # share of the room's air through the coil
                     w_room = w_from_e(e["vapor"])
-                    e["temperature"] += (t_out - e["temperature"]) * f
+                    # the heat taken from the air is shared with the furniture (cFurniturePerFloor): 1206 vol / c_air
+                    e["temperature"] += (t_out - e["temperature"]) * f * 1206 * vol / c_air
                     e["vapor"] = e_from_w(w_room + (w_from_e(e_out) - w_room) * f)
             hum = devs.get("humidifier")
             hum_on = hum is not None and hum.state.get("switch.switch") == "on"
