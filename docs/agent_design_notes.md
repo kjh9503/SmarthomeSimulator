@@ -819,11 +819,16 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
 - Furniture heat capacity, under test (2026-12-16). With the empty room (air only, 2.8 kJ/K per m2 of floor) the
   air conditioner's compressor cycled 4.2 starts per hour of cooling (median room-day, test_office; p90 8.8) and 57 days
   had over 400 temperature lines. `envelope.cFurniturePerFloor` (J/K per m2 of floor, added to the air node, not the
-  balcony; default 0 = unchanged) follows EnergyPlus's zone air capacitance multiplier; the AC's cooling of the air is
-  shared with it. Literature: 10-100 kg/m2, 17-45 kJ/K m2 in total (Johra & Heiselberg 2017; LBNL multiplier 8 for a
-  typical office). test_office year [ours], total multiplier 1 / 3 / 6 / 10 / 16: starts per hour 4.2 / 0.4 / 0.2 /
-  0.1 / 0.1, compressor on 60 / 83 / 92 / 91 / 100%, summer temperature lines a day (median) 333 / 126 / 87 / 80 / 70,
-  days over 400: 57 / 1 / 0 / 0 / 0, heating kWh 1155 / 1217 / 1398 / 1377 / 1319 (rise not explained). Value not chosen.
+  balcony; default 0 = unchanged) follows EnergyPlus's zone air capacitance multiplier; the AC's cooling of the air and
+  the air swapped between rooms (`_swap`, by heat capacity) are shared with it. Literature: 10-100 kg/m2, 17-45 kJ/K m2
+  in total (Johra & Heiselberg 2017; LBNL multiplier 8 for a typical office). First runs raised heating 5-21%: `_swap`
+  mixed temperature by air volume, which lost heat between a furnished room and the unfurnished balcony; fixed. Physics
+  only (2room-A, Jan 11-31, nobody home, multiplier 1 vs 10): always on +1.1%, 1 h on / 2 h off -0.7%, evenings +0.8%
+  (before the fix +9.6 / +6.2 / +3.0%). test_office year [ours], total multiplier 1 / 3 / 6 / 10 / 16: starts per hour
+  4.2 / 0.9 / 0.5 / 0.3 / 0.2 (p90 8.8 / 2.4 / 1.1 / 0.8 / 0.5), compressor on 60 / 75 / 73 / 82 / 78%, summer
+  temperature lines a day median 333 / 144 / 113 / 94 / 86 (max 2153 / 588 / 244 / 216 / 181), days over 400:
+  57 / 4 / 0 / 0 / 0, heating kWh 1155 / 1165 / 1197 / 1173 / 1201 (agent switched heating on 692 / 743 / 757 / 698 / 654
+  times). Value not chosen.
 
 ## 13. Open tasks
 

@@ -619,11 +619,20 @@ class Environment:
         H = self.house
         ea, eb = self.rooms[a], self.rooms[b]
         va, vb = H.room_profile(a)["areaM2"] * PHYS["ceilingM"], H.room_profile(b)["areaM2"] * PHYS["ceilingM"]
-        f = math.exp(-q * dt * (1 / va + 1 / vb))
         for k in ("temperature", "vapor", "pm25", "co2"):
+            # heat (2026-12-16): the air carries 1206 J/m3K, but each room's temperature belongs to its air and its furniture
+            # (cFurniturePerFloor), so the heat swapped is shared by both; before, mixed by volume, which with furniture lost
+            # or made heat when the rooms' furniture differed (the balcony has none)
+            ca, cb = (self.c_air(a), self.c_air(b)) if k == "temperature" else (va, vb)
+            f = math.exp(-q * dt * (1 / va + 1 / vb)) if k != "temperature" else math.exp(-1206 * q * dt * (1 / ca + 1 / cb))
             xa, xb = ea[k], eb[k]
-            m, d = (va * xa + vb * xb) / (va + vb), (xa - xb) * f
-            ea[k], eb[k] = m + d * vb / (va + vb), m - d * va / (va + vb)
+            m, d = (ca * xa + cb * xb) / (ca + cb), (xa - xb) * f
+            ea[k], eb[k] = m + d * cb / (ca + cb), m - d * ca / (ca + cb)
+
+    def c_air(self, r):
+        """heat capacity of a room's air node (J/K): its air and, but on the balcony, the furniture (cFurniturePerFloor)"""
+        af = self.house.room_profile(r)["areaM2"]
+        return 1206 * af * PHYS["ceilingM"] + (PHYS["envelope"]["cFurniturePerFloor"] * af if r != "balcony" else 0.0)
 
     def step(self, ms, dt):
         """advance the physics by dt minutes. With a window open the air of the rooms changes within seconds and the rooms
@@ -721,7 +730,7 @@ class Environment:
             h_is, h_ms = E["hIs"] * a_tot, E["hMs"] * a_m
             h_em = 1 / (1 / h_op - 1 / h_ms) if h_op > 0 else 0.0
             h_ve = 1206 * vol * k / 60  # W/K (both air paths)
-            c_air, c_m = 1206 * vol + (E["cFurniturePerFloor"] * af if r != "balcony" else 0.0), E["cMassPerFloor"] * af
+            c_air, c_m = self.c_air(r), E["cMassPerFloor"] * af
             curtain_dev = devs.get("curtain")
             shade = PHYS["curtain"].get(curtain_dev.state.get("windowShade.windowShade"), 0.6) if curtain_dev is not None else 1
             # sun on the window (2026-11-20): vertical irradiance from the sun position and the calibrated horizontal
