@@ -1,10 +1,11 @@
-"""Devices, the house layout and each room's true indoor conditions (temperature, humidity, PM2.5, CO2, light, noise).
+"""Devices, the house layout and each room's true indoor conditions (temperature, humidity, PM2.5, CO2, light).
+No noise sensor and no indoor sound level since 2026-12-17 (user's choice): SmartThings has no common noise sensor.
 Ported from smarthome-sim.html; constants and their sources are the same."""
 import json
 import math
 import os
 
-from .weather import outdoor_at, db_sum, WEATHER, WIND, FACADE_DB, solar_at, vertical_irradiance
+from .weather import outdoor_at, WEATHER, WIND, solar_at, vertical_irradiance
 
 DATA = os.path.join(os.path.dirname(__file__), "data")
 SPEC = [json.loads(l) for l in open(os.path.join(DATA, "device_spec.jsonl"), encoding="utf-8") if l.strip()]
@@ -20,7 +21,7 @@ DEVICE_EXCLUDE = {"2room": {("heating_cooling_unit", "kitchen")}, "3room": {("he
 ROOM_LABEL = dict(room1="Room 1", room2="Room 2", room3="Room 3", room4="Room 4", living_room="Living room", kitchen="Kitchen",
                   dining_room="Dining room", bathroom="Bathroom", master_bathroom="Master bathroom", utility_room="Utility room", closet="Closet", hallway="Hallway", entryway="Entryway", balcony="Balcony")
 DEVICE_LABEL = dict(temperature_sensor="Temperature", humidity_sensor="Humidity", light_sensor="Light level", occupancy_sensor="Occupancy",
-                    air_quality_sensor="Air quality", noise_sensor="Noise", door_contact="Door contact", window_contact="Window contact",
+                    air_quality_sensor="Air quality", door_contact="Door contact", window_contact="Window contact",
                     water_leak_sensor="Water leak", smoke_alarm="Smoke alarm", doorbell="Doorbell", wifi_router="Wi-Fi router", light="Light",
                     lamp="Lamp", heating_cooling_unit="Heating/cooling", humidifier="Humidifier", air_purifier="Air purifier", curtain="Curtain",
                     tv="TV", floor_heating="Floor heating", robot_vacuum="Robot vacuum", dishwasher="Dishwasher", oven="Oven", stove="Stove", washer="Washer",
@@ -36,7 +37,7 @@ DEFAULTS = {
     "dishwasherOperatingState.machineState": "stop", "dishwasherOperatingState.dishwasherJobState": "none",
     "ovenOperatingState.machineState": "ready", "ovenOperatingState.ovenJobState": "ready",
     "temperatureMeasurement.temperature": 22, "relativeHumidityMeasurement.humidity": 45, "illuminanceMeasurement.illuminance": 300,
-    "fineDustSensor.fineDustLevel": 15, "carbonDioxideMeasurement.carbonDioxide": 600, "soundPressureLevel.soundPressureLevel": 35,
+    "fineDustSensor.fineDustLevel": 15, "carbonDioxideMeasurement.carbonDioxide": 600,
     "connectedDevices.connectedDevices": 8, "switchLevel.level": 100, "colorTemperature.colorTemperature": 4000,
     "thermostatCoolingSetpoint.coolingSetpoint": 24, "thermostatHeatingSetpoint.heatingSetpoint": 22, "thermostatOperatingState.thermostatOperatingState": "idle",
     "sim.heatingTimer.onTimer": 0, "sim.heatingTimer.offTimer": 0, "humiditySetpoint.humiditySetpoint": 50,
@@ -66,19 +67,18 @@ PHYS = dict(
     moisture=dict(personGh=52, showerGMin=48, rackKg=(2.2, 2.9), rackHours=(8, 12), dryer=0.0, washer=0.007, humidifierMax=0.04),
     # th (2026-12-04): temperature 0.5 C, humidity 5% (user's choice: the 0.1 C / 1% defaults gave 12,529-19,213 lines a
     # day, docs 2026-12-04). Before, sensor reports (2026-12-02): temperature 0.1 C and humidity 1%, SmartThings' Zigbee defaults (reportable change; min
-    # interval 30 s, our step is a minute); before 0.5 C and 2% [assume]. Illuminance, PM2.5, CO2 and noise: no published
-    # default (the Zigbee "Sound Sensor" default is a sound-detected flag), our own thresholds [assume].
+    # interval 30 s, our step is a minute); before 0.5 C and 2% [assume]. Illuminance, PM2.5, CO2: no published
+    # default, our own thresholds [assume].
     # maxMin (2026-12-04): the longest gap between two reports of a sensor, sent even when the value moved less than th:
     # temperature 5 min and humidity 60 min (SmartThings Zigbee defaults, maximum_interval 300 s / 3600 s); illuminance,
-    # PM2.5, CO2: no published default, heartbeatMin [assume]. Noise (2026-12-04): reported like the Netatmo indoor
-    # module, the mean sound level of the last avgMin minutes every periodMin minutes (Netatmo help centre: average over 5
-    # minutes; data sent every 10 minutes), whole dB; no threshold.
+    # PM2.5, CO2: no published default, heartbeatMin [assume]. Noise sensor removed 2026-12-17 (was: the mean of the last 5
+    # minutes every 10 minutes, whole dB, any change kept; 84-87% of its lines were jitter below 35 dB, the bottom of the
+    # Netatmo range, and noise was 51-56% of SmartThings lines).
     report=dict(temperature=dict(th=0.5, dec=1, maxMin=5), humidity=dict(th=5, dec=0, maxMin=60),
-                illuminance=dict(th=30, rel=0.1, dec=0), pm25=dict(th=3, dec=0), co2=dict(th=50, dec=0),
-                noise=dict(dec=0, periodMin=10, avgMin=5)),
+                illuminance=dict(th=30, rel=0.1, dec=0), pm25=dict(th=3, dec=0), co2=dict(th=50, dec=0)),
     # reading noise, SD per reading (2026-12-04): temperature and humidity from Sensirion SHT4x, medium repeatability
     # 0.07 C / 0.15 %RH (3 SD; datasheet V7.3, tables 1-2); before 0.05 / 0.3 [assume]. Others [assume].
-    jitter=dict(temperature=0.07 / 3, humidity=0.15 / 3, illuminance=0.02, pm25=0.5, co2=4, noise=0.8),
+    jitter=dict(temperature=0.07 / 3, humidity=0.15 / 3, illuminance=0.02, pm25=0.5, co2=4),
     windowLight=dict(large=.03, medium=.02, small=.012, none=.002),
     windowHeat=dict(large=1, medium=.6, small=.3, none=0),
     lightLux=300, lampLux=150, ceilingM=2.3,
@@ -172,7 +172,6 @@ SENSOR_ATTRS = dict(
     humidity_sensor=[("relativeHumidityMeasurement", "humidity", "humidity")],
     light_sensor=[("illuminanceMeasurement", "illuminance", "illuminance")],
     air_quality_sensor=[("fineDustSensor", "fineDustLevel", "pm25"), ("carbonDioxideMeasurement", "carbonDioxide", "co2")],
-    noise_sensor=[("soundPressureLevel", "soundPressureLevel", "noise")],
 )
 AZIMUTH = dict(N=0, NE=45, E=90, SE=135, S=180, SW=225, W=270, NW=315)
 NO_PROFILE = dict(areaM2=10, window=None, windowSize="none", exteriorWalls=0)
@@ -576,7 +575,7 @@ class Environment:
         self.neighbours = Neighbours(0)  # the flats above and below; the Simulator gives it its seed
         self.ac_hold = {}  # room -> compressor state of its air conditioner below the setpoint (dict(on, offAt))
         for r in house.room_ids:
-            self.rooms[r] = dict(temperature=22, mass=22, humidity=45, pm25=15, co2=600, illuminance=0, noise=30)
+            self.rooms[r] = dict(temperature=22, mass=22, humidity=45, pm25=15, co2=600, illuminance=0)
         self.settle(ms)
 
     def settle(self, ms):
@@ -876,8 +875,6 @@ class Environment:
                 return t in OP_STATE and is_(t, OP_STATE[t][0], "machineState", "run")
 
             stove_on = is_("stove", "switch", "switch", "on")
-            oven = devs.get("oven")
-            oven_on = oven is not None and oven.state.get("mode.mode") != "off"
             robot_on = is_("robot_vacuum", "robotCleanerOperatingState", "operatingState", "running")
             if stove_on:
                 hood = self.hood and r == "kitchen"
@@ -923,30 +920,3 @@ class Environment:
             if lamp is not None and lamp.state.get("switch.switch") == "on":
                 lux += PHYS["lampLux"] * fixture * lamp.state.get("switchLevel.level") / 100
             e["illuminance"] = lux
-            L = [28]
-            if p["windowSize"] != "none":
-                L.append(out["noise"] - (FACADE_DB["open"] if is_open else FACADE_DB["closed"]))
-            if occ:
-                L.append(40)
-            tv = devs.get("tv")
-            if tv is not None and tv.state.get("switch.switch") == "on":
-                L.append(55 if tv.state.get("mediaPlayback.playbackStatus") == "playing" else 45)
-            if robot_on:
-                L.append(65)
-            if washer_on:
-                L.append(60)
-            if dryer_on:
-                L.append(58)
-            if running("dishwasher"):
-                L.append(50)
-            if stove_on:
-                L.append(42)
-            if oven_on:
-                L.append(40)
-            if ap_share > 0:
-                L.append(31 + 17 * ap_share)
-            if mode and mode != "off":
-                L.append(38)
-            if hum_on:
-                L.append(33)
-            e["noise"] = db_sum(L)

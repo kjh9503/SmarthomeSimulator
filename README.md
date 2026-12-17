@@ -13,7 +13,7 @@ with a screen (for looking at a house by hand); the Python package is a line-by-
 |---|---|
 | `smarthome_sim/` | the simulator and the agent runner (Python) |
 | `smarthome_sim/weather.py` | outdoor Seoul conditions: monthly normals, per-date weather, PM2.5, rain washout, wind, daylight, noise |
-| `smarthome_sim/house.py` | devices, house layouts, each room's true indoor values (temperature, humidity, PM2.5, CO2, light, noise) |
+| `smarthome_sim/house.py` | devices, house layouts, each room's true indoor values (temperature, humidity, PM2.5, CO2, light) |
 | `smarthome_sim/simulator.py` | commands, sensor reports, the log saving policy, front door, presence, appliance progress and limits |
 | `smarthome_sim/phone.py` | the phone: trips, activity, Bluetooth, Wi-Fi, apps, media, calendar, sleep, exercise, health, SMARTTHINGS copies |
 | `smarthome_sim/agent.py`, `run.py` | the agent runner and its command line |

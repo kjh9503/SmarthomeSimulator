@@ -239,38 +239,6 @@
     }
    ]
   },
-  "noise_sensor": {
-   "label": "Noise",
-   "rooms": [
-    "balcony",
-    "bathroom",
-    "master_bathroom",
-    "closet",
-    "dining_room",
-    "entryway",
-    "hallway",
-    "kitchen",
-    "utility_room",
-    "living_room",
-    "room1",
-    "room2",
-    "room3",
-    "room4"
-   ],
-   "capabilities": [
-    {
-     "capability": "soundPressureLevel",
-     "attributes": [
-      {
-       "name": "soundPressureLevel",
-       "type": "number",
-       "unit": "dB"
-      }
-     ],
-     "commands": []
-    }
-   ]
-  },
   "door_contact": {
    "label": "Door contact",
    "rooms": [

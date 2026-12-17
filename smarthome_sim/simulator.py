@@ -15,8 +15,8 @@ from .phone import Phone, PLACES
 # unless the driver forces state_change) has them; kept as a setting.
 DEFAULT_BACKGROUND_PER_DAY = 0
 # which sensor reports the stored log keeps (2026-12-02): "device" = reports whose value moved at least the sensor's
-# threshold (PHYS["report"][type]["th"]) from the last stored one, any change for sensors without one (noise; 2026-12-04,
-# before: any change); "thinned" = the earlier choice: reports right after an action
+# threshold (PHYS["report"][type]["th"]) from the last stored one, any change for sensors without one (none since the noise
+# sensor was removed, 2026-12-17); "thinned" = the earlier choice: reports right after an action
 # in that room (action_window, even unchanged) and big changes (BIG_CHANGE) only
 LOG_POLICY = "device"
 # minutes [before, after] an action whose room's sensor reports are all kept
@@ -31,7 +31,6 @@ BIG_CHANGE = dict(
     pm25=dict(bounds=[15, 35, 75], hys=2),                 # PM2.5 forecast grades
     co2=dict(bounds=[1000], hys=50, delta=300),            # 1,000 ppm indoor standard
     humidity=dict(bounds=[40, 60], hys=2, delta=10),       # 40-60% recommended range
-    noise=dict(delta=10),                                  # +10 dB sounds twice as loud
     temperature=dict(bounds=[18, 26], hys=0.5, delta=2),   # simulator's choice
     illuminance=dict(bounds=[50], hys=10, rel=0.5, relFloor=50),
 )
@@ -575,19 +574,6 @@ class Simulator:
             lr = d.aux.setdefault("lastReport", {})
             cfg, j = rep[ek], jit[ek]
             v = e[ek] + (e[ek] * j if ek == "illuminance" else j) * g()
-            if cfg.get("periodMin"):
-                # averaging sensor (noise): keep the last avgMin readings, report their mean every periodMin minutes
-                buf = d.aux.setdefault("avgBuf", {}).setdefault(ek, [])
-                buf.append(v)
-                del buf[:-cfg["avgMin"]]
-                if (t // MIN_MS) % cfg["periodMin"]:
-                    continue
-                v = round_to(sum(buf) / len(buf), cfg["dec"])
-                v = int(v) if cfg["dec"] == 0 else v
-                entry = self.build(d, d.set(cap, attr, v), "sensor", None, [], t)
-                self.pending["raw"].append(dict(t=t, entry=entry, key=key, ek=ek))
-                lr[ek] = t
-                continue
             hb = cfg.get("maxMin", hb0) * MIN_MS
             v = round_to(max(0, min(100, v) if ek == "humidity" else v), cfg["dec"])
             if cfg["dec"] == 0:

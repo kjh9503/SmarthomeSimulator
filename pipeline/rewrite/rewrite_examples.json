@@ -67,7 +67,7 @@
       "patternType": "preference_shift",
       "originalText": "Before 07:30 at Home when the smart kettle reports waterReady true, the user's morning drink shifts from 250 ml green tea to 350 ml barley tea.",
       "text": "Before 07:30 at Home, about 5 minutes after the user turns the kitchen stove on to boil water, the user's morning drink shifts from logging 250 ml green tea to logging 350 ml barley tea (hydration).",
-      "note": "The condition is the kitchen stove being on before 07:30. The same morning also has kitchen temperature and kitchen noise readings.",
+      "note": "The condition is the kitchen stove being on before 07:30. The same morning also has kitchen temperature and kitchen humidity readings.",
       "changeLevel": "substituted",
       "changes": [
         {
@@ -82,7 +82,7 @@
         },
         {
           "from": "note: kettleTemperatureC",
-          "to": "kitchen temperature and noise readings",
+          "to": "kitchen temperature and humidity readings",
           "reason": "decoy values that exist in the simulator"
         }
       ],

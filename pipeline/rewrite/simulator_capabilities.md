@@ -10,7 +10,6 @@
 - light_sensor: bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | illuminanceMeasurement.illuminance=number lux
 - occupancy_sensor: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | presenceSensor.presence=present|not present
 - air_quality_sensor: balcony, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | fineDustSensor.fineDustLevel=number µg/m³; carbonDioxideMeasurement.carbonDioxide=number ppm
-- noise_sensor: balcony, bathroom, master_bathroom, closet, dining_room, entryway, hallway, kitchen, utility_room, living_room, room1, room2, room3, room4 | soundPressureLevel.soundPressureLevel=number dB
 - door_contact: balcony, entryway | contactSensor.contact=open|closed
 - window_contact: living_room, room1, room2, room3, room4, kitchen, utility_room | contactSensor.contact=open|closed
 - water_leak_sensor: bathroom, master_bathroom, kitchen, utility_room | waterSensor.water=dry|wet

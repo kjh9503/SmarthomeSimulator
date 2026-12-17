@@ -830,6 +830,14 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   temperature lines a day median 333 / 144 / 113 / 94 / 86 (max 2153 / 588 / 244 / 216 / 181), days over 400:
   57 / 4 / 0 / 0 / 0, heating kWh 1155 / 1165 / 1197 / 1173 / 1201 (agent switched heating on 692 / 743 / 757 / 698 / 654
   times). Chosen: 10.
+- Noise sensor removed (2026-12-17, user's choice). It was in every room (9-14 per flat, since the first commit; no
+  source recorded) and wrote 484-740 lines a day, 51-56% of SmartThings lines [ours, 2026-12-16 year runs]; 87-89% of
+  its changes were 1 dB and 84-87% of its lines stayed at or below 35 dB, under the 35-120 dB range of the Netatmo
+  indoor module we copied, i.e. reading jitter around a quiet room's 28 dB. SmartThings has the Sound Pressure Level
+  capability, but the only devices found were Netatmo stations through an integration users called unreliable, and a
+  discontinued iHome sensor; Samsung Research's event-formats-v3.json has no sound entry. Removed: the device
+  (device_spec, vocabulary, simulator_capabilities), the room's sound level and its report settings (averaging every
+  10 minutes); the outdoor noise in weather.py stays (part of the weather port and its test).
 
 ## 13. Open tasks
 
