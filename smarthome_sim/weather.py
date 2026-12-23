@@ -1,5 +1,5 @@
 """Outdoor conditions in Seoul: monthly normals shaped by a per-date weather (clear / cloudy / rain / snow),
-daily PM2.5 variation, rain washout, wind, daylight and outdoor noise.
+daily PM2.5 variation, rain washout, wind, daylight. Outdoor noise removed 2026-12-17 (it only fed the indoor sound level of the removed noise sensor).
 Ported line by line from smarthome-sim.html (same constants and sources); every value is fixed per date and minute
 (no random numbers), so outdoor_at() gives the same numbers as the browser simulator."""
 import math
@@ -23,9 +23,6 @@ SEOUL_SUNSHINE_PCT = [52.3, 53.6, 51.0, 51.9, 48.4, 41.2, 26.8, 36.2, 47.2, 57.1
 SEOUL_PRECIP_MM = [16.8, 28.2, 36.9, 72.9, 103.6, 129.5, 414.4, 348.2, 141.5, 52.2, 51.1, 22.6]
 # rain washing PM out (Kim et al., Seoul 1999-2008, PM10): drop = 4.83 ln(mm) + 3.385 ug/m3, as a share of 66 ug/m3
 WASHOUT = dict(a=4.83, b=3.385, dryPM10=66, maxShare=0.6, recoverHours=6)
-# rain noise (Kobe University 2015): 53.1 dB at 40 mm/h, +12.8 dB per 10-fold rain rate
-RAIN_NOISE = dict(at40=53.1, perDecade=12.8)
-FACADE_DB = dict(open=15, closed=30)  # outdoor sound through an open / shut window (simulator's choice)
 # wind (m/s): KMA annual mean 2.3, September 1.9, March/April 2.7; cosine through those (simulator's choice)
 WIND = dict(mean=2.3, amp=0.4, peakPos=2.5, daySigma=0.35, diurnal=0.3)
 WEATHER = dict(
@@ -415,10 +412,6 @@ def vertical_irradiance(window_az, s):
     return s["dni"] * max(0.0, cos_inc) + s["dhi"] * 0.5 + s["ghi"] * SOLAR["albedo"] * 0.5
 
 
-def db_sum(levels):
-    return 10 * math.log10(sum(10 ** (L / 10) for L in levels))
-
-
 _out = {}
 
 
@@ -446,13 +439,11 @@ def outdoor_at(ms):
     humidity = min(100.0, max(10.0, humidity * _sat_hpa(t0) / _sat_hpa(temperature)))
     wind = max(0, (WIND["mean"] + WIND["amp"] * math.cos(2 * math.pi * (_month_pos(ms) - WIND["peakPos"]) / 12)) * dw["wind"] * (1 + WIND["diurnal"] * b["c"]))
     precip = precip_at(ms)
-    rain_db = RAIN_NOISE["at40"] + RAIN_NOISE["perDecade"] * math.log10(precip / 40) if state == "rain" and precip > 0 else None
-    base_noise = 50 if 7 <= h < 22 else 38
     up = rise < h < sset
     o = dict(temperature=temperature, humidity=humidity,
              pm25=b["pm25"] * pm_factor_at(ms) * nm["pmScale"] * (1 - washout_at(ms)), co2=SEOUL_CO2_PPM,
              daylight=solar_at(ms)["ghi"] * SOLAR["luxPerW"],  # 2026-11-21: from the calibrated irradiance (was 25,000 lux x sin)
-             noise=base_noise if rain_db is None else db_sum([base_noise, rain_db]), meanTemperature=b["mean"] + nm["tShift"] + anom,
+             meanTemperature=b["mean"] + nm["tShift"] + anom,
              weather=state, windSpeed=js_round(wind * 10) / 10, precipitation=js_round(precip * 10) / 10,
              sunAz=90 + 180 * (h - rise) / day_len if up else None)
     if len(_out) > 200000:

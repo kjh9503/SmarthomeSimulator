@@ -837,7 +837,8 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   capability, but the only devices found were Netatmo stations through an integration users called unreliable, and a
   discontinued iHome sensor; Samsung Research's event-formats-v3.json has no sound entry. Removed: the device
   (device_spec, vocabulary, simulator_capabilities), the room's sound level and its report settings (averaging every
-  10 minutes); the outdoor noise in weather.py stays (part of the weather port and its test).
+  10 minutes); the outdoor noise in weather.py too (2026-12-23: nothing used it after the room's sound level went; the rain sound,
+  RAIN_NOISE, FACADE_DB and db_sum with it; test_outdoor_matches_js skips noise).
 
 ## 13. Open tasks
 
