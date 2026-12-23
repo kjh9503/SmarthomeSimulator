@@ -550,7 +550,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Still faster than measured: the temperature difference halves in about 3 min vs about 7 min (Fitzner & Finke 2012).
   -> checked 2026-11-26: not like for like (our 14 m2 room with 2.8 m2 open vs their 180 m3 office with 6.3 m2). Our
   physics on their room: CO2 halves in 4 min (3 measured), air change 15 -> 7 /h (10-14), temperature difference not
-  halved in 14 min (7 min measured). No change; see open_tasks 6b.
+  halved in 14 min (7 min measured). No change; see open_tasks 3.
 - January balcony (checked 2026-11-26, not an error). Ours +10.0-11.5 K above outdoors (Jan median), so "too warm" next
   to Shanghai / Nanjing +5.7 / +6.1 K; but kelvin depends on the climate and the room temperature. As a position between
   room and outdoors, (balcony - outdoor) / (room - outdoor): ours 0.43-0.49 (21-10 h 0.42-0.47); Seo et al. 2007
@@ -808,7 +808,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
     living room]: office 4 kg/day with the unit off 40.8%, 6 kg/day with it 42.5%; 063 6 kg off 40.4%, 9 kg on 34.8%. So
     the physics reaches the measured range; the gap is the moisture sources: cooking 0.7-0.8 times a day, racks 0.14-0.32
     kg/day (dryer share 55-85%) against 871 g/day cooking (Choi et al. 2020) and 1.22 kg/day indoor drying a person
-    (Zemitis et al. 2016) -> persona list (open_tasks 6).
+    (Zemitis et al. 2016) -> persona list (open_tasks 14).
 - Python port equals the JS simulator: outdoor values within 1e-12, physics within 1e-15 (`tests/test_port.py`).
 - 2026 weather vs climate normals [ours]: monthly max/min temperature within 0.9 C, PM within 1.2 ug/m3, 86 wet days
   vs 79.3, 1,509 mm vs 1,418 mm.
@@ -842,8 +842,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
 
 ## 13. Open tasks
 
-See `docs/open_tasks.md`: calendar events from persona, incoming phone events (messages, calls), method choice for music/health/exercise, JS runner without the phone model, pattern-only cues and
-immediate response timing, gap-dependent off probabilities, persona -> daily-life base list.
+See `docs/open_tasks.md` (rewritten 2026-12-23).
 
 ## References
 
