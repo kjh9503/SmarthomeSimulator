@@ -57,11 +57,21 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 17. Time-of-day and seasonal probabilities: sources not looked for yet (deferred in October).
 18. 063 is a partial profile (written to test one pattern). A full LLM-written profile has not been tried end to end.
 
+20. Pattern p63_a runs only about 10 times a year (28 on 2026-11-04). Cause found 2026-12-23: the ventilation unit
+    (045234e, 2026-11-18), always on in 063, whose filter takes 60% of the outdoor PM2.5 [assume], keeps the living room
+    under the pattern's 35 ug/m3. Not a bug; numbers in the notes (section 12). To decide: how many runs a year a
+    pattern needs, and what to change when a persona's habits make its own pattern rare.
+21. Do not run `pipeline/extract_vocabulary.py`: it rebuilds vocabulary.json from the browser simulator, which is on
+    hold, so the noise sensor and the laundry room come back and utility_room is lost (read from the code, not run).
+    `pipeline/README.md` and `rewrite/apply_rewrites.py` still tell the user to run it after new apps. To be read from the Python side.
+22. Out-of-date text: README.md (outdoor noise in two places, "Showers add no moisture", line counts and run time of
+    063); the description of p63_a in profiles/063.json ("by its own timer"; the person switches it off since 2026-11-04).
+
 ## Status not checked
 
 19. Listed in the design notes' section 13 but not in this file since 2026-11-21, so whether they are done is not
-    checked: the JS runner has no phone model; pattern-only cues and immediate response timing; off probabilities that
-    depend on the gap.
+    checked: the JS runner has no phone model; off probabilities that depend on the gap. Pattern-only cues and immediate
+    response timing: still open (2026-12-23: in 063, 12 of 13 runs fire at 21:00 sharp, the start of the time window).
 
 ## Known limits (agreed, not to be fixed)
 

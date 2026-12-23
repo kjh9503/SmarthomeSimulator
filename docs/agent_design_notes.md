@@ -850,6 +850,11 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   kitchen and bedrooms +0.0-0.3 K; summer mean -0.1 to +0.1 K except remote (no AC, windows shut) 29.05 -> 29.59 C;
   compressor on 716 -> 746 h (office), 227 -> 304 h (retiree); days over 400 temperature lines 0 for all; order checks 0.
   Not checked: U of real floors by building year; the guide page could not be opened again on 2026-12-23.
+- Why p63_a became rare (2026-12-23). Runs with its conditions true / followed [ours, 063, 1 year]: just before the
+  ventilation unit (ba5bd92) 31 / 28, just after (045234e) 13 / 12; the code of 7167dce 13 / 10, the same with the unit
+  off 29 / 21, with the hood never used 15 / 12. Evenings (21-24 h) with living-room PM2.5 >= 35: 28 -> 11 at that
+  commit, 15 now, 28 now with the unit off; outdoors 30 in every run. The unit is on all year in 063 and its filter
+  takes 60% of outdoor PM2.5 [assume: the rating is by particle counting].
 
 ## 13. Open tasks
 
