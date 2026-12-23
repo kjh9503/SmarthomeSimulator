@@ -59,6 +59,12 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 17. Time-of-day and seasonal probabilities: sources not looked for yet (deferred in October).
 18. 063 is a partial profile (written to test one pattern). A full LLM-written profile has not been tried end to end.
 
+## Status not checked
+
+19. Listed in the design notes' section 13 but not in this file since 2026-11-21, so whether they are done is not
+    checked: the JS runner has no phone model; pattern-only cues and immediate response timing; off probabilities that
+    depend on the gap.
+
 ## Known limits (agreed, not to be fixed)
 
 - No temperature differences inside a room (user, 2026-12).
