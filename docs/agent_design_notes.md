@@ -865,6 +865,19 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   10 -> 23; heating kWh 2160 -> 1231 / 1043 -> 717 / 1595 -> 733 / 2623 -> 1931; January living-room humidity from the log
   16 -> 18 / 19 -> 23 / 18 -> 23 / 16 -> 19%; summer living room +0.0-0.5 K; order checks 0. The heating is now 8-18
   kWh/m2, far below measured flats (open_tasks 21).
+- Why heating is low (2026-12-24) [ours, 1 year, 063 unless said, one change each; kWh per m2 of the 84 m2 flat, year]:
+  now 14.7; no solar gain 31.9; leakage 0.18 -> 0.5/h 25.7; insulation of 2013 (wall 0.27, window 1.5) 19.7; of 2001 (0.47,
+  3.84) 37.5; no exchange with neighbours 10.6; no internal gains 17.9; no airing 15.1. test_remote: now 8.7, 2001
+  insulation 32.5. Nov-Mar balance of the heated rooms (063): floor heating 13.7, sun 27.8, windows -11.8, neighbours -11.2,
+  leakage -8.6, walls -3.5, downward share -2.8. Every unused room heated, Nov-Mar: 29.0 (now 13.7).
+  Compared with metered 84 m2 flats in Seongnam (district heating, Nov-Mar, 70 flats; Energies 2022, 15(11), 3909): 51.0 /
+  39.6 (two winters), all sizes on middle floors about 50 / 41; that paper models wall 0.58, window 3.84, 0.7/h. Ours with 2001
+  insulation, Nov-Mar: 34.9 (063), 32.0 (remote). So with old insulation we come near the measured flats; the gap is mainly
+  that all our flats have the 2018 standard (wall 0.170, window 1.0). Seoul apartments at the end of 2024: over 30 years
+  27.1%, over 20 years 60.3%, under 10 years 19% (Seoul city statistics, Chosun Ilbo). Not checked: the sun has no shading by
+  buildings or balcony slabs above, and SHGC 0.5 with a U 1.0 window; both would raise heating.
+  Found on the way: nothing switches the heating off when the season ends. A person who keeps it on asleep, away and in
+  unused rooms heats all summer (063 so changed: 1,817 kWh in Apr-Oct); none of the four profiles has all three.
 
 ## 13. Open tasks
 

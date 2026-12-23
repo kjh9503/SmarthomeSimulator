@@ -60,11 +60,11 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 20. Pattern counts: a pattern's conditions must be true at least 20 times a year (agreed 2026-12-23, provisional, no
     source): run each profile once and revise those below. 063's p63_a: 28 since the ventilation fix (2026-12-24).
     Still to decide: what to change when a persona's habits make its own pattern rare.
-21. Heating is far below measured flats, more so since the ventilation unit runs briefly (2026-12-24): 13.5 / 13.3 / 8.1 /
-    17.8 kWh/m2 a year (063 / office / remote / retiree). Seoul complexes: about 87-101 (median by year, 85 m2 flats,
-    JKIAEBS); 71 metered flats 83.5 (Jin et al. 2019, notes). Older insulation explained most of the gap in 2026-11 at
-    29 kWh/m2; to recheck: envelope standard of the simulated flats, winter sun, air change with the unit off (0.18/h),
-    neighbours.
+21. Heating is low (063 14.7, remote 8.7 kWh/m2 a year) mainly because every simulated flat has the 2018 insulation
+    standard; with 2001 insulation it comes near metered flats (notes, 2026-12-24). To decide: a building age per profile, drawn
+    from Seoul's apartments. Also to check: shading of the winter sun, SHGC.
+22. Heating is never switched off at the end of the season: a profile that keeps it on asleep, away and in unused rooms
+    heats all summer. To fix.
 
 ## Status not checked
 
