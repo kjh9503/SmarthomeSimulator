@@ -839,6 +839,17 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   (device_spec, vocabulary, simulator_capabilities), the room's sound level and its report settings (averaging every
   10 minutes); the outdoor noise in weather.py too (2026-12-23: nothing used it after the room's sound level went; the rain sound,
   RAIN_NOISE, FACADE_DB and db_sum with it; test_outdoor_matches_js skips noise).
+- Neighbour slab U, 0.810 vs 0.624 (2026-12-10 and 2026-12-23, not decided). 0.810 is the design standard's maximum for
+  a floor-heated floor between storeys (energy-saving design standard, notice 2025-738; same for every region). The
+  MOLIT energy-saving plan guide 2017 (p.135) computes 0.624 for a floor of mortar 40 mm, foamed concrete 40 mm, EPS
+  board 30 mm, concrete 210 mm (the standard floor's order of layers). Looked at first as a cause of the AC cycling
+  (2026-12-08: room1 exchanged 21 W/K with the flats above and below, 2-3.5 x its loss outdoors); it was not one
+  (2026-12-10, before the furniture: days over 400 temperature lines 57 -> 62 / 17 -> 18; heating -12 / -16%,
+  test_office / test_retiree). Re-run with the furniture [ours, 1 year, 0.810 -> 0.624]: heating kWh 063 2229 -> 2160
+  (-3%), office 1176 -> 1043 (-11%), remote 1667 -> 1595 (-4%), retiree 2774 -> 2623 (-5%); winter mean of living room,
+  kitchen and bedrooms +0.0-0.3 K; summer mean -0.1 to +0.1 K except remote (no AC, windows shut) 29.05 -> 29.59 C;
+  compressor on 716 -> 746 h (office), 227 -> 304 h (retiree); days over 400 temperature lines 0 for all; order checks 0.
+  Not checked: U of real floors by building year; the guide page could not be opened again on 2026-12-23.
 
 ## 13. Open tasks
 

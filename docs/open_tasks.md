@@ -5,9 +5,9 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 ## Waiting for a decision
 
-1. Neighbour slabs: `uPartyFloor` 0.810 -> 0.624 proposed (2026-12), not applied. Tested before the furniture heat
-   capacity: heating -12 to -16%, the AC cycling unchanged (days with over 400 temperature lines 57 -> 62 and 17 -> 18).
-   To re-test with the furniture in before deciding. The test and the source of 0.624 are not yet in the design notes.
+1. Neighbour slabs: `uPartyFloor` 0.810 (the standard's maximum) -> 0.624 (the 2017 guide's worked standard floor)
+   proposed, not applied. Re-run with the furniture (2026-12-23): heating -3 / -11 / -4 / -5% (063 / office / remote /
+   retiree), remote's summer +0.5 K, nothing else moved much. Details and sources in the notes (section 12).
 
 ## House physics
 
