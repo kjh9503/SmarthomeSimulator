@@ -5,9 +5,7 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 ## Waiting for a decision
 
-1. Neighbour slabs: `uPartyFloor` 0.810 (the standard's maximum) -> 0.624 (the 2017 guide's worked standard floor)
-   proposed, not applied. Re-run with the furniture (2026-12-23): heating -3 / -11 / -4 / -5% (063 / office / remote /
-   retiree), remote's summer +0.5 K, nothing else moved much. Details and sources in the notes (section 12).
+(none; item 1, the neighbour slab U, was set to 0.624 on 2026-12-23)
 
 ## House physics
 
@@ -97,3 +95,4 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 - Bedroom smart curtains with curtainHabits (2026-12-10).
 - Stored log: thresholds 0.5 C / 5%, report intervals, chip-level reading noise, no background lines (2026-12-02/04).
 - Noise sensor and all sound levels removed (2026-12-17/23).
+- Neighbour slab U 0.810 -> 0.624 (2026-12-23).

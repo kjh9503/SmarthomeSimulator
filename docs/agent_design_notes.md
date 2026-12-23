@@ -839,7 +839,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   (device_spec, vocabulary, simulator_capabilities), the room's sound level and its report settings (averaging every
   10 minutes); the outdoor noise in weather.py too (2026-12-23: nothing used it after the room's sound level went; the rain sound,
   RAIN_NOISE, FACADE_DB and db_sum with it; test_outdoor_matches_js skips noise).
-- Neighbour slab U, 0.810 vs 0.624 (2026-12-10 and 2026-12-23, not decided). 0.810 is the design standard's maximum for
+- Neighbour slab U, 0.810 vs 0.624 (2026-12-10 and 2026-12-23; 0.624 agreed 2026-12-23 and set). 0.810 is the design standard's maximum for
   a floor-heated floor between storeys (energy-saving design standard, notice 2025-738; same for every region). The
   MOLIT energy-saving plan guide 2017 (p.135) computes 0.624 for a floor of mortar 40 mm, foamed concrete 40 mm, EPS
   board 30 mm, concrete 210 mm (the standard floor's order of layers). Looked at first as a cause of the AC cycling

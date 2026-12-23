@@ -98,7 +98,7 @@ PHYS = dict(
     # Consumer Agency 2019, seven 9-10 kg heat-pump dryers, standard course full load 1.576-2.442 kWh in 2 h 59 min - 3 h
     # 33 min -> 0.53-0.69 kW, middle taken.
     # Neighbours (2026-11-05): the flat is a middle floor; its floor and ceiling slabs (each the room's floor area) pass heat to
-    # the flats below and above at U 0.810 W/m2K (design standard, floor between storeys, notice 2025-738), into the mass node;
+    # the flats below and above at uPartyFloor (0.624 since 2026-12-23; was 0.810, the design standard maximum), into the mass node;
     # side neighbours are left out (about 1% of the heat, Lee, Koo & Hong 2016). Their temperature: NEIGHBOUR (measured, all year;
     # until 2026-11-26 22 C below a 15 C outdoor daily mean [our assumption], otherwise no heat flow).
     envelope=dict(uWall=0.170, uWindow=1.0, windowShare=dict(large=0.40, medium=0.25, small=0.15, none=0.0), shgc=0.5,
@@ -117,7 +117,10 @@ PHYS = dict(
                   # downward share 0.21 so that 40 C supply and a 22 C room give 52 W/m2 up and 10.8 down at a 26.7 C floor
                   # (Jang et al. 2007: wood 52.0 up, 10.8 down, mean surface 26.8 C). Downward heat goes to the flat below.
                   floor=dict(supplyC=40.0, bandK=0.5, cPerM2=80000, hUp=11.1, kPipe=4.72, downShare=10.8 / 52.0),
-                  uPartyFloor=0.810,
+                  # floor between flats (agreed 2026-12-23): 0.624 W/m2K, the MOLIT energy-saving plan guide 2017 (p.135) worked
+                  # standard floor (mortar 40 mm, foamed concrete 40, EPS 30, concrete 210). Before: 0.810, the design
+                  # standard's maximum for a floor-heated floor between storeys (notice 2025-738)
+                  uPartyFloor=0.624,
                   gains=dict(person=65, lightPerM2=10, tv=100, oven=2000, dryer=600, washer=150, dishwasher=300),
                   # stove (2026-11-21): one large burner at full flame while the stove is on [assume], 4.07 kW of gas
                   # (Rinnai RBR-S3000, city gas; seller's table); of a gas range's energy 30% heats the room air and 20%
