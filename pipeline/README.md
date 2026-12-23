@@ -43,7 +43,7 @@ prompt and everything the prompt needs.
 | `build_requests.py` | Fills the placeholders and writes one request (system + user message) per persona to `requests/`; makes no API call | written |
 | `validate_patterns.py` | Checks a reply against the schema and the vocabulary (unknown names, a device not in that room, wrong command arguments, values not allowed, hand actions while away, calendar conditions without a prerequisite) | written |
 | `patterns_sample.csv` | The 6 sample patterns (columns: personaId, patternId, patternType, text) | from the conversation |
-| `extract_vocabulary.py`, `tools_vocab_tail.js`, `vocabulary_extra.json` | Rebuild vocabulary.json from the simulator; the extra file holds the hand-written parts | written |
+| `extract_vocabulary.py`, `tools_vocab_tail.js`, `vocabulary_extra.json` | Copy new apps into vocabulary.json (the full rebuild from the browser simulator is on hold); the extra file holds the hand-written parts | written |
 | `personas.csv` | personaId, houseType (2room / 3room / 4room), notes. **houseType is empty: fill it in** before building requests | template |
 
 Inputs you provide per run: `patterns.csv` (same columns as the sample) and `personas.csv`.
@@ -65,9 +65,10 @@ Reference only (not sent): `../smarthome_sim/data/device_spec.jsonl` (source of 
    part). Fix or re-ask for any ERROR; read the WARNs.
 6. Copy each pattern's `roomRoles` into `room_roles.json` for the next batch.
 
-To regenerate `vocabulary.json` after the simulator changes: `python3 extract_vocabulary.py` (needs node). It reads the
-simulator's own tables through `tools_vocab_tail.js` and merges the hand-written parts in `vocabulary_extra.json`
-(person actions, extra apps, phone signals, room roles).
+`python3 extract_vocabulary.py` copies new apps from `vocabulary_extra.json` into `vocabulary.json` and changes nothing
+else. After a device change, edit `vocabulary.json` by hand together with `../smarthome_sim/data/device_spec.jsonl`. The
+old full rebuild from the browser simulator (`--from-browser`, needs node) must not be used while that simulator is on
+hold: it is out of date (noise sensor, laundry room).
 
 ## Running a structured pattern
 

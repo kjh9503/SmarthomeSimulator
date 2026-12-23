@@ -273,15 +273,14 @@ from the persona and say why in `notes` (e.g. bothered by smells or smoke -> hig
 
 New flats have a ventilation unit (0.5 air changes per hour). It is not a SmartThings device: it writes no lines and is
 never written as rules. Write `ventilationRanges` from the persona; `pipeline/sample_ventilation_person.py` draws the
-person's `ventilationHabits`. About half of households use the unit at all (47.5%, survey 2011); people who do not use
-it give the electricity bill, the noise and cold draught in winter as reasons. Nothing is known about hours of use:
-choose `when` and `winter` from the persona and say why in `notes` (e.g. sensitive to dust or smells -> uses it, runs it
-always; careful with the bill -> no, or only while home; feels the cold -> "off" in winter).
+person's `ventilationHabits`. Most people run it briefly or not at all (survey 2019, hours a day: none 14%, under 1 h 46%, 1-2 h 26%, more 14%);
+those who do not use it give the electricity bill, the noise and cold draught in winter as reasons. Start from these
+weights and move them only when the persona gives a reason, said in `notes` (e.g. sensitive to dust or smells -> more
+weight on "1to2" and "over2"; careful with the bill -> "none" and "under1"; feels the cold -> "off" in winter).
 
 ```json
 "ventilationRanges": {
-  "uses": { "yes": 1, "no": 1 },
-  "when": { "always": 1, "home": 2, "awake": 2 },
+  "hoursPerDay": { "none": 14, "under1": 46, "1to2": 26, "over2": 14 },
   "winter": { "run": 2, "off": 1 }
 }
 ```

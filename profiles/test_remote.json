@@ -1257,14 +1257,11 @@
     }
   },
   "ventilationRanges": {
-    "uses": {
-      "yes": 1,
-      "no": 1
-    },
-    "when": {
-      "always": 1,
-      "home": 2,
-      "awake": 2
+    "hoursPerDay": {
+      "none": 14,
+      "under1": 46,
+      "1to2": 26,
+      "over2": 14
     },
     "winter": {
       "run": 2,
@@ -1969,27 +1966,24 @@
   },
   "ventilationHabits": {
     "uses": true,
-    "when": "home",
+    "minutesPerDay": 25,
     "winter": "run"
   },
   "ventilationPerson": {
     "seed": 902,
     "ranges": {
-      "uses": {
-        "yes": 1,
-        "no": 1
-      },
-      "when": {
-        "always": 1,
-        "home": 2,
-        "awake": 2
+      "hoursPerDay": {
+        "none": 14,
+        "under1": 46,
+        "1to2": 26,
+        "over2": 14
       },
       "winter": {
         "run": 2,
         "off": 1
       }
     },
-    "source": "weights chosen by the LLM for this persona; share of users in new flats 47.5% (Gallup 2011, cited by Lee 2016)"
+    "source": "hours a day: 2019 survey (codil OTKCRK200484, excerpt), moved by the LLM for this persona if notes say so; winter: the LLM's choice"
   },
   "coolingHabits": {
     "uses": false

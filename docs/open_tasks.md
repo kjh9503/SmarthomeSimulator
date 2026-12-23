@@ -47,7 +47,7 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 14. Persona list: none yet (`pipeline/personas.csv` notes are empty). Items moved there to be set per persona: cooking
     times (0.7-0.8 a day vs three meals; 871 g a day, Choi et al. 2020); dryer share 55-85%, so racks 0.14-0.32 kg/day
-    (indoor drying 1.22 kg/day a person, Zemitis et al. 2016); ventilation unit use (063 always on); combinations of
+    (indoor drying 1.22 kg/day a person, Zemitis et al. 2016); combinations of
     habits such as test_remote's summer (never cools, never opens a window for heat, airs 0 times a day, home 93%:
     +5.2 K over outdoors).
 15. Calendar events: to come from the persona / scenario (agreed 2026-10-22). `phone.calendarAdd` cannot say "next
@@ -57,18 +57,14 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 17. Time-of-day and seasonal probabilities: sources not looked for yet (deferred in October).
 18. 063 is a partial profile (written to test one pattern). A full LLM-written profile has not been tried end to end.
 
-20. Pattern p63_a runs only about 10 times a year (28 on 2026-11-04). Cause found 2026-12-23: the ventilation unit
-    (045234e, 2026-11-18), always on in 063, whose filter takes 60% of the outdoor PM2.5 [assume], keeps the living room
-    under the pattern's 35 ug/m3. Not a bug; numbers in the notes (section 12). Threshold (agreed 2026-12-23, provisional, no
-    source): conditions true at least 20 times a year; run each profile once and revise those below. 063 has 13.
-23. Ventilation unit hours: the choices always / home / awake all mean many hours a day. All four profiles hold the same
-    weights (not fitted to the persona) and all drew "uses". A 2019 manual study (codil OTKCRK200484, search excerpt only)
-    reports under 1 h 46%, 1-2 h 26%, not run 14%. To replace `when` by hours a day.
-21. Do not run `pipeline/extract_vocabulary.py`: it rebuilds vocabulary.json from the browser simulator, which is on
-    hold, so the noise sensor and the laundry room come back and utility_room is lost (read from the code, not run).
-    `pipeline/README.md` and `rewrite/apply_rewrites.py` still tell the user to run it after new apps. To be read from the Python side.
-22. Out-of-date text: README.md (outdoor noise in two places, "Showers add no moisture", line counts and run time of
-    063); the description of p63_a in profiles/063.json ("by its own timer"; the person switches it off since 2026-11-04).
+20. Pattern counts: a pattern's conditions must be true at least 20 times a year (agreed 2026-12-23, provisional, no
+    source): run each profile once and revise those below. 063's p63_a: 28 since the ventilation fix (2026-12-24).
+    Still to decide: what to change when a persona's habits make its own pattern rare.
+21. Heating is far below measured flats, more so since the ventilation unit runs briefly (2026-12-24): 13.5 / 13.3 / 8.1 /
+    17.8 kWh/m2 a year (063 / office / remote / retiree). Seoul complexes: about 87-101 (median by year, 85 m2 flats,
+    JKIAEBS); 71 metered flats 83.5 (Jin et al. 2019, notes). Older insulation explained most of the gap in 2026-11 at
+    29 kWh/m2; to recheck: envelope standard of the simulated flats, winter sun, air change with the unit off (0.18/h),
+    neighbours.
 
 ## Status not checked
 
@@ -109,3 +105,5 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 - Stored log: thresholds 0.5 C / 5%, report intervals, chip-level reading noise, no background lines (2026-12-02/04).
 - Noise sensor and all sound levels removed (2026-12-17/23).
 - Neighbour slab U 0.810 -> 0.624 (2026-12-23).
+- Ventilation unit by minutes a day (2026-12-24); extract_vocabulary.py no longer reads the browser version; out-of-date
+  README and 063 text (2026-12-24).

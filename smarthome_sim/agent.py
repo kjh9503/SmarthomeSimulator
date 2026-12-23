@@ -113,9 +113,13 @@ UTILITY_WINDOW = "utility_room.window_contact"
 CURTAIN_HOT_MEAN_C = 25.0  # a hot day for hotDayKeepClosed: outdoor daily mean at least this [assume]
 AIRING_SLOTS = [(9, 11, 55.8), (17, 19, 33.4)]  # local hours and the survey's share for one airing a day
 # ventilation habits (profile ventilationHabits, drawn by pipeline/sample_ventilation_person.py; agreed 2026-11-18): the
-# flat's ventilation unit (house.py PHYS envelope.ventilator) runs always / while someone is home / while the person is
-# home and awake; "winter": "off" stops it while the outdoor daily mean is below HEAT_SEASON_MEAN_C (cold draught is one of
+# flat's ventilation unit (house.py PHYS envelope.ventilator) runs minutesPerDay a day (2026-12-23; before: always / while
+# home / while home and awake, all many hours), once a day from a start drawn in 18-21 h, the most common hours in the 2019
+# survey, or earlier when the minutes would not fit before VENT_END_H; only while home and awake, so a late arrival starts
+# it late and a day out has none. "winter": "off" stops it while the outdoor daily mean is below HEAT_SEASON_MEAN_C (cold draught is one of
 # the reasons people give for not using it). No device and no log lines (no SmartThings capability for it).
+VENT_START_H = (18, 21)
+VENT_END_H = 23  # [assume]
 
 
 def _norm(v):
@@ -271,6 +275,7 @@ class AgentRunner:
         self.airing_plan = {}  # local day -> list of dict(at, until, done)
         self.win_hot, self.win_airing = {}, set()  # windows the habit opened because of heat (id -> opened at) / for airing
         self.vent = profile.get("ventilationHabits")  # None: no ventilation unit running
+        self.vent_day, self.vent_start, self.vent_left = None, 0, 0  # local day, start minute, minutes still to run
         self.hood = profile.get("hoodHabits")  # None: the range hood never runs
         self.hood_session = None  # this cooking's hood decision (None: stove off)
         self.hood_stats = dict(cookings=0, withHood=0)
@@ -1690,8 +1695,13 @@ class AgentRunner:
         on = False
         season = outdoor_at(t)["meanTemperature"] < HEAT_SEASON_MEAN_C
         if V and V.get("uses") and not (season and V.get("winter") == "off"):
-            home = S["place"] == "home" and not S["trip"]
-            on = V["when"] == "always" or (V["when"] == "home" and home) or (V["when"] == "awake" and home and not S["asleep"])
+            if day_key(t) != self.vent_day:
+                self.vent_day, self.vent_left = day_key(t), V["minutesPerDay"]
+                # a random stream of its own, so that the habit does not change the person's other draws
+                start = random.Random(f"vent-{self.seed}-{self.vent_day}").uniform(VENT_START_H[0] * 60, VENT_START_H[1] * 60)
+                self.vent_start = max(0, min(start, VENT_END_H * 60 - self.vent_left))
+            on = self.vent_left > 0 and minute_of_day(t) >= self.vent_start and S["place"] == "home" and not S["trip"] and not S["asleep"]
+            self.vent_left -= on
         self.sim.house.env.ventilator = on
         if on:
             self.vent_minutes["season" if season else "other"] += 1

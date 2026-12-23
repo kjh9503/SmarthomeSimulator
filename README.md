@@ -12,7 +12,7 @@ with a screen (for looking at a house by hand); the Python package is a line-by-
 | Path | What it is |
 |---|---|
 | `smarthome_sim/` | the simulator and the agent runner (Python) |
-| `smarthome_sim/weather.py` | outdoor Seoul conditions: monthly normals, per-date weather, PM2.5, rain washout, wind, daylight, noise |
+| `smarthome_sim/weather.py` | outdoor Seoul conditions: monthly normals, per-date weather, PM2.5, rain washout, wind, daylight |
 | `smarthome_sim/house.py` | devices, house layouts, each room's true indoor values (temperature, humidity, PM2.5, CO2, light) |
 | `smarthome_sim/simulator.py` | commands, sensor reports, the log saving policy, front door, presence, appliance progress and limits |
 | `smarthome_sim/phone.py` | the phone: trips, activity, Bluetooth, Wi-Fi, apps, media, calendar, sleep, exercise, health, SMARTTHINGS copies |
@@ -58,7 +58,7 @@ Check a profile before running it (needs `pip install jsonschema` for the schema
 `python3 pipeline/check_profile.py profiles/063.json`.
 
 Measured for 063 (365 days, 3room-A), Python 3.13 on one core: 6 min 21 s (the JavaScript runner: 110 s).
-Output: `phone_log.jsonl` 359,464 events, of which 302,151 are copies of home lines: 152 MB in the stored form (6 MB with gzip); 319 MB with `--full-format`.
+Output (2026-12-24): `phone_log.jsonl` 369,258 events, of which 228,119 are copies of home lines: 152 MB in the stored form (8 MB with gzip).
 
 ## Outputs
 
@@ -122,7 +122,7 @@ Rules:
 
 | Test | What is compared | Result when written |
 |---|---|---|
-| `test_outdoor_matches_js` | outdoor values at 600 moments of 2026 (weather state, temperature, humidity, PM2.5, daylight, wind, precipitation, noise) | equal to 1e-12 |
+| `test_outdoor_matches_js` | outdoor values at 600 moments of 2026 (those the browser version still shares: weather state, PM2.5, wind, precipitation; not temperature, humidity, daylight, noise) | equal to 1e-12 |
 | `test_physics_matches_js` | every room's true values every 6 hours over a scripted 3 days with windows, stove, purifier, TV, lights, heating, cooling, humidifier, washer, dryer, dishwasher, robot vacuum, oven, balcony door, speaker and a person moving | equal to 1e-15 |
 | `test_same_seed_same_output` | two 2-day runs of 063 with the same seed | identical files |
 
@@ -140,4 +140,3 @@ and run the tests.
 - One person per house.
 - The phone log is large (about 320 MB a year), mostly SMARTTHINGS copies that carry the device's full status.
 - Smoke, water leak and dryer error states have no cause in the simulation; they only happen if something sets them.
-- Showers add no moisture (moisture comes from the person, washer, dryer and humidifier).

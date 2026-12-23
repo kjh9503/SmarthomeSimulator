@@ -855,6 +855,16 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   off 29 / 21, with the hood never used 15 / 12. Evenings (21-24 h) with living-room PM2.5 >= 35: 28 -> 11 at that
   commit, 15 now, 28 now with the unit off; outdoors 30 in every run. The unit is on all year in 063 and its filter
   takes 60% of outdoor PM2.5 [assume: the rating is by particle counting].
+- Ventilation unit by minutes a day (agreed 2026-12-23). Before: always / while home / while awake, all many hours, with
+  the same weights in all four profiles (063 drew always, about 7% likely). Now `ventilationRanges.hoursPerDay`: none 14,
+  under 1 h 46, 1-2 h 26, more 14 (a 2019 survey of 300 people in the study for the apartment ventilation manual, codil
+  OTKCRK200484, search excerpt only, the PDF did not open; "more" is the remainder). Once a day, from a start drawn in
+  18-21 h (the most common hours there), only while home and awake; uniform minutes in a class, 10 min to 8 h, the same
+  every day [assume]. Drawn: 13 / 37 / 25 / 47 min (063 / office / remote / retiree). Check [ours, 1 year, before ->
+  after]: hours a year 8760 -> 79 / 5175 -> 222 / 8213 -> 152 / 4762 -> 264; p63_a conditions true 13 -> 28, followed
+  10 -> 23; heating kWh 2160 -> 1231 / 1043 -> 717 / 1595 -> 733 / 2623 -> 1931; January living-room humidity from the log
+  16 -> 18 / 19 -> 23 / 18 -> 23 / 16 -> 19%; summer living room +0.0-0.5 K; order checks 0. The heating is now 8-18
+  kWh/m2, far below measured flats (open_tasks 21).
 
 ## 13. Open tasks
 

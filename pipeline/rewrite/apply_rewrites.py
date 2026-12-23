@@ -53,7 +53,7 @@ def main():
     json.dump(extra, open(extra_path, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     levels = {l: sum(1 for o in got.values() if o["changeLevel"] == l) for l in LEVELS}
     print(f"{len(got)} rows -> patterns_rewritten.csv, rewrite_report.csv | changeLevel {levels} | {len(added)} new app(s) added to vocabulary_extra.json")
-    if added: print("run ../extract_vocabulary.py to rebuild vocabulary.json with the new apps")
+    if added: print("run ../extract_vocabulary.py to copy the new apps into vocabulary.json")
 
 if __name__ == "__main__":
     main()
