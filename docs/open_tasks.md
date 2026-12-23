@@ -59,8 +59,11 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 20. Pattern p63_a runs only about 10 times a year (28 on 2026-11-04). Cause found 2026-12-23: the ventilation unit
     (045234e, 2026-11-18), always on in 063, whose filter takes 60% of the outdoor PM2.5 [assume], keeps the living room
-    under the pattern's 35 ug/m3. Not a bug; numbers in the notes (section 12). To decide: how many runs a year a
-    pattern needs, and what to change when a persona's habits make its own pattern rare.
+    under the pattern's 35 ug/m3. Not a bug; numbers in the notes (section 12). Threshold (agreed 2026-12-23, provisional, no
+    source): conditions true at least 20 times a year; run each profile once and revise those below. 063 has 13.
+23. Ventilation unit hours: the choices always / home / awake all mean many hours a day. All four profiles hold the same
+    weights (not fitted to the persona) and all drew "uses". A 2019 manual study (codil OTKCRK200484, search excerpt only)
+    reports under 1 h 46%, 1-2 h 26%, not run 14%. To replace `when` by hours a day.
 21. Do not run `pipeline/extract_vocabulary.py`: it rebuilds vocabulary.json from the browser simulator, which is on
     hold, so the noise sensor and the laundry room come back and utility_room is lost (read from the code, not run).
     `pipeline/README.md` and `rewrite/apply_rewrites.py` still tell the user to run it after new apps. To be read from the Python side.
