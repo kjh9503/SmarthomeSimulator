@@ -63,6 +63,12 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 21. Sun and glass not checked: no shading of the winter sun by buildings or the balcony slabs above (sun is the largest
     heat source of a new flat), SHGC 0.5 for every building age, floor heating water 40 C in newer flats.
 
+22. Missing habits (agreed 2026-12-24): layer 1, tools/check_habits.py, is built. Next: layer 2, a common "is it still
+    needed, does the room need something?" rule (dark rooms, short errands switching the TV off); then layer 3, an LLM
+    reading sampled days.
+23. Optional appliances (humidifier, oven, purifier, robot vacuum, air conditioner): ownership is only a free-text line in
+    `notes`, and the test profiles have none. To make it a field the checker and the engine can read.
+
 ## Status not checked
 
 19. Listed in the design notes' section 13 but not in this file since 2026-11-21, so whether they are done is not

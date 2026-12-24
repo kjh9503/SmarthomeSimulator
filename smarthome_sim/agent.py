@@ -60,6 +60,8 @@ HOME_BANDS = (("morning", 5, 9), ("day", 9, 18), ("evening", 18, 23), ("night", 
 # activity classes (Statistics Korea, middle classes of 2009: Kim et al. 2013 appendix 2-3): rooms it may happen in
 # (role names) and what it does to devices / the phone. The persona's profile picks which it does and how often and
 # long (idleActivityHabits, pipeline/sample_idle_person.py).
+# activities that simply go on when drawn again; the others are done once
+IDLE_GOES_ON = ("tv", "reading", "study", "music", "video", "game", "shopping", "rest")
 IDLE_POOL = dict(
     tv=dict(rooms=("living_room",), dev="tv"),
     reading=dict(rooms=("living_room", "bedroom", "study_room"), dev="lamp"),
@@ -1220,11 +1222,11 @@ class AgentRunner:
             if self.act:
                 self.end_act()
             return
-        a = self.act
+        a, nxt = self.act, None
+        if a and S["room"] != a["room"]:
+            a = self.act = None
         if a:
-            if S["room"] != a["room"]:
-                self.act = None
-            elif t < a["end"]:
+            if t < a["end"]:
                 if a.get("queue") and t >= a["next"]:  # cleaning: on to the next room
                     room = a["queue"].pop(0)
                     self.in_idle = True
@@ -1232,8 +1234,13 @@ class AgentRunner:
                     self.in_idle = False
                     a["room"], a["next"] = S["room"], t + (a["end"] - t) / (len(a["queue"]) + 1)
                 return
-            else:
-                self.end_act()
+            nxt = self.pick_act(t, a["id"])
+            if nxt == a["id"] and nxt in IDLE_GOES_ON:
+                # the same thing drawn again: it goes on (2026-12-24; before, the TV was switched off and on again 11 s later,
+                # 270 times a year in test_retiree; found by tools/check_habits.py)
+                a["end"] = t + self.act_minutes(a["id"]) * MIN_MS
+                return
+            self.end_act()
         room = S["room"]
         everywhere = {r for k in self.idle for r in self.idle_rooms(k)}
         if room not in everywhere:  # after an errand (utility room, entryway...): a moment before the next thing
@@ -1248,19 +1255,19 @@ class AgentRunner:
                 or (tv is not None and tv.get("switch", "switch") == "on"):
             self.hb_stats["held"] += 1
             return
+        act = nxt or self.pick_act(t, self.last_act)
+        if act:
+            self.start_act(act, t)
+
+    def pick_act(self, t, last):
+        """the next idle activity by the weights of the time band, the one just done at IDLE_AGAIN; None: none here now"""
         band = self.home_band(t)
-        w = {k: h["weights"].get(band, 0) * (IDLE_AGAIN if k == self.last_act else 1) for k, h in self.idle.items()
+        w = {k: h["weights"].get(band, 0) * (IDLE_AGAIN if k == last else 1) for k, h in self.idle.items()
              if k in IDLE_POOL and self.idle_rooms(k)}
-        tot = sum(w.values())
-        if tot <= 0:
-            return
-        x, acc, act = self.rnd.random() * tot, 0.0, None
-        for k, v in w.items():
-            acc += v
-            if x < acc:
-                act = k
-                break
-        self.start_act(act or next(iter(w)), t)
+        return self.wpick(w) if sum(w.values()) > 0 else None
+
+    def act_minutes(self, act):
+        return max(2.0, self.idle[act]["minutes"] * math.exp(0.5 * self.gauss()))
 
     def start_act(self, act, t):
         H, P = self.idle[act], IDLE_POOL[act]
@@ -1270,7 +1277,7 @@ class AgentRunner:
         self.go_to(room)
         self.in_idle = False
         room = self.S["room"]
-        mins = max(2.0, H["minutes"] * math.exp(0.5 * self.gauss()))
+        mins = self.act_minutes(act)
         a = dict(id=act, room=room, start=t, end=t + mins * MIN_MS, endActs=[])
         cmd = lambda dev, c, cap="switch", args=None: {"do": "home.command", "args": {
             "device": dev, "capability": cap, "command": c, "args": args or [], "channel": "physical"}}
@@ -1485,6 +1492,10 @@ class AgentRunner:
         if d is None or did not in self.win_airing:
             return
         self.win_airing.discard(did)
+        W, temp, out = self.win, self.sim.house.env.rooms[d.roomId]["temperature"], outdoor_at(t)["temperature"]
+        if W and W.get("summerOpen") and temp >= W["openAboveC"] and out < temp - 1 and self.win_is_open(d):
+            self.win_hot[did] = t  # hot inside and cooler outside: it stays open (2026-12-24; before, closed and opened again)
+            return
         if S["place"] == "home" and not S["trip"] and not S["asleep"] and self.win_is_open(d):
             self.win_set(d, "closed")
 

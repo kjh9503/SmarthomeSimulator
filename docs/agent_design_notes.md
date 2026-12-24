@@ -895,6 +895,18 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   person switches off what is still on, one room a minute (`heating_season_end`, heating.seasonOff). It was the agent's gap,
   not a profile's: heating was only switched off at bedtime, leaving or in unused rooms. 063 changed to keep it on in all
   three: Apr-Oct heating 1,817 -> 401 kWh.
+- Finding missing habits (agreed 2026-12-24). Habits are written one by one, so some are always missing (heating never
+  switched off after the season). Three layers: (1) tools/check_habits.py, the same limits for every device: LONG, AWAY,
+  ASLEEP, SEASON, NEVER, BEAR, FLAP, CLOCK (all limits [assume]); a line is a question, not an error, repeated ones first.
+  With heating kept on everywhere it reports 2,772 h without a break. (2) a common rule "is it still needed?" instead of one
+  rule per device; (3) an LLM reading sampled days.
+  First run [ours, 4 profiles, 1 year]: the TV switched off and on again within 5 min, 270 times in test_retiree (median 11 s:
+  the same idle activity drawn again) -> a repeated activity goes on (IDLE_GOES_ON), 110 left; the living-room window
+  closed and opened again when an airing ends in hot weather, 78 -> 19 in 063 (airing_end leaves it open), 56 -> 48 in
+  retiree. What is left comes mostly from short walks (to a window, the laundry) ending the activity. Order checks 0.
+  Left for layer 2: awake in a dark living room on 244-292 days a year, 70-152 h (call, music, workout, tidying, folding, video,
+  game, shopping, rest have no light in IDLE_POOL); short errands switching the TV off. Left for the profiles: humidifier and
+  oven never used by any of the four, purifier by one; none says which optional appliances it owns.
 
 ## 13. Open tasks
 
