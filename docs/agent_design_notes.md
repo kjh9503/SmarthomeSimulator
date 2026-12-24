@@ -907,6 +907,12 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Left for layer 2: awake in a dark living room on 244-292 days a year, 70-152 h (call, music, workout, tidying, folding, video,
   game, shopping, rest have no light in IDLE_POOL); short errands switching the TV off. Left for the profiles: humidifier and
   oven never used by any of the four, purifier by one; none says which optional appliances it owns.
+- TV off and on again, finished (2026-12-24; 110 a year was still too many, user). A rule or habit that takes the person
+  away no longer ends an activity with a device of its room (TV, reading or desk lamp): it waits with the device on and goes on
+  when they are free (`leave_act`, `resume_act`); a TV just switched off is not chosen for 30 min [assume]; a TV forgotten
+  at bedtime is watched a while and switched off instead of holding the person (24 h once). Check [ours, 1 year, retiree /
+  office / 063 / remote]: on again within 5 min 270 / 74 / 30 / 10 -> 24 / 7 / 4 / 3; within 30 min 688 / 179 / 64 / 42 -> 85 /
+  12 / 9 / 13; on 6.4 -> 4.7 times a day in retiree, 6.0 h a day; on at falling asleep 8 / 7 / 5 / 3 nights; order checks 0.
 
 ## 13. Open tasks
 

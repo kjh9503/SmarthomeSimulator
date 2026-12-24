@@ -82,6 +82,7 @@ IDLE_POOL = dict(
     tidying=dict(rooms=("bedroom", "living_room", "study_room")),
     rest=dict(rooms=("bedroom", "living_room")),
 )
+TV_AGAIN_MIN = 30  # the TV just switched off is not chosen again for so long [assume]
 IDLE_AGAIN = 0.3  # weight of the activity just done, so the same thing is less likely right again [assume, agreed]
 IDLE_DARK_LUX = 50  # a short task turns the room light on below this [assume]
 SLEEP_ROOMS_EXTRA = ("living_room",)  # besides the bedrooms (room1..4): the sofa (agreed 2026-11-24)
@@ -300,6 +301,7 @@ class AgentRunner:
         self.hb_room, self.hb_since, self.hb_limit = None, 0, 0
         self.idle = profile.get("idleActivityHabits")  # None: layer A by room weights only (homeBaseHabits bands)
         self.act, self.last_act, self.in_idle = None, None, False
+        self.paused, self.tv_off_at, self.tv_was_on = None, 0, False  # an activity waiting for the person to come back
         self.idle_stats = {}
         self.hb_stats = dict(returns=0, moves=0, held=0, sofaSleep=0, backToTaskRoom=0, walkedToBed=0, draws=0, drawsBase=0,
                              drawsErrand=0, drawsSameRoom=0)
@@ -641,7 +643,7 @@ class AgentRunner:
         if S["place"] != "home" or S["trip"] or S["room"] == room:
             return 0
         if self.act and not self.in_idle and room != self.act["room"]:
-            self.end_act()  # something else needs the person: the activity ends where it is
+            self.leave_act()  # something else needs the person
         n = 0
         for hop in self.sim.house.path(S["room"], room)[1:]:
             here = S["room"]
@@ -1213,14 +1215,22 @@ class AgentRunner:
         the kitchen or a TV left on by a rule holds them; after an errand outside every activity room they wait
         errandMinutes first."""
         S = self.S
+        tv = self.sim.house.at("living_room", "tv")
+        tv_on = tv is not None and tv.get("switch", "switch") == "on"
+        if self.tv_was_on and not tv_on:
+            self.tv_off_at = t
+        self.tv_was_on = tv_on
         if S["place"] != "home" or S["trip"] or S["asleep"]:
-            self.act = None  # left or asleep: leaving / bedtime checks dealt with the devices
+            self.act = self.paused = None  # left or asleep: leaving / bedtime checks dealt with the devices
             return
         if not S["room"] or self.minute_full():
             return
         if any(not k["finished"] and (k.get("room") or k["travelTo"]) for k in self.tasks) or self.unloading():
             if self.act:
-                self.end_act()
+                self.leave_act()
+            return
+        if self.paused:
+            self.resume_act(t)
             return
         a, nxt = self.act, None
         if a and S["room"] != a["room"]:
@@ -1254,6 +1264,12 @@ class AgentRunner:
         if (room == "kitchen" and stove is not None and stove.get("switch", "switch") == "on") \
                 or (tv is not None and tv.get("switch", "switch") == "on"):
             self.hb_stats["held"] += 1
+            if tv is not None and "tv" in self.idle and not any(x["kind"] == "revert" and self.revert_device(x) == tv.id for x in self.scheduled):
+                # a TV nobody is going to switch off (forgotten at bedtime): watched a while, then off (2026-12-24; before,
+                # it held the person and stayed on, 24 h once)
+                self.act = dict(id="tv", room=room, start=t, end=t + self.act_minutes("tv") * MIN_MS, endActs=[
+                    {"do": "home.command", "args": {"device": tv.id, "capability": "switch", "command": "off", "args": [], "channel": "physical"}}])
+                self.idle_stats.setdefault("tv", dict(times=0, minutes=0.0))["times"] += 1
             return
         act = nxt or self.pick_act(t, self.last_act)
         if act:
@@ -1263,7 +1279,7 @@ class AgentRunner:
         """the next idle activity by the weights of the time band, the one just done at IDLE_AGAIN; None: none here now"""
         band = self.home_band(t)
         w = {k: h["weights"].get(band, 0) * (IDLE_AGAIN if k == last else 1) for k, h in self.idle.items()
-             if k in IDLE_POOL and self.idle_rooms(k)}
+             if k in IDLE_POOL and self.idle_rooms(k) and not (k == "tv" and k != last and t - self.tv_off_at < TV_AGAIN_MIN * MIN_MS)}
         return self.wpick(w) if sum(w.values()) > 0 else None
 
     def act_minutes(self, act):
@@ -1333,6 +1349,30 @@ class AgentRunner:
                 return k
         return ks[-1]
 
+    def leave_act(self):
+        """a rule or habit takes the person elsewhere: an activity with a device of its room (TV, reading or desk lamp) waits
+        with the device on and goes on when they are free again; any other ends here (2026-12-24; before, every one ended,
+        so the TV went off for ten seconds at a window)"""
+        a = self.act
+        if a and a["id"] in IDLE_GOES_ON and IDLE_POOL[a["id"]].get("dev"):
+            self.act, self.paused = None, a
+        else:
+            self.end_act()
+
+    def resume_act(self, t):
+        """free again: back to the waiting activity; if its time is up it ends there, if its device was switched off
+        meanwhile it is over"""
+        a, self.paused = self.paused, None
+        d = self.sim.house.at(a["room"], IDLE_POOL[a["id"]]["dev"])
+        if d is None or d.get("switch", "switch") != "on":
+            return
+        self.in_idle = True
+        self.go_to(a["room"])
+        self.in_idle = False
+        self.act = a
+        if t >= a["end"]:
+            self.end_act()
+
     def end_act(self):
         """end the current activity where it is: its end actions (TV off, lamp off, app closed...)"""
         a, self.act = self.act, None
@@ -1342,6 +1382,8 @@ class AgentRunner:
         self.idle_stats[a["id"]]["minutes"] += (self.now() - a["start"]) / MIN_MS
         for x in a["endActs"]:
             self.exec(x)
+        if a["id"] == "tv":
+            self.tv_off_at, self.tv_was_on = self.now(), False
 
     def outer_win(self):
         """the balcony's outer window (flats with a real balcony), else None"""
