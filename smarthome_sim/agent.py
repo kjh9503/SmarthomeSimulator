@@ -14,7 +14,7 @@ from .phone import ST_ALERTS
 from .timeutil import (DAY_MS, MIN_MS, fields, local_ms, start_of_day, iso_local, js_round)
 from .weather import outdoor_at
 from .formats import compact
-from .house import PHYS
+from .house import PHYS, building_envelope
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -38,6 +38,7 @@ TASK_SECONDS = dict(tap=dict(median=12, sigma=1.56, min=3), input=dict(median=30
 GLANCE_AWAKE_MIN = 16 * 60
 # heating habits (profile heatingHabits, drawn by pipeline/sample_heating_person.py; agreed 2026-11-05). Our assumptions:
 HEAT_SEASON_MEAN_C = 15.0  # people heat while the outdoor daily mean is below this (as the neighbours in house.py)
+HEAT_END_DAYS = 3  # warm days in a row before the heating is switched off for the season [assume]
 HEAT_ON_BELOW_K = 1.0  # the person switches the floor heating on when the room is this far below the comfort temperature
 HEAT_UNUSED_MIN = 30  # a heated room left this long is switched off by people who switch off unused rooms
 HEAT_ROOM = dict(dining_room="living_room", hallway="living_room", entryway="living_room")  # open plan: the living room's
@@ -264,7 +265,9 @@ class AgentRunner:
         self.plan_skips, self.plan_src = [], None  # switch-ons skipped by the plan rule, for the wrong-skip check
         self.keep_on = set()  # devices switched on with keepOn: left out of the leaving / bedtime checks
         self.heat = profile.get("heatingHabits")  # None: no heating habits (heating only by the profile's rules)
-        self.heat_stats = dict(switchedOn=0, setpoint=0, sleepLower=0, sleepOff=0, leaveLower=0, leaveOff=0, keptOn=0, unusedOff=0)
+        year = (profile.get("building") or {}).get("completedYear")
+        self.sim.house.env.building = building_envelope(year) if year else {}
+        self.heat_stats = dict(seasonOff=0, switchedOn=0, setpoint=0, sleepLower=0, sleepOff=0, leaveLower=0, leaveOff=0, keptOn=0, unusedOff=0)
         self.cool = profile.get("coolingHabits")  # None: cooling only by the profile's rules
         self.win = profile.get("windowHabits")  # None: windows only by the profile's rules
         self.cool_stats = dict(switchedOn=0, setpoint=0, sleepOff=0, leaveOff=0, keptOn=0, unusedOff=0)
@@ -987,8 +990,10 @@ class AgentRunner:
         on when it is HEAT_ON_BELOW_K below it, its setpoint put back to the comfort temperature (after a night or a
         departure that lowered it)"""
         H, S = self.heat, self.S
-        if not H or S["place"] != "home" or S["trip"] or S["asleep"] or outdoor_at(t)["meanTemperature"] >= HEAT_SEASON_MEAN_C \
-                or self.minute_full():
+        if not H or S["place"] != "home" or S["trip"] or S["asleep"] or self.minute_full():
+            return
+        if outdoor_at(t)["meanTemperature"] >= HEAT_SEASON_MEAN_C:
+            self.heating_season_end(t)
             return
         d = self.heat_unit(S["room"])
         if d is None:
@@ -1006,6 +1011,15 @@ class AgentRunner:
         elif mode == "heat" and sp != comfort:
             if self.heat_cmd(d, "setHeatingSetpoint", "thermostatHeatingSetpoint", [comfort])["result"] == "done":
                 self.heat_stats["setpoint"] += 1
+
+    def heating_season_end(self, t):
+        """after HEAT_END_DAYS warm days in a row the person switches off whatever heating is still on (2026-12-24; before,
+        someone who keeps it on asleep, away and in unused rooms heated all summer)"""
+        on = [d for d in self.sim.house.devices.values() if d.type == "floor_heating" and d.get("thermostatMode", "thermostatMode") == "heat"]
+        if not on or any(outdoor_at(t - k * 86400000)["meanTemperature"] < HEAT_SEASON_MEAN_C for k in range(1, HEAT_END_DAYS)):
+            return
+        if self.heat_cmd(on[0], "setThermostatMode", "thermostatMode", ["off"])["result"] == "done":  # one a minute
+            self.heat_stats["seasonOff"] += 1
 
     def heating_moment(self, moment, t):
         """going to bed or leaving home: each heated room as the person's habit says: keep / lower / off (leaving: kept on
@@ -2450,7 +2464,7 @@ class AgentRunner:
         summary = dict(personaId=self.P["personaId"], houseId=self.sim.house_id, houseType=self.sim.type, variant=self.P["variant"], startDate=self.P["simulation"]["startDate"], days=self.days,
                        seed=self.seed, homeLines=self.n_home, phoneEvents=self.n_phone,
                        cooking=dict(times=len(c), minutesMedian=q(0.5), minutesP10=q(0.1), minutesP90=q(0.9), minutesMax=c[-1] if c else None),
-                       behaviours=self.stats, checks=self.check_stats, planSkips=plan_check, heating=dict(self.heat_stats, kWh=round(sum(self.sim.house.env.heat_wh.values()) / 1000, 1),
+                       building=self.sim.house.env.building, behaviours=self.stats, checks=self.check_stats, planSkips=plan_check, heating=dict(self.heat_stats, kWh=round(sum(self.sim.house.env.heat_wh.values()) / 1000, 1),
                                        kWhPerM2=round(sum(self.sim.house.env.heat_wh.values()) / 1000 / self.sim.house.profile["areaM2"], 1)),
                        cooling=dict(habits=self.cool, **self.cool_stats), windows=dict(habits=self.win, **self.win_stats, openedByRoom=self.win_opened_by_room), curtains=dict(habits=self.curt, **self.curt_stats),
                        hood=dict(habits=self.hood, **self.hood_stats), showers=dict(habits=self.prof_shower, **self.shower_stats),

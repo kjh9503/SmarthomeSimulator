@@ -20,6 +20,9 @@ The engine (smarthome_sim/agent.py, ventilation_tick) runs the unit from the dra
 import argparse, json, random
 
 
+# units are required for permits since 2006-02 (Rules on Building Equipment Standards); permit = completion - 3 years, as in
+# smarthome_sim/house.py PERMIT_LAG_Y. Older flats have none; every newer one has one [assume: some ventilate naturally]
+UNIT_FROM_COMPLETED = 2009
 CLASS_MINUTES = {"under1": (10, 60), "1to2": (60, 120), "over2": (120, 480)}
 
 
@@ -50,7 +53,11 @@ def main():
     R = prof["ventilationRanges"]
     seed = o.seed if o.seed is not None else prof["simulation"]["seed"]
     rnd = random.Random(seed * 41 + 307)
-    prof["ventilationHabits"] = draw(rnd, R)
+    h = draw(rnd, R)
+    year = (prof.get("building") or {}).get("completedYear")
+    if year and year < UNIT_FROM_COMPLETED:
+        h = dict(uses=False, reason=f"no ventilation unit in a building of {year}")
+    prof["ventilationHabits"] = h
     prof["ventilationPerson"] = dict(seed=seed, ranges=R, source="hours a day: 2019 survey (codil OTKCRK200484, excerpt), moved by the LLM for this persona if notes say so; winter: the LLM's choice")
     json.dump(prof, open(o.out or o.profile, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     open(o.out or o.profile, "a", encoding="utf-8").write("\n")

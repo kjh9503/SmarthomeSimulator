@@ -1860,9 +1860,8 @@
     "source": "ranges and weights chosen by the LLM for this persona (no population data)"
   },
   "ventilationHabits": {
-    "uses": true,
-    "minutesPerDay": 47,
-    "winter": "run"
+    "uses": false,
+    "reason": "no ventilation unit in a building of 1992"
   },
   "ventilationPerson": {
     "seed": 903,
@@ -2808,5 +2807,9 @@
     "hotDayKeepClosed": false,
     "balconyGlass": true,
     "reason": "Draws the curtains at dusk and opens them in the morning; a blind on the balcony glass as many older flats have."
+  },
+  "building": {
+    "completedYear": 1992,
+    "source": "drawn, seed 903"
   }
 }

@@ -562,6 +562,33 @@ class Neighbours:
 
 
 
+# Building age (agreed 2026-12-24): wall and window U by the year of the building permit, the design standard's maximum for
+# the central region (Seoul), outdoors directly, apartments; permit = completion - PERMIT_LAG_Y [assume]. 1984-1987 and 2001:
+# Kim et al. 2013 (J. Energy Eng. 22(2), table of standards since 1979); 2008-07 and 2010-11: annex 4 of the Rules on
+# Building Equipment Standards; 2013 and 2016: Korean J. Air-Cond. Refrig. paper JAKO201718851432658; 2018: as before.
+# Leakage: mean ACH50 of measured apartments by completion, before 2000 13.3, 2000-2010 3.5, after 2010 2.5 (JKIAEBS,
+# public rental airtightness study), / 20 as before. Kept the same for every age [assume]: SHGC, balcony and
+# utility room glass, floor between flats, all windows as facing outdoors.
+# Floor heating supply water: 60 C where the windows are U 2.1 or worse (2026-12-24): 50-60 C is the usual circulating
+# temperature of a wet floor (JAKO200911764895634), district heating supplies flats at 60 C (KDHC, in a Chungnam Univ.
+# thesis). Flats insulated better keep the 40 C of PHYS [assume]: at 40 C the old ones stayed 2-3 K under the setpoint.
+PERMIT_LAG_Y = 3
+OLD_SUPPLY_C = 60.0
+INSULATION = [(0, 0.58, 3.49), (1987, 0.58, 3.37), (2001, 0.47, 3.84), (2008, 0.47, 3.00), (2010, 0.36, 2.10),
+              (2013, 0.27, 1.50), (2016, 0.21, 1.00), (2018, 0.17, 1.00)]
+ACH50 = [(0, 13.3), (2000, 3.5), (2010, 2.5)]
+
+
+def building_envelope(completed_year):
+    """uWall, uWindow, ach and floor heating of a flat completed in completed_year"""
+    permit = completed_year - PERMIT_LAG_Y
+    _, wall, window = [x for x in INSULATION if x[0] <= permit][-1]
+    floor = dict(PHYS["envelope"]["floor"])
+    if window >= 2.1:
+        floor["supplyC"] = OLD_SUPPLY_C
+    return dict(uWall=wall, uWindow=window, ach=[x for x in ACH50 if x[0] <= completed_year][-1][1] / 20, floor=floor)
+
+
 class Environment:
     def __init__(self, house, ms):
         self.house = house
@@ -573,6 +600,7 @@ class Environment:
         self.shower = None  # (room, until ms): a shower running (agent action person.shower)
         self.bath_fan = {}  # room -> until ms: the bathroom's exhaust fan running (agent: during a shower and after it)
         self.racks = []  # laundry drying indoors: dict(room, start, gMin, leftG) (agent, after a wash not dried in the dryer)
+        self.building = {}  # building_envelope() of the profile's building.completedYear
         self.balcony_curtain = False  # a curtain on the balcony's outer glass (agent: profile curtainHabits.balconyGlass)
         self.real_balcony = "balcony" in house.room_ids  # only plans with a real balcony have one (House.room_ids)
         self.neighbours = Neighbours(0)  # the flats above and below; the Simulator gives it its seed
@@ -611,7 +639,7 @@ class Environment:
             d = H.at("living_room", "window_contact")
             ea, eb = self.rooms["living_room"], self.rooms["balcony"]
             if d is not None and d.state.get("contactSensor.contact") == "open":
-                E = PHYS["envelope"]; lp = H.room_profile("living_room")
+                E = self.envelope(); lp = H.room_profile("living_room")
                 hgt = E["windowHeightM"]["large"]
                 width = E["openShare"] * E["windowShare"][lp["windowSize"]] * lp["areaM2"] / hgt
                 q = opening_flow(width, hgt, ea["temperature"] - eb["temperature"], (ea["temperature"] + eb["temperature"]) / 2)
@@ -632,6 +660,11 @@ class Environment:
             xa, xb = ea[k], eb[k]
             m, d = (ca * xa + cb * xb) / (ca + cb), (xa - xb) * f
             ea[k], eb[k] = m + d * cb / (ca + cb), m - d * ca / (ca + cb)
+
+    def envelope(self):
+        """PHYS envelope with the building's own insulation and leakage (profile building.completedYear); none: the 2018
+        standard as in PHYS"""
+        return {**PHYS["envelope"], **self.building} if self.building else PHYS["envelope"]
 
     def c_air(self, r):
         """heat capacity of a room's air node (J/K): its air and, but on the balcony, the furniture (cFurniturePerFloor)"""
@@ -679,7 +712,7 @@ class Environment:
             side = dict(temperature=bal0["temperature"], vapor=bal0["vapor"], pm25=bal0["pm25"], co2=bal0["co2"]) if RB and r == "living_room" else \
                 dict(temperature=out["temperature"], vapor=vapor_from_rh(out["humidity"], out["temperature"]), pm25=out["pm25"], co2=out["co2"])
             wall_share = (0.5 + p["exteriorWalls"]) / 1.5
-            E = PHYS["envelope"]
+            E = self.envelope()
             if r == "balcony":  # outer glass instead of a window; leakier frames
                 B = E["balcony"]
                 E = dict(E, uWindow=B["uGlass"], shgc=B["shgc"], ach=B["ach"], windowHeightM=dict(E["windowHeightM"], large=B["glassHeightM"]))
@@ -778,7 +811,7 @@ class Environment:
                 self.heat_wh[r] = self.heat_wh.get(r, 0.0) + pipe * dt / 60  # heat delivered by the pipes
             if r == "balcony":  # heat through the living room's window from the living room (its loss to the balcony)
                 lp = H.room_profile("living_room")
-                phi_int += PHYS["envelope"]["uWindow"] * PHYS["envelope"]["windowShare"][lp["windowSize"]] * lp["areaM2"] * (liv0["temperature"] - e["temperature"])
+                phi_int += self.envelope()["uWindow"] * PHYS["envelope"]["windowShare"][lp["windowSize"]] * lp["areaM2"] * (liv0["temperature"] - e["temperature"])
             phi_ia = 0.5 * phi_int
             phi_m = a_m / a_tot * (0.5 * phi_int + phi_sol)
             phi_st = (1 - a_m / a_tot - h_win / (E["hMs"] * a_tot)) * (0.5 * phi_int + phi_sol) + phi_floor_up

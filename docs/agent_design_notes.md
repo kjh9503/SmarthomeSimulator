@@ -878,6 +878,23 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   buildings or balcony slabs above, and SHGC 0.5 with a U 1.0 window; both would raise heating.
   Found on the way: nothing switches the heating off when the season ends. A person who keeps it on asleep, away and in
   unused rooms heats all summer (063 so changed: 1,817 kWh in Apr-Oct); none of the four profiles has all three.
+- Building age (agreed 2026-12-24). `building.completedYear`, drawn by pipeline/sample_building.py from Seoul's apartments at
+  the end of 2024 (over 30 years 27.1%, 20-30 33.2, 10-20 20.7, under 10 19; uniform inside a class, oldest 1983 [assume]).
+  house.py `building_envelope`: wall and window U of the standard at the permit, 3 years before completion [assume]
+  (0.58 / 3.49 ... 0.17 / 1.0, table and sources there); leakage ACH50 13.3 before 2000, 3.5 in 2000-2009, 2.5 later, / 20
+  (JKIAEBS); no ventilation unit before 2009 (permits since 2006). Same for all ages [assume]: SHGC, balcony and utility
+  glass, floor between flats. No `building`: the 2018 standard as before.
+  Floor heating water 60 C where windows are U >= 2.1: at 40 C the living room stayed 3.3 / 0.5 / 2.2 K (median, office /
+  remote / retiree) under the setpoint after 3 h of heating in Jan-Feb, at 60 C 0.4 under / 0.3 over / 0.1 over. Usual
+  water 50-60 C (sources in house.py); newer flats keep 40 C [assume].
+  Drawn: 063 2023, office 2007, remote 1995, retiree 1992. Check [ours, 1 year, before -> after]: heating kWh/m2 of the
+  nominal area 14.7 -> 12.4 / 13.3 -> 62.5 / 8.7 -> 58.6 / 19.1 -> 75.4; Nov-Mar 11.7 / 58.9 / 56.6 / 71.8, metered flats
+  40-51 (84 m2, Seongnam) and 83.5 (71 flats, year, Jin et al. 2019); p63_a conditions true 26 times (28 if built in 1999);
+  order checks 0.
+- Heating off at the end of the season (2026-12-24): after 3 days in a row with a daily mean of 15 C or more [assume] the
+  person switches off what is still on, one room a minute (`heating_season_end`, heating.seasonOff). It was the agent's gap,
+  not a profile's: heating was only switched off at bedtime, leaving or in unused rooms. 063 changed to keep it on in all
+  three: Apr-Oct heating 1,817 -> 401 kWh.
 
 ## 13. Open tasks
 

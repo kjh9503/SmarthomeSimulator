@@ -353,6 +353,10 @@
       "type": "object",
       "description": "Written by pipeline/sample_heating_person.py: seed and the ranges used. Not read by the engine."
     },
+    "building": {
+      "type": "object",
+      "description": "Written by pipeline/sample_building.py (year the flat was completed); read by the engine for insulation and air leakage. Absent: the 2018 standard."
+    },
     "ventilationRanges": {"type": "object", "additionalProperties": false, "description": "Use of the flat's ventilation unit as weights chosen from the persona; pipeline/sample_ventilation_person.py draws ventilationHabits from them. The unit has no SmartThings capability: it writes no lines, only its effect on the rooms. Do not write ventilation routines.", "required": ["hoursPerDay", "winter"], "properties": {"hoursPerDay": {"type": "object", "additionalProperties": false, "properties": {"none": {"type": "number", "minimum": 0}, "under1": {"type": "number", "minimum": 0}, "1to2": {"type": "number", "minimum": 0}, "over2": {"type": "number", "minimum": 0}}}, "winter": {"type": "object", "additionalProperties": false, "properties": {"run": {"type": "number", "minimum": 0}, "off": {"type": "number", "minimum": 0}}}}},
     "ventilationHabits": {
       "type": "object",

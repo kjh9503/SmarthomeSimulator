@@ -60,11 +60,8 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 20. Pattern counts: a pattern's conditions must be true at least 20 times a year (agreed 2026-12-23, provisional, no
     source): run each profile once and revise those below. 063's p63_a: 28 since the ventilation fix (2026-12-24).
     Still to decide: what to change when a persona's habits make its own pattern rare.
-21. Heating is low (063 14.7, remote 8.7 kWh/m2 a year) mainly because every simulated flat has the 2018 insulation
-    standard; with 2001 insulation it comes near metered flats (notes, 2026-12-24). To decide: a building age per profile, drawn
-    from Seoul's apartments. Also to check: shading of the winter sun, SHGC.
-22. Heating is never switched off at the end of the season: a profile that keeps it on asleep, away and in unused rooms
-    heats all summer. To fix.
+21. Sun and glass not checked: no shading of the winter sun by buildings or the balcony slabs above (sun is the largest
+    heat source of a new flat), SHGC 0.5 for every building age, floor heating water 40 C in newer flats.
 
 ## Status not checked
 
@@ -105,5 +102,7 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 - Stored log: thresholds 0.5 C / 5%, report intervals, chip-level reading noise, no background lines (2026-12-02/04).
 - Noise sensor and all sound levels removed (2026-12-17/23).
 - Neighbour slab U 0.810 -> 0.624 (2026-12-23).
+- Building age per profile with its insulation, leakage and heating water; heating switched off after the season
+  (2026-12-24).
 - Ventilation unit by minutes a day (2026-12-24); extract_vocabulary.py no longer reads the browser version; out-of-date
   README and 063 text (2026-12-24).

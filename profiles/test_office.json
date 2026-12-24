@@ -1907,9 +1907,8 @@
     "source": "ranges and weights chosen by the LLM for this persona (no population data)"
   },
   "ventilationHabits": {
-    "uses": true,
-    "minutesPerDay": 37,
-    "winter": "run"
+    "uses": false,
+    "reason": "no ventilation unit in a building of 2007"
   },
   "ventilationPerson": {
     "seed": 901,
@@ -2897,5 +2896,9 @@
     "hotDayKeepClosed": true,
     "balconyGlass": false,
     "reason": "Out all day: closes the bedroom curtain at night and keeps it shut on hot days so the room is not an oven at 19:00."
+  },
+  "building": {
+    "completedYear": 2007,
+    "source": "drawn, seed 901"
   }
 }

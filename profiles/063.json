@@ -3734,5 +3734,9 @@
     "hotDayKeepClosed": false,
     "balconyGlass": false,
     "reason": "A student who closes the bedroom curtain when going to bed and opens it on getting up; no balcony curtain."
+  },
+  "building": {
+    "completedYear": 2023,
+    "source": "drawn, seed 63"
   }
 }
