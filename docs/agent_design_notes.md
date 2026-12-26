@@ -952,6 +952,23 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
     24 -> 26; log lines +6 / +7 / +6 / +7% (CO2 lines about twice), busiest day 1,895; order checks 0.
   - Not done: every stove is a gas one at full flame [assume]; the 18 L/s hood may catch less than 35%; 13.3 at 50 Pa before 2000 is for
     flats with their old windows (18.1 in a flat of 1993, 3.8 of 2020; Energy & Buildings 2022, highlights only).
+- PM2.5 in the rooms (2026-12-27). Before: outdoor dust came in at a fixed 0.6 an hour whatever the building's age, nothing settled, and
+  cooking gave 0.014 mg/min, so every room had the outdoor mean (18.3-18.5 against 18.5 ug/m3) and no kitchen ever reached 100.
+  Now it comes with the outdoor air of the frames, windows and fans and settles at 0.11 an hour (`pm.depositH`), set from one
+  closed Korean flat (84.9 m2, 2004, leakage 2.41 at 50 Pa): 42% of outdoors in calm air, 72% at 4.2 m/s (Joo & Ji 2019). Ours closed:
+  43 / 51 / 80% for flats after 2010 / 2000-2009 / before 2000. Homes abroad settle faster (median 0.6, Wallace et al. 2013), which
+  with our air change would leave 12%, against that flat. Each cooking is drawn: frying or grilling 20% [assume], 0.39-4 mg/min, else
+  boiling 0.06; mean about 0.35 (field 0.3 as cited in J. Asian Arch. Build. Eng. 2025; 30 Korean homes 0.39-20.45, Kang et al.
+  2019). The hood takes 60% (was 85): about 60% (KCL test 2016), 80-90% (Lee 2016), 3-11% at the low setting (Lunden et al. 2014).
+  Reported at 3 ug/m3 or 10% (was 3): steps of 3 gave up to 1,103 dust lines on a day of frying.
+  Check [ours, 1 year, before -> after, 063 / office / remote / retiree]: living room mean 18.3 -> 12.9 / 18.5 -> 13.2 / 18.5 -> 15.4 / 18.5 ->
+  15.8; winter 14.1 / 15.9 / 19.3 / 19.9, summer 12.3 / 10.8 / 12.6 / 12.6; indoor / outdoor means 0.70-0.85. Measured: Seoul homes, 5 days a
+  season, mean 14.9, winter 20.2, summer 11.2, outdoors 20.4 (Environ. Health 2026, abstract); K-IOP medians 5.9-7.5 (ours 10-13). Days with
+  the kitchen at 100 or more 0 -> 24-37 (measured frying peaks 200-1,400). p63_a true 29 -> 23, followed 26 -> 17 (one run each: 063's
+  evenings take another course once the purifier starts at other times; its heating moved 922 -> 1,032 kWh the same way, the other
+  three not at all). Log lines +2-3%, busiest day 1,965; order checks 0.
+  Not done: air purifier efficiency 0.4 was tuned to 30-74% less dust with the old inflow; run all day it now takes 61 / 76 / 85% at
+  30 / 60 / 100% fan (063's flat, closed).
 
 ## 13. Open tasks
 
@@ -980,6 +997,12 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Yun 2020 | Indoor Thermal Environment Long-Term Data Analytics Using IoT Devices in Korean Apartments: A Case Study. IJERPH 17(19) 7334, 2020. https://pmc.ncbi.nlm.nih.gov/articles/PMC7579249/ | T, RH, CO2 of 8 Seoul flats over a year | web summary |
 | Persily 2017 | Persily A., de Jonge L. Carbon dioxide generation rates for building occupants. Indoor Air 27, 868-879, 2017. https://pmc.ncbi.nlm.nih.gov/articles/PMC5907511 | a person's CO2 | companion paper |
 | Lunden 2014 | Lunden M. M., Delp W. W., Singer B. C. Capture Efficiency of Cooking-Related Fine and Ultrafine Particles by Residential Exhaust Hoods. Indoor Air, 2014. https://www.osti.gov/servlets/purl/1136776 | hood capture of burner CO2 | abstract |
+| Joo 2019 | Joo S. W., Ji J.-H. Unscreened indoor to outdoor ratio and screened empirical infiltration factor of fine particle at an apartment (author names and title not checked in full). Particle and Aerosol Research, 2019. https://www.koreascience.or.kr/article/JAKO201911563200458.pdf | share of outdoor PM2.5 in a closed Korean flat | web summary |
+| Kang 2019 | Characteristics of cooking-generated PM10 and PM2.5 in residential buildings with different cooking and ventilation types. Sci. Total Environ., 2019. https://www.sciencedirect.com/science/article/abs/pii/S0048969719308034 | cooking emission, 30 Korean homes | abstract |
+| Seoul homes 2026 | Residential indoor air monitoring to assess long-term exposure to air pollution in susceptible populations. Environ. Health, 2026. https://link.springer.com/article/10.1186/s12940-026-01334-3 | indoor PM2.5 by season | search excerpt |
+| K-IOP | Comparison of Personal or Indoor PM2.5 Exposure Level to That of Outdoor (K-IOP Study), 2023. https://www.researchgate.net/publication/373531537 | indoor PM2.5 medians | search excerpt |
+| Cooking 2025 | Transport and distribution of cooking-emitted particles in a residential environment. J. Asian Arch. Build. Eng., 2025. https://www.tandfonline.com/doi/full/10.1080/13467581.2025.2602300 | emission by dish, field mean | search excerpt |
+| Wallace 2013 | Wallace et al. 2013, PM2.5 in 58 Canadian homes, as cited in https://escholarship.org/content/qt6tj6k06j/qt6tj6k06j.pdf | settling 0.60 (0.34-1.19) an hour | secondary |
 | Yoon 2007 | Yoon J.-H., An Y.-S., Kim B.-S. 확장형 발코니 공동주택의 창호종류에 따른 결로 및 온열환경에 관한 연구. KIEAE J. 7(5) 87-92, 2007. https://koreascience.kr/article/JAKO200730360545457.pdf | clear double glazing integrated U 2.407 W/m2K | PDF (section 2.1, table 2) |
 | Economist 2018 | The Economist, 2018-01-28, on Korean apartment balconies (URL not kept) | balconies within 1.5 m left out of the floor-area ratio | article, read 2026-11-22 |
 | Jo 2011 | Jo D.-K., Yun C.-Y., Kim K.-D., Kang Y.-H. A Detail Survey of Horizontal Global Radiation and Hours of Bright Sunshine for the Installation of Solar Photovoltaic System in Korea. J. Korean Solar Energy Soc. 31(3), 2011. https://koreascience.or.kr/article/JAKO201128451816195.pdf | Seoul monthly horizontal irradiation (table 3) | web summary |

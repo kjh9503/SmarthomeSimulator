@@ -11,7 +11,7 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 Agreed 2026-12-26: finish the simulator before the agent. Done means: temperature, humidity, CO2, PM2.5 and light each inside
 the range measured in Korean homes, and the missing device functions built. Order: (1) winter light (done 2026-12-26), winter
-humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 against measurements (24), winter sun and glass (21), balcony values (4); (3) humidifier modes (2),
+humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2026-12-27; purifier left, 24), winter sun and glass (21), balcony values (4); (3) humidifier modes (2),
 reservations (8), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
 
 2. Humidifier: `humidifierMode` auto / low / medium / high instead of `humiditySetpoint` (agreed 2026-11-04, not built);
@@ -64,8 +64,7 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 20. Pattern counts: a pattern's conditions must be true at least 20 times a year (agreed 2026-12-23, provisional, no
     source): run each profile once and revise those below. 063's p63_a: 28 since the ventilation fix (2026-12-24).
     Still to decide: what to change when a persona's habits make its own pattern rare.
-24. PM2.5 never compared with homes (CO2 done 2026-12-27). Indoors it follows outdoors at a fixed 0.6 an hour (pmInfiltration)
-    whatever the building's age and the leakage, and nothing settles.
+24. Air purifier: its efficiency 0.4 was tuned with the old dust inflow (see notes 2026-12-27); no Korean measurement read yet.
 21. Sun and glass not checked (summer light too: June noon 880 lux in our south living room, 130-190 simulated): no shading of the winter sun by buildings or the balcony slabs above (sun is the largest
     heat source of a new flat), SHGC 0.5 for every building age, floor heating water 40 C in newer flats.
 
@@ -100,6 +99,7 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 
 ## Closed since the last rewrite (2026-11-21 -> 2026-12-23; details in the notes, section 12)
 
+- PM2.5: comes with the outdoor air, settles, cooking drawn as frying or boiling (2026-12-27).
 - Winter humidity and CO2: one air exchange for heat, moisture and CO2, leakage / 30, gas and breath CO2 (2026-12-27).
 - Light in the rooms from the light on the window, 126 lux per W/m2 measured in Seoul (2026-12-26).
 - Log order: all 20 checks of tools/check_order.py at 0 for the 4 test profiles (2026-12-17); the last one (F3, app-task

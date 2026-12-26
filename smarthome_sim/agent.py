@@ -124,6 +124,10 @@ AIRING_SLOTS = [(9, 11, 55.8), (17, 19, 33.4)]  # local hours and the survey's s
 # the reasons people give for not using it). No device and no log lines (no SmartThings capability for it).
 VENT_START_H = (18, 21)
 VENT_END_H = 23  # [assume]
+# PM2.5 of a cooking, mg/min while the stove is on (2026-12-27): boiling 0.03-0.1, frying eggs 0.39 to over 4 (cited in J. Asian Arch.
+# Build. Eng. 2025); 30 Korean homes, grilling and frying, 0.39-20.45 (Kang et al. 2019). FRY_SHARE [assume]: 0.2 gives the mean of
+# about 0.3 mg/min that paper takes from field measurements.
+FRY_SHARE, FRY_MG_MIN, BOIL_MG_MIN = 0.2, (0.39, 4.0), 0.06
 
 
 def _norm(v):
@@ -284,7 +288,7 @@ class AgentRunner:
         self.vent_day, self.vent_start, self.vent_left = None, 0, 0  # local day, start minute, minutes still to run
         self.hood = profile.get("hoodHabits")  # None: the range hood never runs
         self.hood_session = None  # this cooking's hood decision (None: stove off)
-        self.hood_stats = dict(cookings=0, withHood=0)
+        self.hood_stats = dict(cookings=0, withHood=0, fried=0)
         self.shower_stats = dict(showers=0)
         self.laundry = dict(washerWas=None, finishedAt=None, dryerSince=False)
         self.laundry_stats = dict(washes=0, dried=0, racks=0)
@@ -1753,6 +1757,11 @@ class AgentRunner:
         if self.hood_session is None:
             self.hood_session = bool(self.hood) and self.rnd.random() < self.hood.get("useShare", 0)
             self.hood_stats["cookings"] += 1
+            # what is cooked (2026-12-27): frying or grilling gives far more PM2.5 than boiling (own random stream)
+            r = random.Random(f"dish-{self.seed}-{self.hood_stats['cookings']}")
+            fry = r.random() < FRY_SHARE
+            self.sim.house.env.cook_mg = math.exp(r.uniform(*map(math.log, FRY_MG_MIN))) if fry else BOIL_MG_MIN
+            self.hood_stats["fried"] += int(fry)
             self.hood_stats["withHood"] += int(self.hood_session)
         self.sim.house.env.hood = self.hood_session
 
