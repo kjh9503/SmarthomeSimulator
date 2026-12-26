@@ -1743,6 +1743,7 @@ class AgentRunner:
     def hood_tick(self, t):
         """each time the stove is switched on the person runs the range hood with the share of cookings the habit says
         (hoodHabits.useShare); it runs until the stove is off (effect only, no lines)"""
+        self.sim.house.env.asleep = self.S["asleep"]  # breath and moisture (house.py)
         d = self.sim.house.at("kitchen", "stove")
         on = d is not None and d.get("switch", "switch") == "on"
         if not on:

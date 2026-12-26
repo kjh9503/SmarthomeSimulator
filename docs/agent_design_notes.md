@@ -929,6 +929,29 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   switched on 2,770 -> 2,766 / 2,444 -> 2,439 / 3,541 -> 3,476 / 3,076 -> 3,054; p63_a true 29 -> 28, followed 20 -> 24; log lines
   +7% / +7 / +7 / +9 (light sensors +36-48%), busiest day 1,678; order checks 0. A room mean: a patch of sun on the sensor itself is
   not modelled. check_habits DARK 5 -> 30 lux: the sensor reports only changes of 30 lux, so 5 undercounted.
+- Winter humidity and CO2: one air exchange for all, gas and breath (2026-12-27). Found: CO2 left at a fixed 0.18 an hour whatever the
+  building's age while heat and moisture left at ACH50 / 20 (0.13-0.67), and not at all through the hood and the bathroom fan;
+  a gas burner at full flame gave 6.9 L CO2 an hour, its gas gives 404 (4.07 kW); a person 13.8 L/h asleep or awake. Now CO2 uses
+  the same air as heat and moisture; person 12 L/h asleep, 18 awake (Persily & de Jonge 2017: basal rate x met x 0.000484
+  L/s) and 40 / 70 g/h of water (BS 5250); the hood catches 35% of burner CO2 and steam (Lunden et al. 2014).
+  - Leakage: ACH50 / 20 -> / 30 (`LEAK_N`; 0.67 / 0.18 / 0.13 -> 0.44 / 0.12 / 0.08 an hour for flats before 2000 / 2000-2009 /
+    later). 20 is a US rule for houses. Korea: a flat with blower door and EnergyPlus 30 with Seoul's weather, 39 in Sejong
+    (Kim et al. 2021); tracer gas in closed rooms of 1987-2007 0.09-0.3 an hour, ratio 40-117 (Shim & Hong 2023, not homes); flats
+    with windows shut 0.07-0.1 (JAKO201654942433481). Against it: SF6 in new flats above 0.6 in winter, 0.2 in summer and autumn (Chung
+    et al. 2006, abstract, conditions unknown).
+  - Why the RH is low: compared per person, not per home. Water per CO2 (excess over outdoors, free of the air change) measured
+    4.6 g/L (Yun et al. 2020, 8 Seoul flats), 2.4-7.2 in 7 one-person student rooms, mean 5.1 (Choi & Kim 2010); ours 4.4-5.3
+    (living room, Jan-Feb; before 1.4-6.4). Check [ours, Jan-Feb, our 4 flats with 3 people's breath, cooking and laundry, mean of
+    living room and room1]: RH 39 / 52 / 28 / 23%, mean 35.5; CO2 1,932 / 2,286 / 1,072 / 906 ppm, mean 1,550. Measured winter means of
+    family flats: RH 45.3 (Yun 2020), 35.4 (Cho & Choi 2013), 36.6 (Choi & Jung 2008); CO2 1,429 +- 642, 1,056 (673-2,729), 1,019 (24
+    homes, living room, KIEAE J. 17(3)). LEAK_N 40: 40.1% and 1,843 ppm. So with a family the house gives the measured air; one
+    person in 54-101 m2 leaves it drier. No measurement of one person in a large flat was found.
+  - Check [ours, 1 year, before -> after, 063 / office / remote / retiree]: winter median living room RH 19 -> 20 / 24 -> 28 / 18 -> 19 /
+    16 -> 17%; CO2 692 -> 951 / 778 -> 1,035 / 823 -> 620 / 761 -> 611 ppm; days with CO2 at 1,000 or more in the living room 0 -> 189 / 103 ->
+    354 / 0 -> 141 / 0 -> 137 (five patterns ask for 950-1,100 ppm); heating kWh/m2 a year 12.7 -> 11.0 / 61.7 -> 59.6 / 59.2 -> 49.9 / 74.3 -> 66.7; p63_a true 28 -> 29, followed
+    24 -> 26; log lines +6 / +7 / +6 / +7% (CO2 lines about twice), busiest day 1,895; order checks 0.
+  - Not done: every stove is a gas one at full flame [assume]; the 18 L/s hood may catch less than 35%; 13.3 at 50 Pa before 2000 is for
+    flats with their old windows (18.1 in a flat of 1993, 3.8 of 2020; Energy & Buildings 2022, highlights only).
 
 ## 13. Open tasks
 
@@ -951,6 +974,12 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Yoon 2011 | Yoon K.-C., Yun G., Kim K.-S. Comparison of Measurement and Calculation Model of Solar Luminous Efficacy for All Sky Conditions in Seoul. J. Korean Solar Energy Soc. 31(6) 86-94, 2011. https://koreascience.kr/article/JAKO201111436239621.page | daylight 126 lm/W global, 127 diffuse, measured in Seoul | abstract |
 | An 2022 | An S. M. 면역건물 구현을 위한 공동주택 단위세대의 빛 환경 특성 분석. KIEAE J. 22(5) 35-44, 2022. https://doi.org/10.12813/kieae.2022.22.5.035 | average daylight factors of an 84 m2 LH flat | web summary |
 | Lim 2013 | Lim T. S., Lim J. H., Kim B. S. Space study on Lighting Performance For Residential Buildings By using Simulation Analysis. KIEAE J. 13(3) 97-104, 2013. https://doi.org/10.12813/kieae.2013.13.3.097 | noon light in March, June, December | search excerpt |
+| Kim 2021 | Estimation of Infiltration Rate (ACH Natural) Using Blower Door Test and Simulation. Energies 14(4), 2021 (author list not checked). https://www.researchgate.net/publication/349191535 | leakage / 30 for Seoul flats, 39 Sejong | web summary |
+| Shim 2023 | Shim C., Hong G. Airtightness Assessment under Several Low-Pressure Differences in Non-Residential Buildings. Energies 16(19) 6845, 2023. https://www.mdpi.com/1996-1073/16/19/6845 | tracer gas against ACH50 in Korean rooms | web summary, 2/3 of the page |
+| Chung 2006 | Chung H.-H. et al. A Study of Natural Infiltration Phenomenon in Apartment Buildings. SAREK Conf., 2006. https://www.koreascience.or.kr/article/CFKO200608505188923.do | SF6 infiltration in new flats | abstract |
+| Yun 2020 | Indoor Thermal Environment Long-Term Data Analytics Using IoT Devices in Korean Apartments: A Case Study. IJERPH 17(19) 7334, 2020. https://pmc.ncbi.nlm.nih.gov/articles/PMC7579249/ | T, RH, CO2 of 8 Seoul flats over a year | web summary |
+| Persily 2017 | Persily A., de Jonge L. Carbon dioxide generation rates for building occupants. Indoor Air 27, 868-879, 2017. https://pmc.ncbi.nlm.nih.gov/articles/PMC5907511 | a person's CO2 | companion paper |
+| Lunden 2014 | Lunden M. M., Delp W. W., Singer B. C. Capture Efficiency of Cooking-Related Fine and Ultrafine Particles by Residential Exhaust Hoods. Indoor Air, 2014. https://www.osti.gov/servlets/purl/1136776 | hood capture of burner CO2 | abstract |
 | Yoon 2007 | Yoon J.-H., An Y.-S., Kim B.-S. 확장형 발코니 공동주택의 창호종류에 따른 결로 및 온열환경에 관한 연구. KIEAE J. 7(5) 87-92, 2007. https://koreascience.kr/article/JAKO200730360545457.pdf | clear double glazing integrated U 2.407 W/m2K | PDF (section 2.1, table 2) |
 | Economist 2018 | The Economist, 2018-01-28, on Korean apartment balconies (URL not kept) | balconies within 1.5 m left out of the floor-area ratio | article, read 2026-11-22 |
 | Jo 2011 | Jo D.-K., Yun C.-Y., Kim K.-D., Kang Y.-H. A Detail Survey of Horizontal Global Radiation and Hours of Bright Sunshine for the Installation of Solar Photovoltaic System in Korea. J. Korean Solar Energy Soc. 31(3), 2011. https://koreascience.or.kr/article/JAKO201128451816195.pdf | Seoul monthly horizontal irradiation (table 3) | web summary |

@@ -55,6 +55,13 @@ OP_STATE = dict(washer=("washerOperatingState", "washerJobState", "wash", "finis
                 dryer=("dryerOperatingState", "dryerJobState", "drying", "finished"),
                 dishwasher=("dishwasherOperatingState", "dishwasherJobState", "wash", "finish"))
 
+# Leakage at 50 Pa / LEAK_N = outdoor air through the closed frames under natural pressure (2026-12-27; before 20, the US rule
+# for detached houses). 30: a Korean flat simulated with Seoul's weather ("20 does not fit Korean apartments", Kim et al. 2021;
+# 39 in Sejong). Tracer gas against blower door in closed Korean rooms: 40-117 (Shim & Hong 2023); flats with the windows shut
+# 0.07-0.1 an hour (JAKO201654942433481). 40 was tried: with a family's emissions the four flats gave 1,843 ppm CO2 in
+# winter, 30 gives 1,550 ppm and 35.5% RH; measured means of family flats 1,019-1,429 ppm, 31-45%.
+LEAK_N = 30
+
 PHYS = dict(
     stepMs=60000, heartbeatMin=30, maxCatchUpDays=7,
     indoorGainC=2, indoorSwing=0.25, indoorMinC=15, solarGainC=3,
@@ -64,7 +71,8 @@ PHYS = dict(
     # or more slowly when the room air is saturated.
     # dryer / washer / humidifierMax stay hPa a minute for a 10 m2 room (older values). Dryer 0 since 2026-11-27: a heat-pump
     # dryer condenses the water inside and drains it (was 0.035, no source).
-    moisture=dict(personGh=52, showerGMin=48, rackKg=(2.2, 2.9), rackHours=(8, 12), dryer=0.0, washer=0.007, humidifierMax=0.04),
+    # A person since 2026-12-27: 40 g/h asleep, 70 awake (BS 5250 table: asleep 40, seated 70, housework 90); before 52 always.
+    moisture=dict(personGh=dict(asleep=40, awake=70), showerGMin=48, rackKg=(2.2, 2.9), rackHours=(8, 12), dryer=0.0, washer=0.007, humidifierMax=0.04),
     # th (2026-12-04): temperature 0.5 C, humidity 5% (user's choice: the 0.1 C / 1% defaults gave 12,529-19,213 lines a
     # day, docs 2026-12-04). Before, sensor reports (2026-12-02): temperature 0.1 C and humidity 1%, SmartThings' Zigbee defaults (reportable change; min
     # interval 30 s, our step is a minute); before 0.5 C and 2% [assume]. Illuminance, PM2.5, CO2: no published
@@ -85,6 +93,11 @@ PHYS = dict(
     # transmittance 0.34 (An 2022). overcastWindow: half the sky + half the ground at albedo 0.2 (as vertical_irradiance).
     # Before: factor x HORIZONTAL light x 0.35-1 by azimuth, so a south room was brighter in July than in January.
     windowLight=dict(large=.03, medium=.02, small=.012, none=.002), overcastWindow=0.6,
+    # CO2 (2026-12-27), litres at room temperature. A person: basal rate x met x 0.000484 L/s (Persily & de Jonge 2017), basal
+    # 6.4 MJ/day (Schofield, 30-60 y, mean of a man of 74 kg and a woman of 59 [assume]): asleep 1.0 met -> 12 L/h, awake at
+    # home 1.5 met [assume: between sitting 1.2 and housework 2-3] -> 18. Gas: 56.1 g CO2 per MJ net (IPCC, natural gas), net /
+    # gross 0.9. Before: 13.8 L/h always, and a gas burner at full flame 6.9 L/h, about 1/60 of what its gas gives.
+    co2=dict(personLh=dict(asleep=12.0, awake=18.0), gasLPerKWh=56.1 * 3.6 * 0.9 / 1.83),
     windowHeat=dict(large=1, medium=.6, small=.3, none=0),
     lightLux=300, lampLux=150, ceilingM=2.3,
     # air purifier: CADR ~8.4 m3/min; the fan percent is the share of full CADR (0 = off); tuned to the 30-74% PM2.5 cut
@@ -95,7 +108,7 @@ PHYS = dict(
     # air-surface 3.45 W/m2K over 4.5 x floor area, surface-mass 9.1 W/m2K over 3.0 x floor area and 260 kJ/m2K per floor area
     # ("heavy", ISO13790.Data.Heavy: concrete flats). U [W/m2K]: wall 0.170, window 1.0 (energy-saving design standard for
     # flats, central region 2; wall: notice 2024-421, window: from 2018-09-01). Infiltration ACH50 3.51 (Yoon 2013, 27 new
-    # Korean flats) / 20 (Persily's rule; Sherman's N ~ 20) = 0.18 per hour. Our own assumptions: window area 40 / 25 / 15 %
+    # Korean flats) / LEAK_N = 0.12 per hour. Our own assumptions: window area 40 / 25 / 15 %
     # of the floor (large / medium / small), each exterior wall sqrt(floor area) long, SHGC 0.5,
     # curtain passes the same share of solar heat as of light, internal gains (W): person 65 (Kim & Byun 2008 sensible),
     # ceiling light 10 W/m2 (ibid., bedroom), TV 100, oven 2000, washer 150, dishwasher 300. Stove: see stove=. Dryer 600
@@ -107,7 +120,7 @@ PHYS = dict(
     # side neighbours are left out (about 1% of the heat, Lee, Koo & Hong 2016). Their temperature: NEIGHBOUR (measured, all year;
     # until 2026-11-26 22 C below a 15 C outdoor daily mean [our assumption], otherwise no heat flow).
     envelope=dict(uWall=0.170, uWindow=1.0, windowShare=dict(large=0.40, medium=0.25, small=0.15, none=0.0), shgc=0.5,
-                  luxPerW=110, ach=3.51 / 20, hIs=3.45, aTotPerFloor=4.5, hMs=9.1, aMassPerFloor=3.0, cMassPerFloor=260000,
+                  luxPerW=110, ach=3.51 / LEAK_N, hIs=3.45, aTotPerFloor=4.5, hMs=9.1, aMassPerFloor=3.0, cMassPerFloor=260000,
                   # furniture and contents (agreed 2026-12-16): J/K per m2 of floor added to the air node, as EnergyPlus's
                   # zone air capacitance multiplier; not the balcony. 9 x the air (1206 x 2.3 m), so air + furniture = 10 x
                   # the air, 27.7 kJ/K m2: literature 17-45 kJ/K m2 (Johra & Heiselberg 2017), LBNL multiplier 8 for a
@@ -134,7 +147,10 @@ PHYS = dict(
                   # kitchen range hood (2026-11-21): runs while the stove is on when the person's hoodHabits say so (no
                   # SmartThings capability: effect only). Exhaust 0.018 m3/s, stage 1 measured in a Korean flat (Lee,
                   # Jeong & Kang 2017), replaced by outdoor air; removes 85% of the cooking PM2.5 (80-90%, Lee 2016).
-                  hood=dict(m3s=0.018, pmCapture=0.85), bathFanM3h=80.0,
+                  hood=dict(m3s=0.018, pmCapture=0.85, gasCapture=0.35),  # gasCapture (2026-12-27): burner CO2
+                  # and steam taken straight out, 34-38% at the low setting of US hoods on a front burner (Lunden, Delp &
+                  # Singer 2014; their low is 51-68 L/s, ours 18, so 0.35 may be too much [assume])
+                   bathFanM3h=80.0,
                   # ventilation unit (2026-11-18): flats of 30+ households built or remodelled since 2006-02 must be able to
                   # ventilate 0.5 air changes per hour (natural or mechanical; Rules on Building Equipment Standards art. 11,
                   # annex 1-5: the "proper" fan step gives 0.5/h). It runs when the person's ventilationHabits say so; it has
@@ -578,7 +594,7 @@ class Neighbours:
 # Kim et al. 2013 (J. Energy Eng. 22(2), table of standards since 1979); 2008-07 and 2010-11: annex 4 of the Rules on
 # Building Equipment Standards; 2013 and 2016: Korean J. Air-Cond. Refrig. paper JAKO201718851432658; 2018: as before.
 # Leakage: mean ACH50 of measured apartments by completion, before 2000 13.3, 2000-2010 3.5, after 2010 2.5 (JKIAEBS,
-# public rental airtightness study), / 20 as before. Kept the same for every age [assume]: SHGC, balcony and
+# public rental airtightness study), / LEAK_N (12 flats in the capital area: 18.1 in 1993, 3.8 in 2020, Energy & Buildings 2022). Kept the same for every age [assume]: SHGC, balcony and
 # utility room glass, floor between flats, all windows as facing outdoors.
 # Floor heating supply water: 60 C where the windows are U 2.1 or worse (2026-12-24): 50-60 C is the usual circulating
 # temperature of a wet floor (JAKO200911764895634), district heating supplies flats at 60 C (KDHC, in a Chungnam Univ.
@@ -597,7 +613,7 @@ def building_envelope(completed_year):
     floor = dict(PHYS["envelope"]["floor"])
     if window >= 2.1:
         floor["supplyC"] = OLD_SUPPLY_C
-    return dict(uWall=wall, uWindow=window, ach=[x for x in ACH50 if x[0] <= completed_year][-1][1] / 20, floor=floor)
+    return dict(uWall=wall, uWindow=window, ach=[x for x in ACH50 if x[0] <= completed_year][-1][1] / LEAK_N, floor=floor)
 
 
 class Environment:
@@ -607,6 +623,7 @@ class Environment:
         self.rooms = {}
         self.heat_wh = {}  # floor heating heat delivered per room (Wh)
         self.ventilator = False  # the flat's ventilation unit running (set by the agent from ventilationHabits; no device)
+        self.asleep = False  # the person asleep (set by the agent every minute; breath and moisture)
         self.hood = False  # the kitchen range hood running (set by the agent from hoodHabits; no device)
         self.shower = None  # (room, until ms): a shower running (agent action person.shower)
         self.bath_fan = {}  # room -> until ms: the bathroom's exhaust fan running (agent: during a shower and after it)
@@ -759,14 +776,17 @@ class Environment:
             k_out = k_vent * (1 - rec)  # outdoor air from the ventilation unit (heat), per minute
             # moisture: its own recovery while outdoors is colder (Choi & Song 2017), else the same as heat
             k_out_v = k_vent * (1 - (V["latentHeating"] if out["temperature"] < e["temperature"] else rec))
+            k_out_c = k_vent  # CO2: nothing is recovered
             if self.hood and r == "kitchen" and is_("stove", "switch", "switch", "on"):
                 k_out += E["hood"]["m3s"] * 60 / vol  # range hood exhaust, made up by outdoor air
                 k_out_v += E["hood"]["m3s"] * 60 / vol
+                k_out_c += E["hood"]["m3s"] * 60 / vol
             if ms < self.bath_fan.get(r, 0):
                 # bathroom exhaust fan (2026-12-01): 80 m3/h, the rated flow of Himpel JV-201S, sold as the most used
                 # bathroom fan (seller's page; installed flow with its duct not measured); made up by outdoor air, as the hood
                 k_out += E["bathFanM3h"] / 60 / vol
                 k_out_v += E["bathFanM3h"] / 60 / vol
+                k_out_c += E["bathFanM3h"] / 60 / vol
             k = k_side + k_out
             if e.get("mass") is None:
                 e["mass"] = e["temperature"]
@@ -860,13 +880,16 @@ class Environment:
             e["vapor"] += (side["vapor"] - e["vapor"]) * (1 - math.exp(-k_side * dt))
             e["vapor"] += (vapor_from_rh(out["humidity"], out["temperature"]) - e["vapor"]) * (1 - math.exp(-k_out_v * dt))
             e["pm25"] += (side["pm25"] - e["pm25"]) * ((1 - math.exp(-k_open * dt)) if is_open else PHYS["pmInfiltration"] * wall_share * dt)
-            e["co2"] += (side["co2"] - e["co2"]) * ((1 - math.exp(-k_open * dt)) if is_open else 0.003 * dt)
+            # CO2 leaves with the same air as heat and moisture (2026-12-27; before: 0.003 a minute through closed frames whatever
+            # the building's age, and nothing through the hood and the bathroom fan)
+            e["co2"] += (side["co2"] - e["co2"]) * (1 - math.exp(-k_side * dt))
+            e["co2"] += (out["co2"] - e["co2"]) * (1 - math.exp(-k_out_c * dt))
             if k_vent:
                 e["pm25"] += (out["pm25"] * (1 - V["filter"]) - e["pm25"]) * k_vent * dt
-                e["co2"] += (out["co2"] - e["co2"]) * k_vent * dt
             if occ:
-                e["co2"] += 10 * sf * dt
-                e["vapor"] += g_to_hpa(PHYS["moisture"]["personGh"] / 60 * dt, vol)
+                state = "asleep" if self.asleep else "awake"
+                e["co2"] += PHYS["co2"]["personLh"][state] / 60 * 1000 / vol * dt
+                e["vapor"] += g_to_hpa(PHYS["moisture"]["personGh"][state] / 60 * dt, vol)
             hvac = devs.get("heating_cooling_unit")
             mode = hvac.state.get("thermostatMode.thermostatMode") if hvac else None
             if mode != "cool":
@@ -926,10 +949,11 @@ class Environment:
             if stove_on:
                 hood = self.hood and r == "kitchen"
                 e["pm25"] += 0.6 * sf * dt * ((1 - PHYS["envelope"]["hood"]["pmCapture"]) if hood else 1)
-                e["co2"] += 5 * sf * dt
                 # latent heat as water vapour: g/min = W x 60 / 2450 J/g; 1 g in 1 m3 at about 22 C = 1.36 hPa
                 st = PHYS["envelope"]["stove"]
-                e["vapor"] += g_to_hpa(st["burnerKW"] * st["latent"] * 1000 * 60 / 2450 * dt, vol)
+                stay = (1 - E["hood"]["gasCapture"]) if hood else 1  # what the hood does not catch
+                e["vapor"] += g_to_hpa(st["burnerKW"] * st["latent"] * 1000 * 60 / 2450 * dt, vol) * stay
+                e["co2"] += st["burnerKW"] / 60 * PHYS["co2"]["gasLPerKWh"] * 1000 / vol * dt * stay
             if self.shower and self.shower[0] == r and ms < self.shower[1]:
                 e["vapor"] += g_to_hpa(PHYS["moisture"]["showerGMin"] * dt, vol)
             for rk in self.racks:

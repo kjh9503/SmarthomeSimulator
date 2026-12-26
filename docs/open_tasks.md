@@ -11,7 +11,7 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 Agreed 2026-12-26: finish the simulator before the agent. Done means: temperature, humidity, CO2, PM2.5 and light each inside
 the range measured in Korean homes, and the missing device functions built. Order: (1) winter light (done 2026-12-26), winter
-humidity (6); (2) CO2 and PM2.5 against measurements (24), winter sun and glass (21), balcony values (4); (3) humidifier modes (2),
+humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 against measurements (24), winter sun and glass (21), balcony values (4); (3) humidifier modes (2),
 reservations (8), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
 
 2. Humidifier: `humidifierMode` auto / low / medium / high instead of `humiditySetpoint` (agreed 2026-11-04, not built);
@@ -50,7 +50,8 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 
 14. Persona list: none yet (`pipeline/personas.csv` notes are empty). Items moved there to be set per persona: cooking
     times (0.7-0.8 a day vs three meals; 871 g a day, Choi et al. 2020); dryer share 55-85%, so racks 0.14-0.32 kg/day
-    (indoor drying 1.22 kg/day a person, Zemitis et al. 2016); combinations of
+    (indoor drying 1.22 kg/day a person, Zemitis et al. 2016); home size per person: our four live alone in 54-101 m2, so their air is
+    drier than measured family flats (2026-12-27); combinations of
     habits such as test_remote's summer (never cools, never opens a window for heat, airs 0 times a day, home 93%:
     +5.2 K over outdoors).
 15. Calendar events: to come from the persona / scenario (agreed 2026-10-22). `phone.calendarAdd` cannot say "next
@@ -63,9 +64,8 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 20. Pattern counts: a pattern's conditions must be true at least 20 times a year (agreed 2026-12-23, provisional, no
     source): run each profile once and revise those below. 063's p63_a: 28 since the ventilation fix (2026-12-24).
     Still to decide: what to change when a persona's habits make its own pattern rare.
-24. CO2 and PM2.5 never compared with homes. First source: 8 Seoul flats, 1 year (Yun et al. 2020, IJERPH 17(19) 7334): CO2
-    winter 1,429 +- 642, spring/autumn 998, summer 828 ppm; RH winter 45.3 +- 9.0%; household sizes not given. Ours (median,
-    living room / room1, winter): CO2 674-858 ppm, RH 15-25%.
+24. PM2.5 never compared with homes (CO2 done 2026-12-27). Indoors it follows outdoors at a fixed 0.6 an hour (pmInfiltration)
+    whatever the building's age and the leakage, and nothing settles.
 21. Sun and glass not checked (summer light too: June noon 880 lux in our south living room, 130-190 simulated): no shading of the winter sun by buildings or the balcony slabs above (sun is the largest
     heat source of a new flat), SHGC 0.5 for every building age, floor heating water 40 C in newer flats.
 
@@ -100,6 +100,7 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 
 ## Closed since the last rewrite (2026-11-21 -> 2026-12-23; details in the notes, section 12)
 
+- Winter humidity and CO2: one air exchange for heat, moisture and CO2, leakage / 30, gas and breath CO2 (2026-12-27).
 - Light in the rooms from the light on the window, 126 lux per W/m2 measured in Seoul (2026-12-26).
 - Log order: all 20 checks of tools/check_order.py at 0 for the 4 test profiles (2026-12-17); the last one (F3, app-task
   steps out of time order) fixed 2026-12-10.
