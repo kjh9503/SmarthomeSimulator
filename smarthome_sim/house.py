@@ -106,7 +106,7 @@ PHYS = dict(
     purifier=dict(cadrM3min=8.4, mixingEff=0.4),
     # PM2.5 (2026-12-27): comes in with the outdoor air through the frames (k_inf, open windows, makeup air of the fans) and settles.
     # depositH: per hour, set so that a closed flat like the measured one (84.9 m2, completed 2004, leakage 2.41 at 50 Pa) holds
-    # 42% of outdoors as it did in calm air (Joo & Ji 2019, 0.42 at 0.3 m/s, 0.72 at 4.2 m/s), penetration 1 (usual for PM2.5):
+    # 42% of outdoors as it did in calm air (Particle and Aerosol Research 2019, JAKO201911563200458: 0.42 at 0.3 m/s, 0.72 at 4.2 m/s), penetration 1 (usual for PM2.5):
     # a / (a + k) = 0.42 with a = 2.41 / LEAK_N. Homes abroad 0.3-1.2 (Wallace et al. 2013). Before: 0.6 an hour of outdoor air
     # for dust alone whatever the building's age, nothing settled, so indoors = outdoors.
     pm=dict(depositH=0.11),

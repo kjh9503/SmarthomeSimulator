@@ -955,7 +955,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
 - PM2.5 in the rooms (2026-12-27). Before: outdoor dust came in at a fixed 0.6 an hour whatever the building's age, nothing settled, and
   cooking gave 0.014 mg/min, so every room had the outdoor mean (18.3-18.5 against 18.5 ug/m3) and no kitchen ever reached 100.
   Now it comes with the outdoor air of the frames, windows and fans and settles at 0.11 an hour (`pm.depositH`), set from one
-  closed Korean flat (84.9 m2, 2004, leakage 2.41 at 50 Pa): 42% of outdoors in calm air, 72% at 4.2 m/s (Joo & Ji 2019). Ours closed:
+  closed Korean flat (84.9 m2, 2004, leakage 2.41 at 50 Pa): 42% of outdoors in calm air, 72% at 4.2 m/s (Particle and Aerosol Research 2019, JAKO201911563200458). Ours closed:
   43 / 51 / 80% for flats after 2010 / 2000-2009 / before 2000. Homes abroad settle faster (median 0.6, Wallace et al. 2013), which
   with our air change would leave 12%, against that flat. Each cooking is drawn: frying or grilling 20% [assume], 0.39-4 mg/min, else
   boiling 0.06; mean about 0.35 (field 0.3 as cited in J. Asian Arch. Build. Eng. 2025; 30 Korean homes 0.39-20.45, Kang et al.
@@ -997,7 +997,7 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Yun 2020 | Indoor Thermal Environment Long-Term Data Analytics Using IoT Devices in Korean Apartments: A Case Study. IJERPH 17(19) 7334, 2020. https://pmc.ncbi.nlm.nih.gov/articles/PMC7579249/ | T, RH, CO2 of 8 Seoul flats over a year | web summary |
 | Persily 2017 | Persily A., de Jonge L. Carbon dioxide generation rates for building occupants. Indoor Air 27, 868-879, 2017. https://pmc.ncbi.nlm.nih.gov/articles/PMC5907511 | a person's CO2 | companion paper |
 | Lunden 2014 | Lunden M. M., Delp W. W., Singer B. C. Capture Efficiency of Cooking-Related Fine and Ultrafine Particles by Residential Exhaust Hoods. Indoor Air, 2014. https://www.osti.gov/servlets/purl/1136776 | hood capture of burner CO2 | abstract |
-| Joo 2019 | Joo S. W., Ji J.-H. Unscreened indoor to outdoor ratio and screened empirical infiltration factor of fine particle at an apartment (author names and title not checked in full). Particle and Aerosol Research, 2019. https://www.koreascience.or.kr/article/JAKO201911563200458.pdf | share of outdoor PM2.5 in a closed Korean flat | web summary |
+| PAR 2019 | Unscreened indoor to outdoor ratio and screened empirical infiltration factor of fine particle at an apartment (authors and full title not checked). Particle and Aerosol Research, 2019. https://www.koreascience.or.kr/article/JAKO201911563200458.pdf | share of outdoor PM2.5 in a closed Korean flat | web summary |
 | Kang 2019 | Characteristics of cooking-generated PM10 and PM2.5 in residential buildings with different cooking and ventilation types. Sci. Total Environ., 2019. https://www.sciencedirect.com/science/article/abs/pii/S0048969719308034 | cooking emission, 30 Korean homes | abstract |
 | Seoul homes 2026 | Residential indoor air monitoring to assess long-term exposure to air pollution in susceptible populations. Environ. Health, 2026. https://link.springer.com/article/10.1186/s12940-026-01334-3 | indoor PM2.5 by season | search excerpt |
 | K-IOP | Comparison of Personal or Indoor PM2.5 Exposure Level to That of Outdoor (K-IOP Study), 2023. https://www.researchgate.net/publication/373531537 | indoor PM2.5 medians | search excerpt |
