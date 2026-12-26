@@ -23,7 +23,8 @@ LONG_H, AWAY_MIN, FLAP_MIN = 24, 30, 5
 SHARE = 0.10        # AWAY, ASLEEP: reported from this share of outings / sleeps
 CLOCK_N, CLOCK_SHARE = 20, 0.20  # CLOCK: at least so many times, and this share of that command, in one minute of the day
 BEAR_H = 50         # BEAR: hours a year
-COLD, HOT, DRY, DUSTY, DARK = 18, 30, 30, 35, 5  # C, C, %RH, ug/m3, lux
+COLD, HOT, DRY, DUSTY, DARK = 18, 30, 30, 35, 30  # C, C, %RH, ug/m3, lux; 30: the sensor's report step (5 until 2026-12-26: a
+# dusk that ended at a last report of 5-30 lux was not counted as dark)
 ON = {"switch": lambda v: v == "on", "thermostatMode": lambda v: v in ("heat", "cool"), "contact": lambda v: v == "open",
       "mode": lambda v: v != "off", "percent": lambda v: bool(v), "machineState": lambda v: v in ("run", "pause"),
       "lock": lambda v: v == "unlocked", "operatingState": lambda v: v not in ("docked", "charging", "stopped")}

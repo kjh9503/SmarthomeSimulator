@@ -351,7 +351,8 @@ def weather_norm_for(ms):
 
 
 # Solar irradiance for the heat balance (2026-11-20; replaces daylight / 110 for heat). Since 2026-11-21 outdoor daylight
-# lux is also ghi x luxPerW (before: clear noon 25,000 lux x sin altitude, about a quarter of real).
+# lux is also ghi x luxPerW (before: clear noon 25,000 lux x sin altitude, about a quarter of real); since 2026-12-26 the light
+# in the rooms comes from the same vertical irradiance as the heat (house.py, window_light).
 # Sun position: Spencer (1971) declination and equation of time. Clear sky: Haurwitz (1945),
 # G = 1098 sin(alt) exp(-0.057 / sin(alt)) W/m2. Weather: x WEATHER["sun"] blend (clear 1, cloudy 0.4, rain 0.15, snow 0.2).
 # Calibrated per month (SOLAR_CAL, blended between months) so that the monthly mean daily horizontal irradiation equals
@@ -359,7 +360,8 @@ def weather_norm_for(ms):
 SEOUL_GHI_KWH = [2.03, 2.83, 3.59, 4.49, 4.83, 4.48, 3.37, 3.70, 3.63, 3.13, 2.11, 1.78]
 SOLAR_CAL = [0.939, 1.0596, 0.9112, 0.988, 0.8778, 0.8338, 0.7708, 0.9238, 0.8572, 0.89, 0.9102, 0.9659]  # tools/calibrate_solar.py, years 2024-2028
 SOLAR = dict(albedo=0.2,  # ground reflectance for vertical windows (common value)
-             luxPerW=110)  # daylight lux per W/m2 of global irradiance (the model's earlier factor; luminous efficacy, no source checked)
+             luxPerW=126)  # daylight lux per W/m2: measured in Seoul 126 (110-129) global, 127 (115-133) diffuse (Yoon, Yun & Kim 2011,
+                           # J. Korean Solar Energy Soc. 31(6)); one value for both. Before 2026-12-26: 110, no source checked
 _sol = {}
 
 

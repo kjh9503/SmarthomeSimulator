@@ -5,7 +5,7 @@ import json
 import math
 import os
 
-from .weather import outdoor_at, WEATHER, WIND, solar_at, vertical_irradiance
+from .weather import outdoor_at, SOLAR, WEATHER, WIND, solar_at, vertical_irradiance
 
 DATA = os.path.join(os.path.dirname(__file__), "data")
 SPEC = [json.loads(l) for l in open(os.path.join(DATA, "device_spec.jsonl"), encoding="utf-8") if l.strip()]
@@ -79,7 +79,12 @@ PHYS = dict(
     # reading noise, SD per reading (2026-12-04): temperature and humidity from Sensirion SHT4x, medium repeatability
     # 0.07 C / 0.15 %RH (3 SD; datasheet V7.3, tables 1-2); before 0.05 / 0.3 [assume]. Others [assume].
     jitter=dict(temperature=0.07 / 3, humidity=0.15 / 3, illuminance=0.02, pm25=0.5, co2=4),
-    windowLight=dict(large=.03, medium=.02, small=.012, none=.002),
+    # light in a room (2026-12-26): room mean = daylight factor x (light on the window / light on the window per horizontal light
+    # under an overcast sky). Daylight factors (indoor / outdoor horizontal, overcast): simulated Seoul flats living room 2-5%,
+    # bedrooms 0.5-1.5% (Lim et al. 2012); an 84 m2 LH flat living-dining-kitchen 1.2%, bedrooms 2.2-2.3% with dark glass,
+    # transmittance 0.34 (An 2022). overcastWindow: half the sky + half the ground at albedo 0.2 (as vertical_irradiance).
+    # Before: factor x HORIZONTAL light x 0.35-1 by azimuth, so a south room was brighter in July than in January.
+    windowLight=dict(large=.03, medium=.02, small=.012, none=.002), overcastWindow=0.6,
     windowHeat=dict(large=1, medium=.6, small=.3, none=0),
     lightLux=300, lampLux=150, ceilingM=2.3,
     # air purifier: CADR ~8.4 m3/min; the fan percent is the share of full CADR (0 = off); tuned to the 30-74% PM2.5 cut
@@ -91,7 +96,7 @@ PHYS = dict(
     # ("heavy", ISO13790.Data.Heavy: concrete flats). U [W/m2K]: wall 0.170, window 1.0 (energy-saving design standard for
     # flats, central region 2; wall: notice 2024-421, window: from 2018-09-01). Infiltration ACH50 3.51 (Yoon 2013, 27 new
     # Korean flats) / 20 (Persily's rule; Sherman's N ~ 20) = 0.18 per hour. Our own assumptions: window area 40 / 25 / 15 %
-    # of the floor (large / medium / small), each exterior wall sqrt(floor area) long, SHGC 0.5, daylight 110 lux per W/m2 (not used for heat since 2026-11-20: phi_sol),
+    # of the floor (large / medium / small), each exterior wall sqrt(floor area) long, SHGC 0.5,
     # curtain passes the same share of solar heat as of light, internal gains (W): person 65 (Kim & Byun 2008 sensible),
     # ceiling light 10 W/m2 (ibid., bedroom), TV 100, oven 2000, washer 150, dishwasher 300. Stove: see stove=. Dryer 600
     # (2026-11-27; was 300 [assume]): a heat-pump dryer vents nothing, so its electricity ends up as room heat; Korea
@@ -316,9 +321,15 @@ def window_sun(profile, out):
     return 0.35 + 0.65 * max(0, math.cos((out["sunAz"] - AZIMUTH[profile["window"]]) * math.pi / 180))
 
 
+def window_light(window, ms):
+    """lux of the light on a window facing `window` ("S", "NE", ...), as the horizontal light of an overcast sky that would put
+    the same light on it: daylight factors can be applied to it under any sky and sun height"""
+    return vertical_irradiance(AZIMUTH[window], solar_at(ms)) * SOLAR["luxPerW"] / PHYS["overcastWindow"]
+
+
 def free_indoor_temp(out, profile=NO_PROFILE):
     """only the starting state of the rooms (Environment.settle); the rooms then follow the heat balance in step"""
-    solar = PHYS["solarGainC"] * PHYS["windowHeat"][profile["windowSize"]] * window_sun(profile, out) * out["daylight"] / 80000  # start state only; /80000 since daylight became about 4x (2026-11-21)
+    solar = PHYS["solarGainC"] * PHYS["windowHeat"][profile["windowSize"]] * window_sun(profile, out) * out["daylight"] / SOLAR["luxPerW"] / (80000 / 110)  # start state only; 80000 lux at 110 lux per W/m2
     return max(PHYS["indoorMinC"], out["meanTemperature"] + PHYS["indoorGainC"] + PHYS["indoorSwing"] * (out["temperature"] - out["meanTemperature"])) + solar
 
 
@@ -941,10 +952,10 @@ class Environment:
             e["humidity"] = rh_from_vapor(e["vapor"], e["temperature"])
             e["pm25"] = max(0, e["pm25"])
             e["co2"] = max(400, e["co2"])
-            lux = out["daylight"] * PHYS["windowLight"][p["windowSize"]] * window_sun(p, out)
-            if r == "balcony":
-                lux = out["daylight"] * E["balcony"]["luxShare"] * window_sun(p, out)
-            elif RB and r == "living_room":
+            # a room without a window gets its little light from the other rooms: the living room's window
+            lux = window_light(p.get("window") or H.room_profile("living_room").get("window") or "S", ms)
+            lux *= E["balcony"]["luxShare"] if r == "balcony" else PHYS["windowLight"][p["windowSize"]]
+            if RB and r == "living_room":
                 lux *= E["balcony"]["tau"]
             curtain = devs.get("curtain")
             if curtain is not None:

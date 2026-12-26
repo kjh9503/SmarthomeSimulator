@@ -913,6 +913,22 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   at bedtime is watched a while and switched off instead of holding the person (24 h once). Check [ours, 1 year, retiree /
   office / 063 / remote]: on again within 5 min 270 / 74 / 30 / 10 -> 24 / 7 / 4 / 3; within 30 min 688 / 179 / 64 / 42 -> 85 /
   12 / 9 / 13; on 6.4 -> 4.7 times a day in retiree, 6.0 h a day; on at falling asleep 8 / 7 / 5 / 3 nights; order checks 0.
+- Light in the rooms from the light on the window (2026-12-26). Found while listing what is left of the simulator: the heat used
+  the sun on the vertical window (2026-11-20), the light still used horizontal daylight x 0.35-1 by azimuth, so a south room was
+  brighter in July than in January although its window gets 720 W/m2 on a clear January noon and 397 in July. Now both use
+  `vertical_irradiance`: room mean = daylight factor x window light / 0.6 (`window_light`; 0.6 = window light per horizontal
+  light under an even overcast sky, so the daylight factors keep their meaning). Rooms without a window: 0.2% of the living
+  room's window. Lux per W/m2 110 (no source) -> 126, measured in Seoul (Yoon, Yun & Kim 2011: global 126, 110-129; diffuse 127,
+  115-133; abstract only). Daylight factors kept: living room 3%, rooms 2% (Lim et al. 2012; An 2022, 84 m2 LH flat: living area
+  1.2%, bedrooms 2.2-2.3% with glass of transmittance 0.34); kitchen 1.2% with its 0.72 m2 of glass is of the size the average
+  daylight factor formula gives (0.6-1.3%), the 0.2% of Lim et al. 2012 probably without a window [interpretation].
+  Check [ours]: south living room behind a balcony, noon, monthly median Jan 1,076 -> 2,941, Jun 778 -> 880 lux; north bedroom
+  Jan 509, Jul 785. Simulated Korean flats, noon, partly cloudy: 300-1,800 lux on 21 December, 130-190 on 21 June (Lim, Lim & Kim
+  2013, search excerpt only: PDF not reachable), so winter > summer now agrees and our summer stays too bright: no shade by the balcony slab
+  above (open_tasks 21). All other physics values unchanged (reference run). 1 year, 4 profiles, before -> after: lights
+  switched on 2,770 -> 2,766 / 2,444 -> 2,439 / 3,541 -> 3,476 / 3,076 -> 3,054; p63_a true 29 -> 28, followed 20 -> 24; log lines
+  +7% / +7 / +7 / +9 (light sensors +36-48%), busiest day 1,678; order checks 0. A room mean: a patch of sun on the sensor itself is
+  not modelled. check_habits DARK 5 -> 30 lux: the sensor reports only changes of 30 lux, so 5 undercounted.
 
 ## 13. Open tasks
 
@@ -932,6 +948,9 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Yun 2020 | Yun et al. Indoor Thermal Environment Long-Term Data Analytics Using IoT Devices in Korean Apartments. IJERPH 2020. https://pmc.ncbi.nlm.nih.gov/articles/PMC7579249 | cooled / not cooled room temperature, summer indoor vs outdoor | web summary |
 | Lee 2010 (airing) | Lee Y.-J. Characteristics of Behavior for Ventilation and Maintenance for Ventilation Equipments by Multi-family Housing Residents. J. Korean Housing Assoc. 21(5), 2010. https://koreascience.or.kr/article/JAKO201011949345964.pdf | airing counts, minutes, times | web summary |
 | Cho & Choi 2013 | Cho J.-H., Choi Y.-J. The Indoor Thermal and Air Environment of General Apartment Houses during Winter in Cheongju City. KIEAE J. 13(3), 2013. https://kieae.kr/xml/01166/01166.pdf | winter airing | web summary |
+| Yoon 2011 | Yoon K.-C., Yun G., Kim K.-S. Comparison of Measurement and Calculation Model of Solar Luminous Efficacy for All Sky Conditions in Seoul. J. Korean Solar Energy Soc. 31(6) 86-94, 2011. https://koreascience.kr/article/JAKO201111436239621.page | daylight 126 lm/W global, 127 diffuse, measured in Seoul | abstract |
+| An 2022 | An S. M. 면역건물 구현을 위한 공동주택 단위세대의 빛 환경 특성 분석. KIEAE J. 22(5) 35-44, 2022. https://doi.org/10.12813/kieae.2022.22.5.035 | average daylight factors of an 84 m2 LH flat | web summary |
+| Lim 2013 | Lim T. S., Lim J. H., Kim B. S. Space study on Lighting Performance For Residential Buildings By using Simulation Analysis. KIEAE J. 13(3) 97-104, 2013. https://doi.org/10.12813/kieae.2013.13.3.097 | noon light in March, June, December | search excerpt |
 | Yoon 2007 | Yoon J.-H., An Y.-S., Kim B.-S. 확장형 발코니 공동주택의 창호종류에 따른 결로 및 온열환경에 관한 연구. KIEAE J. 7(5) 87-92, 2007. https://koreascience.kr/article/JAKO200730360545457.pdf | clear double glazing integrated U 2.407 W/m2K | PDF (section 2.1, table 2) |
 | Economist 2018 | The Economist, 2018-01-28, on Korean apartment balconies (URL not kept) | balconies within 1.5 m left out of the floor-area ratio | article, read 2026-11-22 |
 | Jo 2011 | Jo D.-K., Yun C.-Y., Kim K.-D., Kang Y.-H. A Detail Survey of Horizontal Global Radiation and Hours of Bright Sunshine for the Installation of Solar Photovoltaic System in Korea. J. Korean Solar Energy Soc. 31(3), 2011. https://koreascience.or.kr/article/JAKO201128451816195.pdf | Seoul monthly horizontal irradiation (table 3) | web summary |

@@ -9,6 +9,11 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 ## House physics
 
+Agreed 2026-12-26: finish the simulator before the agent. Done means: temperature, humidity, CO2, PM2.5 and light each inside
+the range measured in Korean homes, and the missing device functions built. Order: (1) winter light (done 2026-12-26), winter
+humidity (6); (2) CO2 and PM2.5 against measurements (24), winter sun and glass (21), balcony values (4); (3) humidifier modes (2),
+reservations (8), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
+
 2. Humidifier: `humidifierMode` auto / low / medium / high instead of `humiditySetpoint` (agreed 2026-11-04, not built);
    the effect of each mode on room humidity is still to decide.
 3. How wide people open windows: we open half the glass every time. Habitual openings measured 0.8-3 air changes an
@@ -21,8 +26,6 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
    than U 2.4 are assumptions: SHGC 0.5, 0.7 of the sun into the living room, 1.0 air change an hour, area from
    sqrt(living area), 35% daylight at its sensor. January balcony checked against Seo et al. 2007 and Shanghai: not an
    error (notes, 2026-11-26).
-5. Daylight: the 110 lux per W/m2 factor has no checked source. The kitchen window factor (1.2%) is above the simulated
-   0.2% for Seoul flats (Lim et al. 2012); not rechecked since the kitchen windows by plan (2026-12-10).
 6. Moisture sources without measured data: hand dishwashing, floor mopping, plants (BS 5250 values only);
    re-evaporation from bathroom surfaces after a shower (the air's excess is deleted, 404-464 g/day; adding it all back
    is about +1-3 %p by interpolation, not run). The rest of winter humidity went to the persona list (14).
@@ -60,7 +63,10 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 20. Pattern counts: a pattern's conditions must be true at least 20 times a year (agreed 2026-12-23, provisional, no
     source): run each profile once and revise those below. 063's p63_a: 28 since the ventilation fix (2026-12-24).
     Still to decide: what to change when a persona's habits make its own pattern rare.
-21. Sun and glass not checked: no shading of the winter sun by buildings or the balcony slabs above (sun is the largest
+24. CO2 and PM2.5 never compared with homes. First source: 8 Seoul flats, 1 year (Yun et al. 2020, IJERPH 17(19) 7334): CO2
+    winter 1,429 +- 642, spring/autumn 998, summer 828 ppm; RH winter 45.3 +- 9.0%; household sizes not given. Ours (median,
+    living room / room1, winter): CO2 674-858 ppm, RH 15-25%.
+21. Sun and glass not checked (summer light too: June noon 880 lux in our south living room, 130-190 simulated): no shading of the winter sun by buildings or the balcony slabs above (sun is the largest
     heat source of a new flat), SHGC 0.5 for every building age, floor heating water 40 C in newer flats.
 
 22. Missing habits (agreed 2026-12-24): layer 1, tools/check_habits.py, is built. Next: layer 2, a common "is it still
@@ -94,6 +100,7 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 ## Closed since the last rewrite (2026-11-21 -> 2026-12-23; details in the notes, section 12)
 
+- Light in the rooms from the light on the window, 126 lux per W/m2 measured in Seoul (2026-12-26).
 - Log order: all 20 checks of tools/check_order.py at 0 for the 4 test profiles (2026-12-17); the last one (F3, app-task
   steps out of time order) fixed 2026-12-10.
 - Weather: day-to-day temperature anomaly (2026-11-26); outdoor humidity keeps its vapour pressure (2026-12-01).
