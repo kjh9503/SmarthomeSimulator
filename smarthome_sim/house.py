@@ -5,7 +5,7 @@ import json
 import math
 import os
 
-from .weather import outdoor_at, SOLAR, WEATHER, WIND, solar_at, vertical_irradiance
+from .weather import outdoor_at, SOLAR, WEATHER, WIND, solar_at
 
 DATA = os.path.join(os.path.dirname(__file__), "data")
 SPEC = [json.loads(l) for l in open(os.path.join(DATA, "device_spec.jsonl"), encoding="utf-8") if l.strip()]
@@ -115,7 +115,7 @@ PHYS = dict(
     # ("heavy", ISO13790.Data.Heavy: concrete flats). U [W/m2K]: wall 0.170, window 1.0 (energy-saving design standard for
     # flats, central region 2; wall: notice 2024-421, window: from 2018-09-01). Infiltration ACH50 3.51 (Yoon 2013, 27 new
     # Korean flats) / LEAK_N = 0.12 per hour. Our own assumptions: window area 40 / 25 / 15 %
-    # of the floor (large / medium / small), each exterior wall sqrt(floor area) long, SHGC 0.5,
+    # of the floor (large / medium / small), each exterior wall sqrt(floor area) long, SHGC see WINDOW_SUN,
     # curtain passes the same share of solar heat as of light, internal gains (W): person 65 (Kim & Byun 2008 sensible),
     # ceiling light 10 W/m2 (ibid., bedroom), TV 100, oven 2000, washer 150, dishwasher 300. Stove: see stove=. Dryer 600
     # (2026-11-27; was 300 [assume]): a heat-pump dryer vents nothing, so its electricity ends up as room heat; Korea
@@ -125,7 +125,7 @@ PHYS = dict(
     # the flats below and above at uPartyFloor (0.624 since 2026-12-23; was 0.810, the design standard maximum), into the mass node;
     # side neighbours are left out (about 1% of the heat, Lee, Koo & Hong 2016). Their temperature: NEIGHBOUR (measured, all year;
     # until 2026-11-26 22 C below a 15 C outdoor daily mean [our assumption], otherwise no heat flow).
-    envelope=dict(uWall=0.170, uWindow=1.0, windowShare=dict(large=0.40, medium=0.25, small=0.15, none=0.0), shgc=0.5,
+    envelope=dict(uWall=0.170, uWindow=1.0, windowShare=dict(large=0.40, medium=0.25, small=0.15, none=0.0), shgc=0.29, visible=0.73,
                   luxPerW=110, ach=3.51 / LEAK_N, hIs=3.45, aTotPerFloor=4.5, hMs=9.1, aMassPerFloor=3.0, cMassPerFloor=260000,
                   # furniture and contents (agreed 2026-12-16): J/K per m2 of floor added to the air node, as EnergyPlus's
                   # zone air capacitance multiplier; not the balcony. 9 x the air (1206 x 2.3 m), so air + furniture = 10 x
@@ -182,9 +182,12 @@ PHYS = dict(
                   # double glazing U 2.4 (integrated U of clear double glazing, Yoon, Ahn & Kim 2007). SHGC 0.5 over the whole
                   # glass area with its frames, as the room windows (2026-11-23: glass-only shading coefficient of double
                   # glazing 0.83, Kim, Moon & Yu 2013 table 2, x 0.87 = SHGC 0.72; x frame factor about 0.7 [assume]; 0.7
-                  # before gave the balcony 33.9 C in January). 0.7 of the sun passing on into the living room [assume]; air change 1.0 an hour through the balcony frames [assume].
+                  # before gave the balcony 33.9 C in January). air change 1.0 an hour through the balcony frames [assume].
                   # No heating; slabs face the neighbours' balconies (no exchange). luxShare: daylight reaching its sensor.
-                  balcony=dict(uGlass=2.4, shgc=0.5, tau=0.7, ach=1.0, glassHeightM=2.2, luxShare=0.35),
+                  # tau (2026-12-27): sun passing the outer window straight through to the inner one, glass 0.70 (SC 0.83 x 0.87 less what the
+                  # glass absorbs and gives inwards) x the same frame factor 0.7; tauLight: glass 0.78 (Kim & Noh 2008) x 0.7. Before:
+                  # 0.7 for both, more than the 0.5 the outer window lets in at all.
+                  balcony=dict(uGlass=2.4, shgc=0.5, tau=0.49, tauLight=0.55, depthM=1.5, ach=1.0, glassHeightM=2.2, luxShare=0.35),
                   ventilator=dict(ach=0.5, recoveryHeating=0.46, recoveryCooling=0.27, latentHeating=0.59, filter=0.60)),
     # air between rooms (2026-11-04). Open door / open plan: buoyancy flow through an opening, one direction
     # Q = Cd/3 * W * H * sqrt(g * H * dT / T) (Brown & Solvason 1962), Cd = 0.0835 * (dT/T)^-0.313 measured through a
@@ -197,6 +200,12 @@ PHYS = dict(
     # Cd 1) [no Korean measurement found]. Before: 0.1 m3/h, our assumption (about 30-60 times less at 1-5 K).
     # closedM3h stays for the closed living room window onto the balcony.
     door=dict(widthM=0.9, heightM=2.1, closedM3h=0.1, closedElaM2=0.0097, dTmin=0.5, dTmax=13),
+    # what stands between the sun and a window (2026-12-27, sun_on_window). cover: share of the horizon taken by the blocks opposite,
+    # fitted: widening the distance 1.5 times (0.8 -> 1.2 of the height) gave 17% more sun through the windows of a slab block
+    # (KIEAE J. 17(6), SeoulTech, abstract); ours +17% on a south window, November-March, mean of the floors. outlook: a flat without a drawn
+    # floor, half way up, distance = height. innerWindowM: living room window behind the balcony. slant: incidence modifier 1 -
+    # 0.1 (1 / cos - 1) of glass (Duffie & Beckman), diffuse as beam at 60 degrees 0.9. surface: reflectance of slabs and facades [assume].
+    sun=dict(cover=0.67, outlook=dict(pos=0.5, spacing=1.0), innerWindowM=2.1, slant=0.1, diffuseSlant=0.9, surface=0.3),
     curtain=dict(closed=.15, partially_open=.6, opening=.6, closing=.6, open=1, unknown=.6),
 )
 SENSOR_ATTRS = dict(
@@ -345,10 +354,41 @@ def window_sun(profile, out):
     return 0.35 + 0.65 * max(0, math.cos((out["sunAz"] - AZIMUTH[profile["window"]]) * math.pi / 180))
 
 
-def window_light(window, ms):
+def sun_on_window(window, ms, outlook=None, behind_balcony=False):
+    """W/m2 of sun on a window facing `window` that its glass can pass (SHGC and daylight factors are for sun straight on the
+    glass, so slanting beam counts less). 2026-12-27; before, the whole vertical irradiance of a flat in an open field.
+    - the opposite block: outlook = dict(pos=height of the flat as a share of the building, spacing=distance / building height). It
+      hides the sun while the sun is below its roof, over SUN["cover"] of the horizon (blocks have gaps between them).
+    - behind_balcony: the balcony's own ceiling (the slab above) hides the high sun and the upper sky from the living room window"""
+    s = solar_at(ms)
+    if s["ghi"] <= 0:
+        return 0.0
+    S, B = PHYS["sun"], PHYS["envelope"]["balcony"]
+    d = math.radians(s["az"] - AZIMUTH[window])
+    alt = math.radians(s["alt"])
+    cos_inc = math.cos(alt) * math.cos(d)
+    o = outlook or PHYS["sun"]["outlook"]
+    roof = max(0.0, 1 - o["pos"]) / o["spacing"]  # tangent of the angle up to the roof opposite, seen square on
+    hidden = S["cover"] * math.sin(math.atan(roof))  # share of the sky the block covers
+    beam, lit, top, floor_refl = 0.0, 1.0, 1.0, 0.0
+    if cos_inc > 0.05:
+        slope = math.tan(alt) / math.cos(d)  # drop of the sun's rays per metre into the room
+        beam = s["dni"] * cos_inc * ((1 - S["cover"]) if slope < roof else 1)
+        if behind_balcony:
+            lit = max(0.0, min(1.0, (B["glassHeightM"] - B["depthM"] * slope) / S["innerWindowM"]))
+            floor_refl = S["surface"] * 0.5 * beam * (1 - lit)  # the sun on the balcony floor, reflected
+        beam *= lit * max(0.0, 1 - S["slant"] * (1 / cos_inc - 1))
+    if behind_balcony:
+        top = math.sin(math.atan((B["glassHeightM"] - S["innerWindowM"] / 2) / B["depthM"]))  # upper edge of the visible sky
+    sky = max(0.0, top - hidden) + S["surface"] * (hidden + 1 - top)  # slabs and blocks give back a part of what they hide
+    diffuse = s["dhi"] * 0.5 * sky + s["ghi"] * SOLAR["albedo"] * 0.5 * (1 - 0.5 * hidden) + floor_refl
+    return beam + diffuse * S["diffuseSlant"]
+
+
+def window_light(window, ms, outlook=None, behind_balcony=False):
     """lux of the light on a window facing `window` ("S", "NE", ...), as the horizontal light of an overcast sky that would put
     the same light on it: daylight factors can be applied to it under any sky and sun height"""
-    return vertical_irradiance(AZIMUTH[window], solar_at(ms)) * SOLAR["luxPerW"] / PHYS["overcastWindow"]
+    return sun_on_window(window, ms, outlook, behind_balcony) / PHYS["sun"]["diffuseSlant"] * SOLAR["luxPerW"] / PHYS["overcastWindow"]
 
 
 def free_indoor_temp(out, profile=NO_PROFILE):
@@ -602,7 +642,7 @@ class Neighbours:
 # Kim et al. 2013 (J. Energy Eng. 22(2), table of standards since 1979); 2008-07 and 2010-11: annex 4 of the Rules on
 # Building Equipment Standards; 2013 and 2016: Korean J. Air-Cond. Refrig. paper JAKO201718851432658; 2018: as before.
 # Leakage: mean ACH50 of measured apartments by completion, before 2000 13.3, 2000-2010 3.5, after 2010 2.5 (JKIAEBS,
-# public rental airtightness study), / LEAK_N (12 flats in the capital area: 18.1 in 1993, 3.8 in 2020, Energy & Buildings 2022). Kept the same for every age [assume]: SHGC, balcony and
+# public rental airtightness study), / LEAK_N (12 flats in the capital area: 18.1 in 1993, 3.8 in 2020, Energy & Buildings 2022). Kept the same for every age [assume]: balcony and
 # utility room glass, floor between flats, all windows as facing outdoors.
 # Floor heating supply water: 60 C where the windows are U 2.1 or worse (2026-12-24): 50-60 C is the usual circulating
 # temperature of a wet floor (JAKO200911764895634), district heating supplies flats at 60 C (KDHC, in a Chungnam Univ.
@@ -611,6 +651,12 @@ PERMIT_LAG_Y = 3
 OLD_SUPPLY_C = 60.0
 INSULATION = [(0, 0.58, 3.49), (1987, 0.58, 3.37), (2001, 0.47, 3.84), (2008, 0.47, 3.00), (2010, 0.36, 2.10),
               (2013, 0.27, 1.50), (2016, 0.21, 1.00), (2018, 0.17, 1.00)]
+# Sun through the windows by their U (2026-12-27): (from U, SHGC of glass and frame, daylight against clear double glazing).
+# Shading coefficients of 58 certified complexes, 2010-2013, commonest value: outer balcony window 0.8, low-E unit window (U 2.1)
+# 0.6, double window of an expanded balcony (clear pair + low-E pair, U 1.4) 0.48 (JAKO201303840303691); x 0.87 = SHGC of the glass, x
+# frame factor 0.7 [assume] = 0.49 / 0.37 / 0.29 (an LH flat of 2022: 0.289, An 2022). Visible: clear pair 0.78, low-E pair 0.73 (Kim
+# & Noh 2008), both together 0.57. Old flats are taken with clear double glazing. Before: SHGC 0.5 for all.
+WINDOW_SUN = [(2.8, 0.49, 1.0), (2.1, 0.37, 0.94), (0.0, 0.29, 0.73)]
 ACH50 = [(0, 13.3), (2000, 3.5), (2010, 2.5)]
 
 
@@ -621,7 +667,8 @@ def building_envelope(completed_year):
     floor = dict(PHYS["envelope"]["floor"])
     if window >= 2.1:
         floor["supplyC"] = OLD_SUPPLY_C
-    return dict(uWall=wall, uWindow=window, ach=[x for x in ACH50 if x[0] <= completed_year][-1][1] / LEAK_N, floor=floor)
+    _, shgc, visible = [x for x in WINDOW_SUN if window >= x[0]][0]
+    return dict(uWall=wall, uWindow=window, shgc=shgc, visible=visible, ach=[x for x in ACH50 if x[0] <= completed_year][-1][1] / LEAK_N, floor=floor)
 
 
 class Environment:
@@ -638,6 +685,7 @@ class Environment:
         self.bath_fan = {}  # room -> until ms: the bathroom's exhaust fan running (agent: during a shower and after it)
         self.racks = []  # laundry drying indoors: dict(room, start, gMin, leftG) (agent, after a wash not dried in the dryer)
         self.building = {}  # building_envelope() of the profile's building.completedYear
+        self.outlook = None  # height of the flat and distance of the block opposite (building.floor, storeys, spacing)
         self.balcony_curtain = False  # a curtain on the balcony's outer glass (agent: profile curtainHabits.balconyGlass)
         self.real_balcony = "balcony" in house.room_ids  # only plans with a real balcony have one (House.room_ids)
         self.neighbours = Neighbours(0)  # the flats above and below; the Simulator gives it its seed
@@ -812,7 +860,9 @@ class Environment:
             # sun on the window (2026-11-20): vertical irradiance from the sun position and the calibrated horizontal
             # irradiance (weather.solar_at, vertical_irradiance); before, daylight lux / 110 x window_sun, which was a
             # quarter of the measured horizontal irradiation and ignored the sun height
-            irr = vertical_irradiance(AZIMUTH[p["window"]], solar_at(ms)) if a_win else 0.0
+            # 2026-12-27: what the blocks opposite and the balcony's ceiling leave of it (sun_on_window)
+            behind = bool(RB) and r == "living_room"
+            irr = sun_on_window(p["window"], ms, self.outlook, behind) if a_win else 0.0
             phi_sol = E["shgc"] * a_win * irr * shade
             # a curtain on the balcony's outer glass (curtainHabits.balconyGlass, 2026-12-10) is drawn with the living room's
             outer = 1.0
@@ -823,7 +873,9 @@ class Environment:
                 phi_sol *= E["balcony"]["tau"] * outer
             if r == "balcony":  # sun kept in the balcony: what its glass lets in minus what goes on into the living room
                 lp = H.room_profile("living_room")
-                passed = PHYS["envelope"]["shgc"] * PHYS["envelope"]["windowShare"][lp["windowSize"]] * lp["areaM2"] * irr * E["balcony"]["tau"]
+                V_ = self.envelope()
+                passed = (V_["shgc"] * V_["windowShare"][lp["windowSize"]] * lp["areaM2"] * E["balcony"]["tau"]
+                          * sun_on_window(lp["window"], ms, self.outlook, True))
                 phi_sol = max(0.0, phi_sol - passed) * outer
             G = E["gains"]
             phi_int = (G["person"] if occ else 0) + (G["lightPerM2"] * af if light_on else 0)
@@ -987,10 +1039,12 @@ class Environment:
             e["pm25"] = max(0, e["pm25"])
             e["co2"] = max(400, e["co2"])
             # a room without a window gets its little light from the other rooms: the living room's window
-            lux = window_light(p.get("window") or H.room_profile("living_room").get("window") or "S", ms)
-            lux *= E["balcony"]["luxShare"] if r == "balcony" else PHYS["windowLight"][p["windowSize"]]
-            if RB and r == "living_room":
-                lux *= E["balcony"]["tau"]
+            via_living = not p.get("window")
+            behind = bool(RB) and (r == "living_room" or via_living)
+            lux = window_light(p.get("window") or H.room_profile("living_room").get("window") or "S", ms, self.outlook, behind)
+            lux *= E["balcony"]["luxShare"] if r == "balcony" else PHYS["windowLight"][p["windowSize"]] * self.envelope()["visible"]
+            if behind:
+                lux *= E["balcony"]["tauLight"]
             curtain = devs.get("curtain")
             if curtain is not None:
                 lux *= PHYS["curtain"].get(curtain.state.get("windowShade.windowShade"), 0.6)

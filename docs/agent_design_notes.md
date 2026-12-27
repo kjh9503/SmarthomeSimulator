@@ -969,6 +969,26 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   three not at all). Log lines +2-3%, busiest day 1,965; order checks 0.
   Not done: air purifier efficiency 0.4 was tuned to 30-74% less dust with the old inflow; run all day it now takes 61 / 76 / 85% at
   30 / 60 / 100% fan (063's flat, closed).
+- Sun through the windows: shade and glass (2026-12-27). Before: a flat in an open field, SHGC 0.5 for every age, and a balcony that
+  passed 0.7 of the sun to the living room although its own window lets in 0.5. Now `sun_on_window`:
+  - The block opposite hides the sun while it is below its roof. Roof height as seen from the flat = (1 - floor share) / spacing;
+    `building` now has storeys, floor, spacing (sample_building.py: storeys by completion from 3,164 Seoul complexes; floor uniform
+    [assume]; spacing 1.0, since 2009 permits 0.8, the ordinance's least [assume]). Blocks leave gaps: `cover` 0.67 of the horizon, fitted so that
+    a 1.5 times larger distance gives +17% winter sun, as in a simulation of a slab block (KIEAE J. 17(6), abstract; heating
+    there -15%, not compared).
+  - The balcony's own ceiling (depth 1.5 m) keeps the high sun and the upper sky off the living room window. Slanting sun passes less
+    (1 - 0.1 (1 / cos - 1)).
+  - Glass by window U: SHGC of glass and frame 0.49 / 0.37 / 0.29 (U 2.8 and worse / 2.1 / 1.5 and better) from the shading
+    coefficients of 58 certified complexes (0.8 / 0.6 / 0.48) x 0.87 x frame 0.7 [assume]; An 2022: 0.289. Daylight x 1 / 0.94 / 0.73.
+    Balcony to living room 0.49 of the sun, 0.55 of the light.
+  Drawn: 063 floor 8 of 26 (spacing 0.8: 52% of the open winter sun), office 13 of 18 (95%), remote 16 of 16, retiree 6 of 7 (94%).
+  Check [ours, 1 year, before -> after, 063 / office / remote / retiree]: heating kWh/m2 12.3 -> 25.1 / 59.6 -> 63.5 / 49.9 -> 51.7 / 66.7 -> 70.3
+  (measured 40-51 in 84 m2 flats, 83.5 in 71 flats); sun November-March 2,378 -> 532 / 1,619 -> 1,495 / 1,635 -> 1,110 / 1,774 -> 1,146 kWh; living
+  room light at 11-14 h in summer, median 844 -> 229 / 1,185 -> 1,041 / 860 -> 497 / 847 -> 438 lux; air conditioner switched on
+  44 -> 28 (office), 102 -> 58 (retiree); lights switched on by day (9-17 h) 484 -> 454 / 288 -> 328 / 1,129 -> 1,426 / 1,140 -> 1,500; p63_a true 23 -> 22,
+  followed 17 -> 18; log lines -3 to -9%; order checks 0 but one F2 in remote (open_tasks 25, not from the sun).
+  Not done: office without a balcony still 1,041 lux in summer (no reveal of the wall round the window); balcony hotter, up to 43 C in summer
+  and 28 C in winter, since less of its sun goes on into the living room (open_tasks 4); ground and top floor lose no extra heat.
 
 ## 13. Open tasks
 
@@ -1003,6 +1023,11 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | K-IOP | Comparison of Personal or Indoor PM2.5 Exposure Level to That of Outdoor (K-IOP Study), 2023. https://www.researchgate.net/publication/373531537 | indoor PM2.5 medians | search excerpt |
 | Cooking 2025 | Transport and distribution of cooking-emitted particles in a residential environment. J. Asian Arch. Build. Eng., 2025. https://www.tandfonline.com/doi/full/10.1080/13467581.2025.2602300 | emission by dish, field mean | search excerpt |
 | Wallace 2013 | Wallace et al. 2013, PM2.5 in 58 Canadian homes, as cited in https://escholarship.org/content/qt6tj6k06j/qt6tj6k06j.pdf | settling 0.60 (0.34-1.19) an hour | secondary |
+| SeoulTech 2017 | Variation of Heating Load and Window Transmitted Solar Radiation Energy According to the Distance between Apartment - Focused on Flat-Type Apartment. KIEAE J. 17(6), 2017 (authors not checked). https://kieae.kr/_PR/view/?aidx=12494&bidx=934 | distance x 1.5: sun +17%, heating -15% | abstract |
+| Choi 2009 | Choi D.-S., Do J.-S. Residential environment by arrangement of apartment buildings. KIEAE J., 2009. https://www.koreascience.kr/article/JAKO200930360544993.pdf | distance rules 1.0H and 0.8H in Seoul | search excerpt |
+| Windows 2013 | Heating load by window composition (authors and title not checked). J. Korean Solar Energy Soc., 2013. https://koreascience.kr/article/JAKO201303840303691.pdf | shading coefficients of windows in 58 certified complexes | web summary, table garbled |
+| Kim 2008 | Kim G., Noh J.-W. Daylight of window systems by layout of apartments. KIEAE J. 8(1), 2008. https://koreascience.or.kr/article/JAKO200830360545375.pdf | visible transmittance 78% clear pair, 73% low-E pair | search excerpt |
+| K-apt 2026 | Storeys of 3,164 complexes in Seoul by completion (Next Ground, K-apt data). Sisa Journal e, December 2026. https://www.sisajournal-e.com/news/articleView.html?idxno=425577 | storeys by age | news |
 | Yoon 2007 | Yoon J.-H., An Y.-S., Kim B.-S. 확장형 발코니 공동주택의 창호종류에 따른 결로 및 온열환경에 관한 연구. KIEAE J. 7(5) 87-92, 2007. https://koreascience.kr/article/JAKO200730360545457.pdf | clear double glazing integrated U 2.407 W/m2K | PDF (section 2.1, table 2) |
 | Economist 2018 | The Economist, 2018-01-28, on Korean apartment balconies (URL not kept) | balconies within 1.5 m left out of the floor-area ratio | article, read 2026-11-22 |
 | Jo 2011 | Jo D.-K., Yun C.-Y., Kim K.-D., Kang Y.-H. A Detail Survey of Horizontal Global Radiation and Hours of Bright Sunshine for the Installation of Solar Photovoltaic System in Korea. J. Korean Solar Energy Soc. 31(3), 2011. https://koreascience.or.kr/article/JAKO201128451816195.pdf | Seoul monthly horizontal irradiation (table 3) | web summary |

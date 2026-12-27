@@ -11,7 +11,7 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 Agreed 2026-12-26: finish the simulator before the agent. Done means: temperature, humidity, CO2, PM2.5 and light each inside
 the range measured in Korean homes, and the missing device functions built. Order: (1) winter light (done 2026-12-26), winter
-humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2026-12-27; purifier left, 24), winter sun and glass (21), balcony values (4); (3) humidifier modes (2),
+humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2026-12-27; purifier left, 24), sun and glass (done 2026-12-27), balcony values (4; since the sun change up to 43 C in summer and 28 C in winter); (3) humidifier modes (2),
 reservations (8), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
 
 2. Humidifier: `humidifierMode` auto / low / medium / high instead of `humiditySetpoint` (agreed 2026-11-04, not built);
@@ -23,7 +23,7 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 4. Balcony: behaviour not built: inner side closed when the AC is on (for all); laundry inside while the AC runs
    (personal); laundry brought in during heating; outer window left open when leaving in summer (personal); short airing
    while heating or cooling. Not checked: glazing of Korean non-expanded balconies (single or double). Parameters other
-   than U 2.4 are assumptions: SHGC 0.5, 0.7 of the sun into the living room, 1.0 air change an hour, area from
+   than U 2.4 and SHGC 0.5 (shading coefficient 0.8 x 0.87 x 0.7) are assumptions: 0.49 of the sun into the living room, 1.0 air change an hour, area from
    sqrt(living area), 35% daylight at its sensor. January balcony checked against Seo et al. 2007 and Shanghai: not an
    error (notes, 2026-11-26).
 6. Moisture sources without measured data: hand dishwashing, floor mopping, plants (BS 5250 values only);
@@ -65,8 +65,11 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
     source): run each profile once and revise those below. 063's p63_a: 28 since the ventilation fix (2026-12-24).
     Still to decide: what to change when a persona's habits make its own pattern rare.
 24. Air purifier: its efficiency 0.4 was tuned with the old dust inflow (see notes 2026-12-27); no Korean measurement read yet.
-21. Sun and glass not checked (summer light too: June noon 880 lux in our south living room, 130-190 simulated): no shading of the winter sun by buildings or the balcony slabs above (sun is the largest
-    heat source of a new flat), SHGC 0.5 for every building age, floor heating water 40 C in newer flats.
+21. Left of the sun (done 2026-12-27): no shade from the wall round windows without a balcony (summer noon 1,041 lux in the office
+    living room), ground and top floors without extra heat loss, floor heating water 40 C in newer flats.
+
+25. Agent: once a year (test_remote 2026-01-09 13:02:53) SmartThings goes to the background in the same second it was opened and the
+    command follows with the app closed (check_order F2).
 
 22. Missing habits (agreed 2026-12-24): layer 1, tools/check_habits.py, is built. Next: layer 2, a common "is it still
     needed, does the room need something?" rule (dark rooms); then layer 3, an LLM
@@ -99,6 +102,7 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 
 ## Closed since the last rewrite (2026-11-21 -> 2026-12-23; details in the notes, section 12)
 
+- Sun: shade of the block opposite and the balcony ceiling, glass by age (2026-12-27).
 - PM2.5: comes with the outdoor air, settles, cooking drawn as frying or boiling (2026-12-27).
 - Winter humidity and CO2: one air exchange for heat, moisture and CO2, leakage / 30, gas and breath CO2 (2026-12-27).
 - Light in the rooms from the light on the window, 126 lux per W/m2 measured in Seoul (2026-12-26).

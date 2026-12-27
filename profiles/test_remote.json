@@ -3002,6 +3002,9 @@
   },
   "building": {
     "completedYear": 1995,
+    "storeys": 16,
+    "floor": 16,
+    "spacing": 1.0,
     "source": "drawn, seed 902"
   }
 }

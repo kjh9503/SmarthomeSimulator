@@ -2899,6 +2899,9 @@
   },
   "building": {
     "completedYear": 2007,
+    "storeys": 18,
+    "floor": 13,
+    "spacing": 1.0,
     "source": "drawn, seed 901"
   }
 }

@@ -3737,6 +3737,9 @@
   },
   "building": {
     "completedYear": 2023,
+    "storeys": 26,
+    "floor": 8,
+    "spacing": 0.8,
     "source": "drawn, seed 63"
   }
 }

@@ -274,6 +274,9 @@ class AgentRunner:
         self.heat = profile.get("heatingHabits")  # None: no heating habits (heating only by the profile's rules)
         year = (profile.get("building") or {}).get("completedYear")
         self.sim.house.env.building = building_envelope(year) if year else {}
+        b = profile.get("building") or {}
+        if b.get("floor"):  # shade of the block opposite (house.py, sun_on_window)
+            self.sim.house.env.outlook = dict(pos=(b["floor"] - 0.5) / b["storeys"], spacing=b["spacing"])
         self.heat_stats = dict(seasonOff=0, switchedOn=0, setpoint=0, sleepLower=0, sleepOff=0, leaveLower=0, leaveOff=0, keptOn=0, unusedOff=0)
         self.cool = profile.get("coolingHabits")  # None: cooling only by the profile's rules
         self.win = profile.get("windowHabits")  # None: windows only by the profile's rules
