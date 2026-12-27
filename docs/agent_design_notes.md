@@ -310,7 +310,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
     small, +16-50 min near the end when large].
   - Oven: `preheat` -> `ovenOperatingState` (`machineState` ready / running, `ovenJobState` ready / preheat / cooking);
     the preheat alert fires on preheat -> cooking.
-  - Still without a real definition: humidifier `humiditySetpoint`, speaker `connection`, router `connectedDevices`
+  - Still without a real definition: speaker `connection`, router `connectedDevices` (humidifier: done 2026-12-28)
     (closest `wifiMeshRouter`, deprecated).
   - Check [ours, one year]: 063 dishwasher 36 runs, all run -> wash -> finish -> stop, 119-120 min, 36 alerts. Dryer test
     (test profile + dry-after-wash rule, `dryerLoad` 0.3 / 0.4 / 0.3): dryer 45 runs 71-142 min, washer 50 runs 29-90 min.
@@ -1003,6 +1003,27 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   heating kWh/m2 25.1 -> 26.4 / 63.5 -> 67.6 / 51.7 -> 64.6 / 70.3 -> 83.0 (measured 40-51 in 84 m2 flats, 83.5 in 71 flats); busiest day 2,010;
   order checks 0. p63_a true 22 -> 19: chance. Five years that differ only in the seed (63-67): 19, 24, 18, 20, 22, mean 20.6;
   followed 16, 22, 13, 20, 18. So single runs of 063 vary by about 3, and p63_a sits on the agreed limit of 20.
+- Humidifier with four steps (2026-12-28, agreed: steps only, no target humidity). SmartThings has a live capability `humidifierMode` (auto /
+  low / medium / high, `setHumidifierMode`; definition read) and no humidity setpoint. Before: our own `humiditySetpoint` in percent and 41 g
+  of water an hour in a 10 m2 room, no source. Now `PHYS["humidifier"]`: low / medium / high 100 / 200 / 300 mL/h, the three steps of a 4 L
+  ultrasonic humidifier (Bokuk 2019); another one has 126 / 160 / 190 (Airmade AMH-7000), and the highest step of 13 products measured
+  182-606 (Korea Consumer Agency 2025). auto: stops at 50% RH (factory setting of LG HydroTower and Philips HU5710; Airmade 60%), high while
+  more than 10 points below, medium up to it (Levoit 6000S; one maker's rule taken for all [assume]). New: evaporating the water cools the room
+  (2450 J/g, 204 W at 300 mL/h). Not modelled: the tank (4 L last 13 h at high), the unit's own 20-35 W, the over-humidity stop some have.
+  Switched on without a mode it is on auto [assume].
+  Patterns: the 5 of the 235 that set a target percent for a humidifier (p38_b, p56_a, p72_a, p86_b, p95_a) get a step when they are rewritten, from how far the target is
+  above the pattern's humidity condition: up to 5 points low, 6-10 medium, above 10 high [ours, from the 35-minute rises below]. The 3
+  dehumidifier patterns are not touched (cooling or a window, as before).
+  Check [ours, 28 days from 5 January, bedroom 13-15 m2, humidifier 22:00-07:00 every night, switched by the script]: rise in the first 35
+  minutes, low / medium / high: 063 5 / 9 / 16 points, remote 5 / 10 / 16 (old device in 063: 3). Mean RH 0-7 h, off / low / medium /
+  high / auto: 063 (2023) 26 / 49 / 68 / 85 / 50; remote (1995) 19 / 32 / 45 / 57 / 46; medium and auto: office (2007) 81 and 52 (off 31), retiree
+  (1992) 35 and 39 (off 16). In the airtight flats of 063 and office medium reaches 100% on some nights (90th percentile 100): too humid. Reason: walls,
+  wallpaper, bedding and clothes store no water in the model (known limit since 2026-12-16). Scratch test, not in the code: with stores of
+  10 times the room air (literature 10-25) the 90th percentile falls to 73% (063) and 80% (office), the mean to 58 and 67; without a humidifier the 063 mean
+  moves 26 -> 24. To decide (open_tasks 27).
+  Nobody in the 4 profiles owns or uses one, so their logs do not change (063 and retiree, 30 days: identical). Tests pass (reference rewritten; the
+  script now also sets high). No measurement of a bedroom with a known humidifier output read: Park 2007 (Korean flats) only says that one ultrasonic
+  humidifier in the living room brought a 32-pyeong flat above 40%; Myatt 2010 is a model (160 g/h, +11-19% in sleeping hours).
 
 ## 13. Open tasks
 
@@ -1071,6 +1092,15 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | WiseApp 2025-04 | Newsspace. https://www.newsspace.kr/mobile/article.html?no=6969 | music app shares in Korea | web page |
 | WiseApp 2024-05 | Newsis 2024-06-09. https://mobile.newsis.com/view/NISX20240609_0002765600 | app time and launches totals | web page |
 | data.ai 2022 | Daum news 2022-05-16. https://v.daum.net/v/20220516134848801 | 5.2 h a day in Korea | web page |
+| Bokuk 2019 | Digital Times 2019-12 (news on two Bokuk humidifiers). https://www.dt.co.kr/article/11287688 | 100 / 200 / 300 mL/h, 40 / 20 / 13 h | web page |
+| Airmade AMH-7000 | User manual. https://slashpage.com/airmade-amh-7000/5r398nmnjyg6pmvwje7y | 126 / 160 / 190 mL/h; auto stops at 60% | web page |
+| KCA humidifiers 2025 | Korea Consumer Agency, comparison of 13 humidifiers, 2025-10-30. https://www.korea.kr/briefing/policyBriefingView.do?newsId=156724174 | highest step 182-606 mL/h | search excerpt |
+| LG HydroTower | LG support. https://www.lge.co.kr/support/solutions-20154187210815 | auto 30-70% in 5% steps, factory setting 50% | search excerpt |
+| Philips HU5710 | User manual | default 50% | search excerpt |
+| Levoit 6000S | User manual. https://manuals.plus/levoit/6000s-superior-smart-evaporative-humidifier-manual | auto: fan step by distance to the target | search excerpt |
+| Park 2007 (humidifier) | Effects of Ultrasonic Humidifier on the Change in Relative Humidity of Indoor Apartment during Wintertime. J. Korean Society of Environmental Administration 13(1) 25-34, 2007. https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE01409693 | one humidifier, 32- and 51-pyeong flats | abstract only |
+| Myatt 2010 | Modeling the airborne survival of influenza virus in a residential setting: the impacts of home humidification. Environmental Health 9:55, 2010. https://doi.org/10.1186/1476-069X-9-55 | 160 g/h in a bedroom (model) | abstract only |
+| Moisture storage | Evaluation of the Effective Moisture Penetration Depth Model for Estimating Moisture Buffering in Buildings. https://www.osti.gov/servlets/purl/1219896 | stores of 10-25 times the room air (a 2001 study) | search excerpt |
 | Gallup 2025 | Gallup Korea, kitchen/environment/health appliances ownership 2025. https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1595 | air conditioner 98%, purifier 66%, humidifier 39%, dishwasher 24%, oven 21% | web page |
 | Gallup 2023 | Gallup Korea, Market70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | washers, dryer 35%, robot vacuum 15%, TV 99%, AI speaker 18% | web page |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | related work: synthetic data validated on real HAR data | abstract |

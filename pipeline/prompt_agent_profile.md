@@ -56,7 +56,7 @@ ownership rate as the chance a household like this one has it, and write the rul
 | Device | Households owning it (source) | Typical rule if owned |
 |---|---|---|
 | air_purifier | 66% (Gallup Korea 2025) | On when PM2.5 is high or on dusty days |
-| humidifier | 39% (Gallup Korea 2025) | On in winter when bedroom humidity is low, often overnight |
+| humidifier | 39% (Gallup Korea 2025) | On in winter when bedroom humidity is low, often overnight; humidifierMode auto (stops at 50%) or low / medium / high |
 | dryer | 35% (Gallup Korea 2023) | After the washer finishes (event: washer washerJobState finish); modes normal, delicate |
 | dishwasher | 24% (Gallup Korea 2025, "dishwasher/dish dryer") | After dinner on cooking days |
 | oven | 21% (Gallup Korea 2025) | Some cooking days: setMode bake / convection, then wait for preheat (ovenOperatingState.ovenJobState preheat -> cooking) |

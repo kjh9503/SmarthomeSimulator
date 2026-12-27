@@ -270,8 +270,8 @@
     "room2",
     "room3",
     "room4",
-   "kitchen",
-   "utility_room"
+    "kitchen",
+    "utility_room"
    ],
    "capabilities": [
     {
@@ -694,26 +694,30 @@
      ]
     },
     {
-     "capability": "humiditySetpoint",
+     "capability": "humidifierMode",
      "attributes": [
       {
-       "name": "humiditySetpoint",
-       "type": "integer",
-       "unit": "%",
-       "min": 0,
-       "max": 100
+       "name": "humidifierMode",
+       "type": "enum",
+       "values": [
+        "auto",
+        "low",
+        "medium",
+        "high"
+       ]
       }
      ],
      "commands": [
       {
-       "name": "setHumiditySetpoint",
+       "name": "setHumidifierMode",
        "args": [
-        "%"
+        "mode"
        ]
       }
      ]
     }
-   ]
+   ],
+   "note": "auto: high more than 10 points below 50% RH, medium up to it, off at it; low / medium / high: 100 / 200 / 300 mL an hour whatever the humidity. The mode is kept while the switch is off."
   },
   "air_purifier": {
    "label": "Air purifier",

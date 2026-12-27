@@ -40,7 +40,7 @@ DEFAULTS = {
     "fineDustSensor.fineDustLevel": 15, "carbonDioxideMeasurement.carbonDioxide": 600,
     "connectedDevices.connectedDevices": 8, "switchLevel.level": 100, "colorTemperature.colorTemperature": 4000,
     "thermostatCoolingSetpoint.coolingSetpoint": 24, "thermostatHeatingSetpoint.heatingSetpoint": 22, "thermostatOperatingState.thermostatOperatingState": "idle",
-    "sim.heatingTimer.onTimer": 0, "sim.heatingTimer.offTimer": 0, "humiditySetpoint.humiditySetpoint": 50,
+    "sim.heatingTimer.onTimer": 0, "sim.heatingTimer.offTimer": 0, "humidifierMode.humidifierMode": "auto",
     "fanSpeedPercent.percent": 0, "audioVolume.volume": 30, "battery.battery": 100,
     "temperatureSetpoint.temperatureSetpoint": 180,
 }
@@ -69,10 +69,18 @@ PHYS = dict(
     # a person 52 g/h (family of 4: 0.44 pint/h, Minnesota 1988 table; 1.25 L a day, Quirouette, NRC Canada), a shower
     # 0.24 kg per 5 min (same table), indoor laundry drying 2.2-2.9 kg a load (same table) released over rackHours [assume]
     # or more slowly when the room air is saturated.
-    # dryer / washer / humidifierMax stay hPa a minute for a 10 m2 room (older values). Dryer 0 since 2026-11-27: a heat-pump
+    # dryer / washer stay hPa a minute for a 10 m2 room (older values). Dryer 0 since 2026-11-27: a heat-pump
     # dryer condenses the water inside and drains it (was 0.035, no source).
     # A person since 2026-12-27: 40 g/h asleep, 70 awake (BS 5250 table: asleep 40, seated 70, housework 90); before 52 always.
-    moisture=dict(personGh=dict(asleep=40, awake=70), showerGMin=48, rackKg=(2.2, 2.9), rackHours=(8, 12), dryer=0.0, washer=0.007, humidifierMax=0.04),
+    moisture=dict(personGh=dict(asleep=40, awake=70), showerGMin=48, rackKg=(2.2, 2.9), rackHours=(8, 12), dryer=0.0, washer=0.007),
+    # humidifier (2026-12-28): water put into the air, g an hour, by humidifierMode (SmartThings capability, live: auto / low /
+    # medium / high). 100 / 200 / 300 mL/h = the three steps of a 4 L ultrasonic humidifier (Bokuk 2019, Digital Times);
+    # another one 126 / 160 / 190 (Airmade AMH-7000 manual); highest step of 13 products 182-606 (Korea Consumer Agency
+    # 2025). auto: stops at 50% RH (factory setting of LG HydroTower and Philips HU5710; Airmade 60%), high while more
+    # than 10 points below it, medium up to it (Levoit 6000S manual). The evaporating water takes its heat from the room
+    # air (2450 J/g: 204 W at 300 mL/h; the unit's own 20-35 W left out). The tank never runs empty [assume].
+    # Before: a target humidity in % (humiditySetpoint, no SmartThings definition found) and 41 g/h in a 10 m2 room, no source.
+    humidifier=dict(gPerH=dict(low=100, medium=200, high=300), autoRH=50, autoHighBelow=10),
     # th (2026-12-04): temperature 0.5 C, humidity 5% (user's choice: the 0.1 C / 1% defaults gave 12,529-19,213 lines a
     # day, docs 2026-12-04). Before, sensor reports (2026-12-02): temperature 0.1 C and humidity 1%, SmartThings' Zigbee defaults (reportable change; min
     # interval 30 s, our step is a minute); before 0.5 C and 2% [assume]. Illuminance, PM2.5, CO2: no published
@@ -687,6 +695,7 @@ class Environment:
         out = outdoor_at(ms)
         self.rooms = {}
         self.heat_wh = {}  # floor heating heat delivered per room (Wh)
+        self.humidifier_w = {}  # heat the humidifier's water takes from the room air (W)
         self.ventilator = False  # the flat's ventilation unit running (set by the agent from ventilationHabits; no device)
         self.asleep = False  # the person asleep (set by the agent every minute; breath and moisture)
         self.cook_mg = 0.06  # PM2.5 of the cooking going on, mg/min (set by the agent for each cooking)
@@ -913,7 +922,7 @@ class Environment:
             if r == "balcony":  # heat through the living room's window from the living room (its loss to the balcony)
                 lp = H.room_profile("living_room")
                 phi_int += self.envelope()["uWindow"] * PHYS["envelope"]["windowShare"][lp["windowSize"]] * lp["areaM2"] * (liv0["temperature"] - e["temperature"])
-            phi_ia = 0.5 * phi_int
+            phi_ia = 0.5 * phi_int - self.humidifier_w.get(r, 0.0)
             phi_m = a_m / a_tot * (0.5 * phi_int + phi_sol)
             phi_st = (1 - a_m / a_tot - h_win / (E["hMs"] * a_tot)) * (0.5 * phi_int + phi_sol) + phi_floor_up
             t_out, ta, tm = out["temperature"], e["temperature"], e["mass"]
@@ -1002,11 +1011,18 @@ class Environment:
                     e["temperature"] += (t_out - e["temperature"]) * f * 1206 * vol / c_air
                     e["vapor"] = e_from_w(w_room + (w_from_e(e_out) - w_room) * f)
             hum = devs.get("humidifier")
-            hum_on = hum is not None and hum.state.get("switch.switch") == "on"
-            if hum_on:
-                target = vapor_from_rh(hum.state.get("humiditySetpoint.humiditySetpoint"), e["temperature"])
-                if e["vapor"] < target:
-                    e["vapor"] += min(PHYS["moisture"]["humidifierMax"] * sf * dt, target - e["vapor"])
+            give = 0.0  # g put into the air in this step
+            if hum is not None and hum.state.get("switch.switch") == "on":
+                HU = PHYS["humidifier"]
+                mode = hum.state.get("humidifierMode.humidifierMode")
+                room_g = max(0.0, (sat_vapor(e["temperature"]) - e["vapor"]) * vol / 1.36)  # what the air can still take
+                if mode == "auto":
+                    room_g = max(0.0, (vapor_from_rh(HU["autoRH"], e["temperature"]) - e["vapor"]) * vol / 1.36)
+                    rh = rh_from_vapor(e["vapor"], e["temperature"])
+                    mode = "high" if rh < HU["autoRH"] - HU["autoHighBelow"] else "medium"
+                give = min(HU["gPerH"][mode] / 60 * dt, room_g)
+                e["vapor"] += g_to_hpa(give, vol)
+            self.humidifier_w[r] = give / dt * 2450 / 60  # heat its water takes from the air, used in the next step (W)
             ap = devs.get("air_purifier")
             ap_share = ((ap.state.get("fanSpeedPercent.percent") or 0) / 100) if ap else 0
             if ap_share > 0:
