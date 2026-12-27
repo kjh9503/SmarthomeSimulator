@@ -179,7 +179,7 @@ PHYS = dict(
                   # front balcony, not expanded, in flats of 84 m2 and more (agreed 2026-11-22): depth 1.5 m (balconies within
                   # 1.5 m of the building are left out of the floor-area ratio; Economist 2018-01-28) x living room width
                   # (taken as sqrt of its area) [assume]; outer glass 2.2 m high over that width [assume]. Outer glass: clear
-                  # double glazing U 2.4 (integrated U of clear double glazing, Yoon, Ahn & Kim 2007). SHGC 0.5 over the whole
+                  # double glazing. SHGC over the whole
                   # glass area with its frames, as the room windows (2026-11-23: glass-only shading coefficient of double
                   # glazing 0.83, Kim, Moon & Yu 2013 table 2, x 0.87 = SHGC 0.72; x frame factor about 0.7 [assume]; 0.7
                   # before gave the balcony 33.9 C in January). air change 1.0 an hour through the balcony frames [assume].
@@ -187,7 +187,9 @@ PHYS = dict(
                   # tau (2026-12-27): sun passing the outer window straight through to the inner one, glass 0.70 (SC 0.83 x 0.87 less what the
                   # glass absorbs and gives inwards) x the same frame factor 0.7; tauLight: glass 0.78 (Kim & Noh 2008) x 0.7. Before:
                   # 0.7 for both, more than the 0.5 the outer window lets in at all.
-                  balcony=dict(uGlass=2.4, shgc=0.5, tau=0.49, tauLight=0.55, depthM=1.5, ach=1.0, glassHeightM=2.2, luxShare=0.35),
+                  # Outer glass by age (2026-12-28, BALCONY_GLASS): here the double glazing of flats since 2000. Air change 1.0: a heating model
+                  # of a flat of 2002 used 1.1 and met the measured heat within 6% (JAKO201405458145708).
+                  balcony=dict(uGlass=2.8, shgc=0.49, tau=0.49, tauLight=0.55, depthM=1.5, ach=1.0, glassHeightM=2.2, luxShare=0.35),
                   ventilator=dict(ach=0.5, recoveryHeating=0.46, recoveryCooling=0.27, latentHeating=0.59, filter=0.60)),
     # air between rooms (2026-11-04). Open door / open plan: buoyancy flow through an opening, one direction
     # Q = Cd/3 * W * H * sqrt(g * H * dT / T) (Brown & Solvason 1962), Cd = 0.0835 * (dT/T)^-0.313 measured through a
@@ -642,8 +644,8 @@ class Neighbours:
 # Kim et al. 2013 (J. Energy Eng. 22(2), table of standards since 1979); 2008-07 and 2010-11: annex 4 of the Rules on
 # Building Equipment Standards; 2013 and 2016: Korean J. Air-Cond. Refrig. paper JAKO201718851432658; 2018: as before.
 # Leakage: mean ACH50 of measured apartments by completion, before 2000 13.3, 2000-2010 3.5, after 2010 2.5 (JKIAEBS,
-# public rental airtightness study), / LEAK_N (12 flats in the capital area: 18.1 in 1993, 3.8 in 2020, Energy & Buildings 2022). Kept the same for every age [assume]: balcony and
-# utility room glass, floor between flats, all windows as facing outdoors.
+# public rental airtightness study), / LEAK_N (12 flats in the capital area: 18.1 in 1993, 3.8 in 2020, Energy & Buildings 2022). Kept the same for every age [assume]:
+# floor between flats, all windows as facing outdoors.
 # Floor heating supply water: 60 C where the windows are U 2.1 or worse (2026-12-24): 50-60 C is the usual circulating
 # temperature of a wet floor (JAKO200911764895634), district heating supplies flats at 60 C (KDHC, in a Chungnam Univ.
 # thesis). Flats insulated better keep the 40 C of PHYS [assume]: at 40 C the old ones stayed 2-3 K under the setpoint.
@@ -657,6 +659,13 @@ INSULATION = [(0, 0.58, 3.49), (1987, 0.58, 3.37), (2001, 0.47, 3.84), (2008, 0.
 # frame factor 0.7 [assume] = 0.49 / 0.37 / 0.29 (an LH flat of 2022: 0.289, An 2022). Visible: clear pair 0.78, low-E pair 0.73 (Kim
 # & Noh 2008), both together 0.57. Old flats are taken with clear double glazing. Before: SHGC 0.5 for all.
 WINDOW_SUN = [(2.8, 0.49, 1.0), (2.1, 0.37, 0.94), (0.0, 0.29, 0.73)]
+# Outer window of the front balcony (and the U of the utility room's) by completion (2026-12-28; before, U 2.4 for all). Single
+# glass in a metal frame, U 6.6 (energy-saving design standard, table 4), for flats before 2000 [assume, not replaced since]; double
+# glazing U 2.8 later (commonest in 58 complexes certified 2010-2013, JAKO201303840303691). SHGC = shading coefficient 0.97 / 0.8 x 0.87 x
+# frame 0.7; tau 0.80 / 0.70 and light 0.89 / 0.78 of clear glass x 0.7. Checked against 189 Korean flats of 2003: balcony at 0.33 (night,
+# sd 0.12) and 0.38 (day, 0.17) of the way from outdoors to indoors, mean 9.8 C (notes, 2026-12-28).
+BALCONY_GLASS = [(0, dict(uGlass=6.6, shgc=0.59, tau=0.56, tauLight=0.62)),
+                 (2000, dict(uGlass=2.8, shgc=0.49, tau=0.49, tauLight=0.55))]
 ACH50 = [(0, 13.3), (2000, 3.5), (2010, 2.5)]
 
 
@@ -668,7 +677,8 @@ def building_envelope(completed_year):
     if window >= 2.1:
         floor["supplyC"] = OLD_SUPPLY_C
     _, shgc, visible = [x for x in WINDOW_SUN if window >= x[0]][0]
-    return dict(uWall=wall, uWindow=window, shgc=shgc, visible=visible, ach=[x for x in ACH50 if x[0] <= completed_year][-1][1] / LEAK_N, floor=floor)
+    balcony = dict(PHYS["envelope"]["balcony"], **[x for x in BALCONY_GLASS if x[0] <= completed_year][-1][1])
+    return dict(uWall=wall, uWindow=window, shgc=shgc, visible=visible, balcony=balcony, ach=[x for x in ACH50 if x[0] <= completed_year][-1][1] / LEAK_N, floor=floor)
 
 
 class Environment:

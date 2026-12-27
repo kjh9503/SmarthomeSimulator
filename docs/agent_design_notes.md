@@ -989,6 +989,20 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   followed 17 -> 18; log lines -3 to -9%; order checks 0 but one F2 in remote (open_tasks 25, not from the sun).
   Not done: office without a balcony still 1,041 lux in summer (no reveal of the wall round the window); balcony hotter, up to 43 C in summer
   and 28 C in winter, since less of its sun goes on into the living room (open_tasks 4); ground and top floor lose no extra heat.
+- Balcony against measured Korean balconies (2026-12-28). Found: 189 flats, 48 h each, 27 January - 5 March 2003 (CODIL
+  OTKNRK011175): the front balcony stands at 0.33 (night, sd 0.12) and 0.38 (day, 0.17) of the way from outdoors to indoors, mean 9.8 C, 62%
+  RH. Ours in the same weeks [ours, 063 / remote / retiree]: 0.53 / 0.74 / 0.70 at night, mean 12.2 / 16.0 / 15.9 C: too warm, because the
+  outer window was double glazing in flats of 1992 and 1995 too. Now `BALCONY_GLASS`: completed before 2000 single glass in a metal frame, U
+  6.6 (design standard, table 4) [assume: age limit, never replaced]; later double glazing U 2.8 (58 certified complexes). Result 0.48 / 0.46
+  / 0.43 at night, 0.43 / 0.48 / 0.41 by day, mean 11.0 / 10.0 / 9.7 C. Still a little above the measured ratio; its sensors stood in the corner of the outer
+  wall, colder than the middle of the air [interpretation]. Another survey (39 flats of 3 complexes, December - March; CODIL OTKCRK150066): -4 to
+  24 C, commonest 6-8, 85% below 17.3; ours 85% below 15.8 / 14.9 / 13.4. Air change 1.0 kept: a heating model of a flat of 2002 took 1.1 and
+  met the measured heat within 6%. RH ours 30-33% against 62%: families, and laundry on the balcony [interpretation]; our balcony air has the
+  moisture of outdoors. Summer not compared: no Korean measurement of a closed balcony found (abroad above 50 C); ours up to 42 / 38 / 37 C.
+  Check [ours, 1 year, before -> after, 063 / office / remote / retiree]: winter median 10.3 -> 9.2 / - / 14.5 -> 8.8 / 14.3 -> 8.9 C;
+  heating kWh/m2 25.1 -> 26.4 / 63.5 -> 67.6 / 51.7 -> 64.6 / 70.3 -> 83.0 (measured 40-51 in 84 m2 flats, 83.5 in 71 flats); busiest day 2,010;
+  order checks 0. p63_a true 22 -> 19: chance. Five years that differ only in the seed (63-67): 19, 24, 18, 20, 22, mean 20.6;
+  followed 16, 22, 13, 20, 18. So single runs of 063 vary by about 3, and p63_a sits on the agreed limit of 20.
 
 ## 13. Open tasks
 
@@ -1028,6 +1042,9 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Windows 2013 | Heating load by window composition (authors and title not checked). J. Korean Solar Energy Soc., 2013. https://koreascience.kr/article/JAKO201303840303691.pdf | shading coefficients of windows in 58 certified complexes | web summary, table garbled |
 | Kim 2008 | Kim G., Noh J.-W. Daylight of window systems by layout of apartments. KIEAE J. 8(1), 2008. https://koreascience.or.kr/article/JAKO200830360545375.pdf | visible transmittance 78% clear pair, 73% low-E pair | search excerpt |
 | K-apt 2026 | Storeys of 3,164 complexes in Seoul by completion (Next Ground, K-apt data). Sisa Journal e, December 2026. https://www.sisajournal-e.com/news/articleView.html?idxno=425577 | storeys by age | news |
+| Balcony 2003 | Condensation in apartments, field survey of 189 flats, January - March 2003 (report, title and authors not checked). https://www.codil.or.kr/KNfile/original/RK/OTKNRK011175/convert//OTKNRK011175.pdf | balcony temperature between indoors and outdoors | web summary |
+| Balcony 2015 | Study of measures against condensation in apartments (report, authors not checked). https://www.codil.or.kr/filebank/original/RK/OTKCRK150066/OTKCRK150066.pdf | balcony temperatures of 39 flats | search excerpt |
+| Heat 2014 | District-heated flats: measured and simulated heating energy (authors and title not checked). Korean J. Air-Cond. Refrig., 2014. https://koreascience.kr/article/JAKO201405458145708.pdf | balcony air change 1.1 an hour | search excerpt |
 | Yoon 2007 | Yoon J.-H., An Y.-S., Kim B.-S. 확장형 발코니 공동주택의 창호종류에 따른 결로 및 온열환경에 관한 연구. KIEAE J. 7(5) 87-92, 2007. https://koreascience.kr/article/JAKO200730360545457.pdf | clear double glazing integrated U 2.407 W/m2K | PDF (section 2.1, table 2) |
 | Economist 2018 | The Economist, 2018-01-28, on Korean apartment balconies (URL not kept) | balconies within 1.5 m left out of the floor-area ratio | article, read 2026-11-22 |
 | Jo 2011 | Jo D.-K., Yun C.-Y., Kim K.-D., Kang Y.-H. A Detail Survey of Horizontal Global Radiation and Hours of Bright Sunshine for the Installation of Solar Photovoltaic System in Korea. J. Korean Solar Energy Soc. 31(3), 2011. https://koreascience.or.kr/article/JAKO201128451816195.pdf | Seoul monthly horizontal irradiation (table 3) | web summary |
