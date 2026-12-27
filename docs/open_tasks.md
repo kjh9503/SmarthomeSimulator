@@ -11,13 +11,13 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 Agreed 2026-12-26: finish the simulator before the agent. Done means: temperature, humidity, CO2, PM2.5 and light each inside
 the range measured in Korean homes, and the missing device functions built. Order: (1) winter light (done 2026-12-26), winter
-humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2026-12-27; purifier left, 24), sun and glass (done 2026-12-27), balcony (done 2026-12-28); (3) humidifier modes (done 2026-12-28; water stored in walls and bedding still to decide, 27),
+humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2026-12-27; purifier left, 24), sun and glass (done 2026-12-27), balcony (done 2026-12-28); (3) humidifier modes and water stored in walls and textiles (done 2026-12-28),
 reservations (8), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
 
 2. Humidifier: steps done 2026-12-28. Left: nobody owns or uses one (23); the tank never runs empty.
-27. Water stored in walls, wallpaper, bedding and clothes (agreed as a known limit 2026-12-16): with a working humidifier an
-    airtight bedroom now reaches 100% RH on medium, 73-80% (90th percentile) when stores of 10 times the room air are added (notes 2026-12-28).
-    To decide with the user. Same place: laundry drying indoors takes no heat from the room (the humidifier's water does).
+27. Humidity, left after the store of water in walls and textiles (done 2026-12-28): water condensing on cold window glass (at -5 C
+    outdoors it starts at about 78% RH on glass of U 1.1 and 51% on U 3.0 [calculated]: humidifier on high, laundry); laundry drying indoors takes no heat from the room (the
+    humidifier's water does); more store in a closet full of clothes.
 3. How wide people open windows: we open half the glass every time. Habitual openings measured 0.8-3 air changes an
    hour (Beijing bedrooms over 3 cm, Liu et al. 2022; Finnish rooms, Kayo & Suzuki 2023; Danish bedrooms at night,
    Fan et al. 2022). Open-window cooling itself was checked against Fitzner & Finke 2012 and is not an error (notes,
@@ -87,7 +87,6 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 ## Known limits (agreed, not to be fixed)
 
 - No temperature differences inside a room (user, 2026-12).
-- Furniture stores heat only, not moisture (2026-12-16): humidity has no buffering by furniture. Under review, see 27.
 - Doors to the utility room are closed (normal in real flats, user, 2026-12-10).
 - Falling asleep in the living room (once a year) is not an error (agreed); wrong skips from deferred departures are not
   a problem (agreed 2026-11-04).
@@ -103,6 +102,7 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 
 ## Closed since the last rewrite (2026-11-21 -> 2026-12-23; details in the notes, section 12)
 
+- Water held by walls, furniture, bedding and clothes: 3.6 times the room air, 2 h, from a measured room (2026-12-28).
 - Humidifier: auto / low / medium / high as in SmartThings, 100 / 200 / 300 mL/h (2026-12-28).
 - Balcony: single outer glass before 2000, checked against 189 measured flats (2026-12-28).
 - Sun: shade of the block opposite and the balcony ceiling, glass by age (2026-12-27).

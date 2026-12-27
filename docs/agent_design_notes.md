@@ -1012,7 +1012,8 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   (2450 J/g, 204 W at 300 mL/h). Not modelled: the tank (4 L last 13 h at high), the unit's own 20-35 W, the over-humidity stop some have.
   Switched on without a mode it is on auto [assume].
   Patterns: the 5 of the 235 that set a target percent for a humidifier (p38_b, p56_a, p72_a, p86_b, p95_a) get a step when they are rewritten, from how far the target is
-  above the pattern's humidity condition: up to 5 points low, 6-10 medium, above 10 high [ours, from the 35-minute rises below]. The 3
+  above the pattern's humidity condition: up to 4 points low, 5-8 medium, above 8 high [ours, from the 35-minute rises with
+  stored water, next entry; at first 5 / 6-10 / 10]. The 3
   dehumidifier patterns are not touched (cooling or a window, as before).
   Check [ours, 28 days from 5 January, bedroom 13-15 m2, humidifier 22:00-07:00 every night, switched by the script]: rise in the first 35
   minutes, low / medium / high: 063 5 / 9 / 16 points, remote 5 / 10 / 16 (old device in 063: 3). Mean RH 0-7 h, off / low / medium /
@@ -1020,10 +1021,27 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   (1992) 35 and 39 (off 16). In the airtight flats of 063 and office medium reaches 100% on some nights (90th percentile 100): too humid. Reason: walls,
   wallpaper, bedding and clothes store no water in the model (known limit since 2026-12-16). Scratch test, not in the code: with stores of
   10 times the room air (literature 10-25) the 90th percentile falls to 73% (063) and 80% (office), the mean to 58 and 67; without a humidifier the 063 mean
-  moves 26 -> 24. To decide (open_tasks 27).
+  moves 26 -> 24. Decided the same day: next entry.
   Nobody in the 4 profiles owns or uses one, so their logs do not change (063 and retiree, 30 days: identical). Tests pass (reference rewritten; the
   script now also sets high). No measurement of a bedroom with a known humidifier output read: Park 2007 (Korean flats) only says that one ultrasonic
   humidifier in the living room brought a 32-pyeong flat above 40%; Myatt 2010 is a model (160 g/h, +11-19% in sleeping hours).
+- Water held by walls, furniture, bedding and clothes (2026-12-28, agreed; replaces the known limit of 2026-12-16). One store per room
+  that follows the room's relative humidity (`PHYS["moistureStore"]`): 0.69 g per m3 of room and 1% RH, time constant 2 h, 3.6 times what the
+  room's air holds. Source: a student room (35 m3, coated plaster, linoleum) measured with a humidifier: 0.72 / 0.64 g/(m3 %RH) taken up after
+  8 h and 0.18 / 0.38 after 1 h by two evaluations (Vereecken et al. 2011); fitted to the means 0.68 and 0.28 (the store alone gives 0.676 and
+  0.268). The factor 10 of the scratch test above was too large; the 10-25 of the literature is called empirical by its users. None in the
+  bathrooms, the balcony and the utility room [assume]. Not modelled: the heat of taking up and giving off water; more store in a closet full
+  of clothes; no Korean room with wallpaper and bedding found [assume: the same].
+  Checks [ours]: closed box keeps its water (1386.210313 g before and after); order checks 0; tests pass (reference rewritten).
+  Bedroom with the humidifier every night in January, mean RH 0-7 h, off / low / medium / high / auto: 063 25 / 40 / 60 / 72 / 48, remote 20 / 28 /
+  36 / 44 / 40; medium 90th percentile 100 -> 79 (063), 100 -> 80 (office). High in 063 still reaches 100 on some nights: 300 mL/h in a
+  closed 14 m2 room of a new flat; water condensing on cold window glass, which would hold it lower, is not modelled (open_tasks 27).
+  Rise in 35 minutes low / medium / high 4 / 7 / 11 points (063), 4 / 7 / 10 (remote).
+  Year without a humidifier, before -> after, 063 / office / remote / retiree: winter median living room 24 -> 25 / 27 -> 28 / 19 -> 20 / 18 -> 19%, heating
+  +0 / -1 / +0 / -0%, humidity lines 17,742 -> 12,114 / 19,646 -> 12,143 / 19,278 -> 13,426 / 21,510 -> 14,906; p63_a 19 true, 16 followed, both unchanged. AC switched on 28 -> 32 (office), 71 -> 79 (retiree): one run each, not separated from chance.
+  Daily range of RH 09-24 h in January, median, living room: 10.6 -> 5.3 / 13.7 -> 6.3 / 4.5 -> 2.3 / 7.0 -> 4.8 points; July in 063 11.5 -> 6.3, highest 100
+  -> 90%. Measured: ten one-room homes 9.4-36.2, median 15.8 (Korean students, 19-33 m2, one day each; koreascience JAKO201031559292283); their cooking,
+  washing and drying go into a third to half of the air of our flats [interpretation], so the range cannot be checked against them directly.
 
 ## 13. Open tasks
 
@@ -1100,6 +1118,8 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Levoit 6000S | User manual. https://manuals.plus/levoit/6000s-superior-smart-evaporative-humidifier-manual | auto: fan step by distance to the target | search excerpt |
 | Park 2007 (humidifier) | Effects of Ultrasonic Humidifier on the Change in Relative Humidity of Indoor Apartment during Wintertime. J. Korean Society of Environmental Administration 13(1) 25-34, 2007. https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE01409693 | one humidifier, 32- and 51-pyeong flats | abstract only |
 | Myatt 2010 | Modeling the airborne survival of influenza virus in a residential setting: the impacts of home humidification. Environmental Health 9:55, 2010. https://doi.org/10.1186/1476-069X-9-55 | 160 g/h in a bedroom (model) | abstract only |
+| Vereecken 2011 | Vereecken E., Roels S., Janssen H. In situ determination of the moisture buffer potential of room enclosures. Postprint, 2011. https://backend.orbit.dtu.dk/ws/portalfiles/portal/5209758/Postprint%202011-In%20situ%20determination%20of%20the%20moisture%20buffer%20potential%20of%20room%20enclosures.pdf | water taken up by a real room | web summary |
+| One-room RH 2010 | Winter thermal and air environment of one-room houses of university students (Korean, 10 homes; authors not checked). https://koreascience.kr/article/JAKO201031559292283.pdf | daily range of RH | web summary |
 | Moisture storage | Evaluation of the Effective Moisture Penetration Depth Model for Estimating Moisture Buffering in Buildings. https://www.osti.gov/servlets/purl/1219896 | stores of 10-25 times the room air (a 2001 study) | search excerpt |
 | Gallup 2025 | Gallup Korea, kitchen/environment/health appliances ownership 2025. https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1595 | air conditioner 98%, purifier 66%, humidifier 39%, dishwasher 24%, oven 21% | web page |
 | Gallup 2023 | Gallup Korea, Market70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | washers, dryer 35%, robot vacuum 15%, TV 99%, AI speaker 18% | web page |

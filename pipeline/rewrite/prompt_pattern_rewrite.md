@@ -40,7 +40,7 @@ Change only what the simulator cannot produce. Prefer the first option that fits
      opening a window (`window_contact`, living_room and room1-4).
    - humidifier settings -> `humidifier` (room1-4) switch + humidifierMode auto | low | medium | high. SmartThings has no
      target humidity for it: replace a target percent by a mode, from how far it is above the pattern's humidity condition:
-     up to 5 points low, 6-10 medium, more than 10 high. Keep the condition and the minutes. In a preference_shift the two
+     up to 4 points low, 5-8 medium, more than 8 high. Keep the condition and the minutes. In a preference_shift the two
      settings must stay different ("35 percent or lower: target 42 for 25 minutes, later 48 for 35 minutes" -> "35 percent
      or lower: medium for 25 minutes, later high for 35 minutes").
    - white-noise / sleep-sound / smart speaker -> the phone's music app (Spotify) playing; there is no home speaker device.

@@ -73,6 +73,13 @@ PHYS = dict(
     # dryer condenses the water inside and drains it (was 0.035, no source).
     # A person since 2026-12-27: 40 g/h asleep, 70 awake (BS 5250 table: asleep 40, seated 70, housework 90); before 52 always.
     moisture=dict(personGh=dict(asleep=40, awake=70), showerGMin=48, rackKg=(2.2, 2.9), rackHours=(8, 12), dryer=0.0, washer=0.007),
+    # water held by walls, furniture, bedding and clothes (2026-12-28; before: none, a known limit since 2026-12-16): one store per
+    # room that follows the room's relative humidity, gPerM3RH g per m3 of room and 1% RH, time constant hours. From a
+    # lived-in-size student room measured with a humidifier (35 m3, coated plaster walls, linoleum; Vereecken, Roels &
+    # Janssen 2011): taken up after 8 h 0.72 / 0.64, after 1 h 0.18 / 0.38 g/(m3 %RH) by their two evaluations; the means
+    # (0.68, 0.28) give 0.69 and 2.0 h: 3.6 times what the room's air holds. No Korean room found [assume: the same]; tiled
+    # rooms and balconies hold none [assume]; the heat of taking up and giving off is not modelled.
+    moistureStore=dict(gPerM3RH=0.69, hours=2.0, without=("bathroom", "master_bathroom", "balcony", "utility_room")),
     # humidifier (2026-12-28): water put into the air, g an hour, by humidifierMode (SmartThings capability, live: auto / low /
     # medium / high). 100 / 200 / 300 mL/h = the three steps of a 4 L ultrasonic humidifier (Bokuk 2019, Digital Times);
     # another one 126 / 160 / 190 (Airmade AMH-7000 manual); highest step of 13 products 182-606 (Korea Consumer Agency
@@ -719,6 +726,7 @@ class Environment:
             t = free_indoor_temp(out, self.house.room_profile(r))
             vapor = min(sat_vapor(t), vapor_from_rh(out["humidity"], out["temperature"]))
             e.update(temperature=t, mass=t, vapor=vapor, humidity=rh_from_vapor(vapor, t), pm25=out["pm25"], co2=out["co2"])
+            e.pop("storeRH", None)  # starts level with the room's air
 
     def exchange(self, dt):
         """air between joined rooms: each pair swaps Q m3 a minute each way, carrying heat, moisture, PM2.5 and CO2.
@@ -1059,6 +1067,16 @@ class Environment:
                 e["vapor"] += PHYS["moisture"]["washer"] * sf * dt
             if robot_on:
                 e["pm25"] += 0.1 * sf * dt
+            MS = PHYS["moistureStore"]
+            if r not in MS["without"]:  # walls and textiles take up or give off water (exact for the step, as exchange())
+                sat = sat_vapor(e["temperature"])
+                rh = 100 * e["vapor"] / sat
+                if e.get("storeRH") is None:
+                    e["storeRH"] = min(100.0, rh)
+                c_a, c_s = sat / 100 * vol / 1.36, MS["gPerM3RH"] * vol  # g per 1% RH: the air, the store
+                d_eq = (rh - e["storeRH"]) * (1 - math.exp(-c_s / MS["hours"] * dt / 60 * (1 / c_a + 1 / c_s)))
+                e["vapor"] -= d_eq * c_s / (c_a + c_s) * sat / 100
+                e["storeRH"] += d_eq * c_a / (c_a + c_s)
             # vapour above saturation condenses on walls and glass and is dropped (showers: it runs down the drain)
             e["vapor"] = max(0.5, min(sat_vapor(e["temperature"]), e["vapor"]))
             e["humidity"] = rh_from_vapor(e["vapor"], e["temperature"])
