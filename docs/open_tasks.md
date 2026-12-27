@@ -30,8 +30,18 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
    re-evaporation from bathroom surfaces after a shower (the air's excess is deleted, 404-464 g/day; adding it all back
    is about +1-3 %p by interpolation, not run). The rest of winter humidity went to the persona list (14).
 7. "Cooling at 100% RH" seen once: not reproduced (85-90% at 16 C on three older commits). Deferred by the user.
-8. Device reservations (timers) for the air conditioner, purifier, TV: not built, no SmartThings definition found;
-   7 items listed in the conversation of 2026-11-04.
+8. Device reservations (timers) for the air conditioner, purifier, TV: not built; to decide with the user. 7 items listed in the
+   conversation of 2026-11-04. Checked 2026-12-28 (before: "no SmartThings definition found", wrong for air conditioners):
+   - Air conditioner: `samsungce.systemAirConditionerReservation` (system units; status proposed; attribute `reservations` = list of id,
+     daysOfWeek, startTime, endTime, operations, enabled, oneTimeSchedule; no commands; definition read in Flobul/smartthings-capabilities).
+     Wall units have `samsungce.airConditionerReservation` and `airConditionerReserveRuleSets` since a driver of 2026-11-25
+     (github.com/pySmartThings/pysmartthings/issues/871): names only, the attached device records could not be opened.
+   - Purifier: none among the capabilities of two device records (Home Assistant test files, da_ac_air_000001 / 01011); users report
+     on / off reservations in the app (Samsung community).
+   - TV: none in the one device record read (2017 model); the sleep timer is set on the TV itself (up to 180 min).
+   - Any device: a routine (time, or "after N minutes") switches it. event-formats-v3.json has no mark for routines; its actor
+     kinds are user / device / sensor / event. Our floor-heating reservation fires as `device`; no profile uses it.
+   - About 30 of the 235 patterns run a device "for N minutes" (p68_a: bedroom AC for 40 min after 22:30), none names a reservation.
 9. Wifi router `connectedDevices` is our own attribute name: to be marked in the docs (agreed, not done).
 
 ## Person behaviour
