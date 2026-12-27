@@ -35,7 +35,11 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
    - Air conditioner: `samsungce.systemAirConditionerReservation` (system units; status proposed; attribute `reservations` = list of id,
      daysOfWeek, startTime, endTime, operations, enabled, oneTimeSchedule; no commands; definition read in Flobul/smartthings-capabilities).
      Wall units have `samsungce.airConditionerReservation` and `airConditionerReserveRuleSets` since a driver of 2026-11-25
-     (github.com/pySmartThings/pysmartthings/issues/871): names only, the attached device records could not be opened.
+     (github.com/pySmartThings/pysmartthings/issues/871). Its two device records (models of 2021 and 2025, given by the user 2026-12-28):
+     `samsungce.airConditionerReservation` has the same two attributes as the system unit's, `reservations` = [] and
+     `maxNumberOfReservations` = 10 in both; no reservation was set, so what one entry holds is not known. The 2025 model's
+     ReserveRuleSets lists what a reservation can set: auto / cool / dry / heat / fan, with temperature 16-30 C, fan mode, WindFree.
+     Same records: a real unit reports `switch` + `airConditionerMode`; ours has `thermostatMode` off / cool (to look at apart).
    - Purifier: none among the capabilities of two device records (Home Assistant test files, da_ac_air_000001 / 01011); users report
      on / off reservations in the app (Samsung community).
    - TV: none in the one device record read (2017 model); the sleep timer is set on the TV itself (up to 180 min).
