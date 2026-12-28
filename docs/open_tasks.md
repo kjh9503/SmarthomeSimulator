@@ -37,7 +37,15 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 
 31. One map for everybody (found 2026-12-28): phone.py PLACES holds one home and one place of each kind at fixed coordinates (the only
     market is 10.5 km from home, the library about 11 km from the campus), so all 100 people would live at one address and use the
-    same places, near or far. Not decided.
+    same places, near or far. Not decided. Every phone log line carries the coordinates, so the log shows it.
+    Evidence collected 2026-12-28 (from web pages, not the original reports): one-way commute or school trip in Seoul 2023, share by 10 min: 0.6 / 13.3 / 21.3 / 25.6 /
+    18.0 / 7.6 / 9.0 / 2.1 / 2.4% (80+), mean 34.5 min (Seoul Institute, https://magazine.hankyung.com/business/article/202508113829b);
+    weekday trips of homemakers, students and people without work in Seoul, 2016 travel survey, straight line: shopping mean 1.52 km,
+    leisure 1.49, eating out 2.70, 70% start on foot; no median or spread given (https://kpaj.or.kr/_common/do.php?a=full&b=&bidx=1973&aidx=24060);
+    mode by distance to Seoul, 14 Jan 2025, walking left out: 1-4 km bus 44 / subway 22 / car 34%, 5-19 km 10 / 53 / 37%, 20-35 km 1 / 40 / 59%
+    (https://news.seoul.go.kr/gov/?p=573537). The statistics office's 17.3 km (2024) is there and back in 73.9 min: do not use as one way.
+    Real places with coordinates: shops of the whole country, quarterly, no limits on use (https://www.data.go.kr/data/15083033/fileData.do;
+    cannot be downloaded from the workspace). Proposed, not agreed: homes and places from real data, then compare with the numbers above.
 
 ## Person behaviour
 
