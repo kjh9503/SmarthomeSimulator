@@ -50,6 +50,13 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     (coordinates not confirmed); workers per dong https://data.seoul.go.kr/dataList/DT201004C010014/S/2/datasetView.do; universities
     https://www.data.go.kr/data/15138981/fileData.do; parks https://www.data.go.kr/data/15012890/standard.do; libraries
     https://www.data.go.kr/data/15013109/standard.do. Still without a source: churches, friends' and parents' homes.
+    Received and checked 2026-12-28 (not in the repository): 552,422 shops, none outside Seoul, all 25 districts; 2,900 apartment complexes, 1,686,501 households,
+    40 without coordinates; 426 dongs with 5,772,456 workers (Yongsin-dong is split in two in the shop file); 52 campuses; 533 libraries (207 public);
+    1,787 parks, but only 4 in Nowon-gu: that district is missing. Households by completion up to 1994 / 2004 / 2014 / later: 28.0 / 32.3 / 20.0 / 19.5%, against
+    27.1 / 33.2 / 20.7 / 19 in sample_building.py. Straight line from 20,000 flats drawn by households to the nearest, median: convenience store 0.12 km,
+    internal medicine 0.22, cafe 0.12, gym 0.19, park 0.23, public library 0.62, general hospital 1.28; tens of shops of a kind within 1 km. A job drawn from
+    all of Seoul by workers is too far (median 11.9 km, 27% over 60 min by our subway, survey 13.5%): it has to be drawn with the commute times.
+    Not covered by the shop file: traditional markets, cinemas, banks, post offices, churches (department stores and large marts can be read from building names).
 
 ## Person behaviour
 
