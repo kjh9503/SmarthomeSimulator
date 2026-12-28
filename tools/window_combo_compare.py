@@ -18,7 +18,7 @@ def load(d):
     o["utility max T (year)"] = round(max(s["r"]["utility_room"]["t"] for s in S), 1)
     o["utility min T (year)"] = round(min(s["r"]["utility_room"]["t"] for s in S), 1)
     o["utility RH >= 80% share (year)"] = f"{sum(s['r']['utility_room']['h'] >= 80 for s in S) / len(S):.0%}"
-    o["cooling hours (all rooms)"] = round(sum(1 for s in S for v in s["r"].values() if v["cool"] == "cool") / 6)
+    o["cooling hours (all rooms)"] = round(sum(1 for s in S for v in s["r"].values() if v["cool"] == "on") / 6)
     o["heating kWh"] = sm["heating"]["kWh"]
     w = sm["windows"]["openedByRoom"]; o["kitchen / utility window openings"] = f"{w.get('kitchen', 0)} / {w.get('utility_room', 0)}"
     return o

@@ -19,6 +19,7 @@ for t, d in v["deviceTypes"].items():
             caps.append(f"{c['capability']}.{a['name']}={val}")
         if c["commands"]: caps.append("cmd " + ", ".join(f"{m['name']}({', '.join(m['args'])})" for m in c["commands"]))
     extra = f" | washer modes: {', '.join(d['modes'])}" if d.get("modes") else ""
+    if d.get("reserveOff"): extra += f" | the person can set it to switch itself off after some minutes (up to {d['reserveOff']['maxMinutes']})"
     L.append(f"- {t}: {', '.join(d['rooms'])} | " + "; ".join(caps) + extra)
 L.append("")
 L.append("## Home device alerts the phone receives (SmartThings app notifications)")

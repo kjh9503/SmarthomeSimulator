@@ -9,12 +9,12 @@ import os
 import random
 import time as _time
 
-from .simulator import Simulator
+from .simulator import Simulator, RESERVE_OFF
 from .phone import ST_ALERTS
 from .timeutil import (DAY_MS, MIN_MS, fields, local_ms, start_of_day, iso_local, js_round)
 from .weather import outdoor_at
 from .formats import compact
-from .house import PHYS, building_envelope
+from .house import PHYS, building_envelope, unit_on
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -378,12 +378,12 @@ class AgentRunner:
             return 59 - MINUTE_FULL_SEC
         args = a.get("args") or {}
         room = None
-        if a["do"] in ("home.command", "home.record") and args.get("channel") != "mobile_app" and isinstance(args.get("device"), str):
+        if a["do"] in ("home.command", "home.record", "home.reserveOff") and args.get("channel") != "mobile_app" and isinstance(args.get("device"), str):
             room = self.real_room(args["device"].rsplit(".", 1)[0])
         elif a["do"] == "person.moveRoom" and isinstance(args.get("room"), str):
             room = self.real_room(args["room"])
         hops = len(self.sim.house.path(self.S["room"], room)) - 1 if room and self.S["place"] == "home" and self.S["room"] else 0
-        return 15 + 4 * hops
+        return 15 + 4 * hops + (15 if (a.get("revert") or {}).get("byDevice") else 0)  # switched on, then its off time set
 
     def advance_seconds(self):
         sec = self.sec + 3 + int(self.rnd.random() * 13)  # past :59 it runs on into the next minute
@@ -716,6 +716,15 @@ class AgentRunner:
             else:
                 self.go_to(d.roomId)
                 out = done(sim.run(did, args["capability"], args["command"], args.get("args") or [], "physical"))
+        elif do == "home.reserveOff":  # the device is set to switch itself off (agreed 2026-12-28)
+            did = self.dev_id(args["device"])
+            d = sim.house.device(did)
+            if not d:
+                out = refused("no such device " + did)
+            else:
+                if args.get("channel") != "mobile_app":
+                    self.go_to(d.roomId)
+                out = done(sim.reserve_off(did, self.num(args["minutes"]), args.get("channel") or "physical"))
         elif do == "home.record":
             did = self.dev_id(args["device"])
             d = sim.house.device(did)
@@ -967,7 +976,7 @@ class AgentRunner:
         return best
 
     def leaving_soon(self, a, task):
-        if a.get("keepOn"):  # meant to stay on while away or asleep
+        if a.get("keepOn") or (a.get("revert") or {}).get("byDevice"):  # meant to stay on while away or asleep, or it goes off by itself
             return False
         m = self.turn_on_minutes(a)
         if not m:
@@ -1087,9 +1096,9 @@ class AgentRunner:
         d = self.cool_unit(S["room"])
         if d is None:
             return
-        mode, sp = d.get("thermostatMode", "thermostatMode"), d.get("thermostatCoolingSetpoint", "coolingSetpoint")
-        if mode != "cool" and self.sim.house.env.rooms[d.roomId]["temperature"] >= C["onAboveC"]:
-            on = dict(do="home.command", args=dict(device=d.id, capability="thermostatMode", command="setThermostatMode", args=["cool"]))
+        running, sp = unit_on(d), d.get("thermostatCoolingSetpoint", "coolingSetpoint")
+        if not running and self.sim.house.env.rooms[d.roomId]["temperature"] >= C["onAboveC"]:
+            on = dict(do="home.command", args=dict(device=d.id, capability="switch", command="on", args=[]))
             if self.leaving_soon(on, None):
                 return
             w = self.win_dev(d.roomId)
@@ -1097,9 +1106,9 @@ class AgentRunner:
                 self.win_stats["closedForCooling"] += 1
             if sp != C["setpointC"]:
                 self.cool_cmd(d, "setCoolingSetpoint", "thermostatCoolingSetpoint", [C["setpointC"]])
-            if self.cool_cmd(d, "setThermostatMode", "thermostatMode", ["cool"])["result"] == "done":
+            if self.cool_cmd(d, "on", "switch", [])["result"] == "done":
                 self.cool_stats["switchedOn"] += 1
-        elif mode == "cool" and sp != C["setpointC"]:
+        elif running and sp != C["setpointC"]:
             if self.cool_cmd(d, "setCoolingSetpoint", "thermostatCoolingSetpoint", [C["setpointC"]])["result"] == "done":
                 self.cool_stats["setpoint"] += 1
 
@@ -1111,22 +1120,22 @@ class AgentRunner:
             return
         act = (C["sleep"] if moment == "bedtime" else C["leaving"]) if C.get("uses") else "off"
         for d in self.sim.house.devices.values():
-            if d.type != "heating_cooling_unit" or d.get("thermostatMode", "thermostatMode") != "cool":
+            if d.type != "heating_cooling_unit" or not unit_on(d):
                 continue
-            if act == "keep" or d.id in self.keep_on:
+            if act == "keep" or d.id in self.keep_on or (moment == "bedtime" and d.aux.get("offAt") is not None):  # it will switch itself off
                 self.cool_stats["keptOn"] += 1
-            elif self.cool_cmd(d, "setThermostatMode", "thermostatMode", ["off"])["result"] == "done":
+            elif self.cool_cmd(d, "off", "switch", [])["result"] == "done":
                 self.cool_stats[("sleep" if moment == "bedtime" else "leave") + "Off"] += 1
 
     def cooling_unused(self, did, t):
         """a cooled room left COOL_UNUSED_MIN ago and not entered since: switched off from the phone"""
         S = self.S
         d = self.sim.house.device(did)
-        if d is None or S["place"] != "home" or S["trip"] or S["asleep"] or d.get("thermostatMode", "thermostatMode") != "cool":
+        if d is None or S["place"] != "home" or S["trip"] or S["asleep"] or not unit_on(d):
             return
-        if self.cool_unit(S["room"]) is d or d.id in self.keep_on:
+        if self.cool_unit(S["room"]) is d or d.id in self.keep_on or d.aux.get("offAt") is not None:
             return
-        if self.cool_cmd(d, "setThermostatMode", "thermostatMode", ["off"])["result"] == "done":
+        if self.cool_cmd(d, "off", "switch", [])["result"] == "done":
             self.cool_stats["unusedOff"] += 1
 
     # ----- window habits -----
@@ -1492,7 +1501,7 @@ class AgentRunner:
         if d is not None and d.id not in self.win_airing and d.id not in ("balcony.window_contact", UTILITY_WINDOW):  # the outer window follows the living room window, laundry and rain
             temp = rooms[d.roomId]["temperature"]
             unit = self.cool_unit(S["room"])
-            cooling = unit is not None and unit.get("thermostatMode", "thermostatMode") == "cool"
+            cooling = unit is not None and unit_on(unit)
             if self.win_is_open(d):
                 if cooling and self.win_set(d, "closed")["result"] == "done":
                     self.win_stats["closedForCooling"] += 1
@@ -1728,10 +1737,10 @@ class AgentRunner:
                         self.dry_stats["heating"] += 1
             else:
                 ac = self.cool_unit("living_room")
-                if ac is not None and ac.get("thermostatMode", "thermostatMode") != "cool":
+                if ac is not None and not unit_on(ac):
                     sp = (self.cool or {}).get("setpointC", 26)
                     self.cool_cmd(ac, "setCoolingSetpoint", "thermostatCoolingSetpoint", [sp])
-                    if self.cool_cmd(ac, "setThermostatMode", "thermostatMode", ["cool"])["result"] == "done":
+                    if self.cool_cmd(ac, "on", "switch", [])["result"] == "done":
                         self.dry_stats["cooling"] += 1
 
     def close_drying_window(self, room):
@@ -1880,7 +1889,7 @@ class AgentRunner:
     def task_app(self, a):
         """(package, kind) of the app an action is done in, or None. kind: tap / input / call / hangup"""
         do, args = a["do"], a.get("args") or {}
-        if do == "home.command" and args.get("channel") == "mobile_app":
+        if do in ("home.command", "home.reserveOff") and args.get("channel") == "mobile_app":
             return APP_FOR["home"], "tap"
         if do in ("phone.calendarAdd", "phone.calendarUpdate", "phone.calendarDelete"):
             return APP_FOR["calendar"], "input"
@@ -1897,6 +1906,19 @@ class AgentRunner:
 
     def app_events(self, a):
         """the timed events of one app task, or None if the action needs no app (or cannot have one now)"""
+        ev = self.app_events_of(a)
+        if ev and (a.get("revert") or {}).get("byDevice"):  # the off time is set in the same visit to the app, a few seconds later
+            i = next(k for k, e in enumerate(ev) if e[1] == "do")
+            ev.insert(i + 1, [int((3 + 5 * self.rnd.random()) * 1000), "do", self.reserve_action(a)])
+        return ev
+
+    def reserve_action(self, a):
+        """the off reservation that belongs to a switch-on with revert.byDevice"""
+        ar = a["args"]
+        return dict(do="home.reserveOff", args=dict(device=ar["device"], minutes=max(1, js_round(self.num(a["revert"]["afterMinutes"]))),
+                                                    channel=ar.get("channel") or "physical"))
+
+    def app_events_of(self, a):
         spec = self.task_app(a)
         S = self.S
         if a["do"] in ("phone.screenshot", "phone.copyClipboard") and not S["foreground"]:
@@ -1963,9 +1985,20 @@ class AgentRunner:
         ar = a.get("args") or {}
         if r["result"] == "done" and a["do"] == "home.command" and self.dev_id(ar["device"]) == "kitchen.stove" and ar.get("command") == "on":
             self.start_cooking(a, task["b"]["id"])
-        if a.get("revert") and r["result"] in ("done", "no_change"):
-            at = self.now() + js_round(self.num(a["revert"]["afterMinutes"])) * MIN_MS
-            it = dict(kind="revert", at=at, byDevice=bool(a["revert"].get("byDevice")), action=self.resolve(a["revert"]["action"]), owner=task["b"]["id"])
+        rv, it = a.get("revert"), None
+        if rv and rv.get("byDevice"):
+            if r["result"] in ("done", "no_change") and ar.get("channel") != "mobile_app":  # by hand: its off time is the next thing done
+                x = self.reserve_action(a)  # (from the phone: in the same app task, see app_events)
+                self.after_step(task, x, self.exec(x))
+        elif rv and r["result"] in ("done", "no_change"):
+            at = self.now() + js_round(self.num(rv["afterMinutes"])) * MIN_MS
+            it = dict(kind="revert", at=at, byDevice=False, action=self.resolve(rv["action"]), owner=task["b"]["id"])
+        elif a["do"] == "home.reserveOff" and r["result"] == "done":
+            d = self.sim.house.device(self.dev_id(ar["device"]))
+            at, (cap, attr, off) = d.aux["offAt"], RESERVE_OFF[d.type]["off"]
+            it = dict(kind="revert", at=at, byDevice=True, owner=task["b"]["id"], action=dict(do="home.command", args=dict(
+                device=d.id, capability=cap, command="off" if off == "off" else "setPercent", args=[] if off == "off" else [off])))
+        if it is not None:
             gt = task.get("gt")
             if gt is not None:  # the ground-truth line stays open until this revert ran or was dropped
                 it["gt"], it["gtRevert"] = gt, dict(planned=iso_local(at), byDevice=it["byDevice"], action=it["action"], result=None)
@@ -1992,23 +2025,6 @@ class AgentRunner:
             ph.glance(at, secs)
 
     # ----- reverts, cooking -----
-    def device_revert(self, a):
-        args = a.get("args") or {}
-        d = self.sim.house.device(self.dev_id(args["device"]))
-        if not d:
-            return 0
-        t, n = self.now(), 0
-        for c, at, v in d.effects(args["capability"], args["command"], args.get("args") or []):
-            ch = d.set(c, at, v)
-            if not ch["changed"]:
-                continue
-            e = self.sim.build(d, ch, "device", None, [], t, "timer")
-            self.sim.log.add(e)
-            self.phone.copy_home([e])
-            self.sim.note_action(d, t)
-            n += 1
-        return n
-
     def gauss(self):
         r = self.rnd.random
         u = 0
@@ -2072,7 +2088,8 @@ class AgentRunner:
         if only is None:
             self.keep_on &= {d.id for d, _ in on}  # a keepOn device switched off since is an ordinary device again
         for d, rule in on:
-            if moment != "morning" and d.id in self.keep_on:  # meant to stay on while away / asleep
+            if (moment != "morning" and d.id in self.keep_on) or (moment == "bedtime" and d.aux.get("offAt") is not None):
+                # meant to stay on while away / asleep, or set to switch itself off
                 cs["keptOn"] = cs.get("keptOn", 0) + 1
                 continue
             cs["checked"] += 1
@@ -2300,7 +2317,7 @@ class AgentRunner:
     # ----- time triggers -----
     @staticmethod
     def is_body(a):
-        return a["do"] in BODY_DO or (a["do"] == "home.command" and (a.get("args") or {}).get("channel") != "mobile_app")
+        return a["do"] in BODY_DO or (a["do"] in ("home.command", "home.reserveOff") and (a.get("args") or {}).get("channel") != "mobile_app")
 
     def busy(self, t):
         if self.minute_full():
@@ -2388,9 +2405,11 @@ class AgentRunner:
                 self.sim.clock.set_to(t + self.sec * 1000)
             if it["kind"] == "revert":
                 if it["byDevice"]:
-                    self.sim.clock.set_to(it["at"])
-                    self.device_revert(it["action"])
-                    self.gt_revert_done(it, "done_by_device")
+                    # the simulator has switched it off at this minute (step_reservations), unless it was off already
+                    if self.sim.house.device(self.revert_device(it)).aux.get("offFired") == it["at"]:
+                        self.gt_revert_done(it, "done_by_device")
+                    else:
+                        self.gt_revert_done(it, "not_followed", "switched off or set again before")
                 else:
                     gt = it.get("gt")
                     n0 = len(gt["then"]) if gt else 0

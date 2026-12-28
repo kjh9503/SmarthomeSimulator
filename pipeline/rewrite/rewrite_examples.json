@@ -6,19 +6,19 @@
       "patternId": "ex_a",
       "patternType": "temporal_numeric",
       "originalText": "Before 07:00 at Home when the bathroom floor heater is off and bathroom temperature is 19 C or lower, the user sets the floor heater to 24 C for 20 minutes.",
-      "text": "Before 07:00 at Home when the hallway heating is off and bathroom temperature is 19 C or lower, the user sets the hallway heating to 24 C for 20 minutes from the phone.",
+      "text": "Before 07:00 at Home when the living-room floor heating is off and bathroom temperature is 19 C or lower, the user sets the living-room floor heating to 24 C for 20 minutes from the phone.",
       "note": "",
       "changeLevel": "substituted",
       "changes": [
         {
           "from": "bathroom floor heater",
-          "to": "hallway heating_cooling_unit (heat)",
-          "reason": "no floor heater; the bathroom has no heating unit, the hallway next to it does"
+          "to": "living_room floor_heating (heat)",
+          "reason": "the bathroom has no thermostat of its own; the living room's also heats the hallway next to it"
         },
         {
           "from": "sets the floor heater",
           "to": "from the phone",
-          "reason": "the person may not be in the hallway; SmartThings app control"
+          "reason": "the person may not be in the living room; SmartThings app control"
         }
       ],
       "newApps": []

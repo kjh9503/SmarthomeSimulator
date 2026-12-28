@@ -31,7 +31,8 @@ DEFAULTS = {
     "switch.switch": "off", "presenceSensor.presence": "not present", "contactSensor.contact": "closed", "waterSensor.water": "dry",
     "smokeDetector.smoke": "clear", "button.button": None, "lock.lock": "locked", "windowShade.windowShade": "closed",
     "mediaPlayback.playbackStatus": "stopped", "robotCleanerOperatingState.operatingState": "docked",
-    "thermostatMode.thermostatMode": "off", "connection.connection": "disconnected",
+    "thermostatMode.thermostatMode": "off", "airConditionerMode.airConditionerMode": "cool",
+    "samsungce.airConditionerReservation.reservations": [], "samsungce.airConditionerReservation.maxNumberOfReservations": 10, "connection.connection": "disconnected",
     "washerOperatingState.machineState": "stop", "washerOperatingState.washerJobState": "none",
     "dryerOperatingState.machineState": "stop", "dryerOperatingState.dryerJobState": "none",
     "dishwasherOperatingState.machineState": "stop", "dishwasherOperatingState.dishwasherJobState": "none",
@@ -432,6 +433,12 @@ def g_to_hpa(g, vol):
 
 def rh_from_vapor(e, t):
     return min(100, max(1, 100 * e / sat_vapor(t)))
+
+
+def unit_on(d):
+    """is this cooling or heating unit switched on? Air conditioner: switch, as the real ones report (2026-12-28; its
+    airConditionerMode stays cool while it is off; before: thermostatMode off / cool); floor heating: thermostatMode"""
+    return d.get("switch", "switch") == "on" if d.type == "heating_cooling_unit" else d.get("thermostatMode", "thermostatMode") != "off"
 
 
 class Device:
@@ -980,7 +987,7 @@ class Environment:
                 e["co2"] += PHYS["co2"]["personLh"][state] / 60 * 1000 / vol * dt
                 e["vapor"] += g_to_hpa(PHYS["moisture"]["personGh"][state] / 60 * dt, vol)
             hvac = devs.get("heating_cooling_unit")
-            mode = hvac.state.get("thermostatMode.thermostatMode") if hvac else None
+            mode = hvac.state.get("airConditionerMode.airConditionerMode") if hvac and unit_on(hvac) else None
             if mode != "cool":
                 self.ac_hold.pop(r, None)  # switched off or another mode: starts at once next time
             if mode == "cool":

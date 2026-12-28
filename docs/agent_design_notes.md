@@ -20,8 +20,8 @@ Marks: **[src]** taken from a source listed in References; **[assume]** our assu
   `kind` is `pattern` (hidden, ground truth) or `routine` (ordinary life).
 - Triggers: `time_window` (checked every minute, fires when the conditions turn true), `daily` (one random minute in
   a window), `rate` (perHour), `event` (home device report, phone event, person arrive/depart/wake/sleep, weather).
-- Per-step options: `when` (step only if conditions hold), `probability`, `revert` (afterMinutes, byDevice = device
-  timer), `{"choice": [...], "weights": [...]}` and `{min, max}` values drawn each time, `cookingMinutes`.
+- Per-step options: `when` (step only if conditions hold), `probability`, `revert` (afterMinutes, byDevice = the person
+  sets the device to switch itself off: air conditioner, purifier, TV), `{"choice": [...], "weights": [...]}` and `{min, max}` values drawn each time, `cookingMinutes`.
 - The probability of a rule is one number. Variation by season or time of day is made by splitting rules (`months`,
   `days`, windows) or by conditions on weather / outdoor values / sensors (e.g. airing the window: Apr-Oct 0.35,
   Nov-Mar 0.12). Only window and balcony-door rules differ by month in 063.
@@ -166,7 +166,7 @@ Agreed to be problems; not fixed yet: immediate response timing, pattern-only va
   belongs to the same line (2026-11-04): the line is written when the revert ran or was dropped; `reverts` holds the
   planned time and result (done / not_followed with a reason: `off_check:bedtime` when the check switched it off first,
   or a refusal), and the app opening and switch-off it did are added to `then`.
-- Device timers (`byDevice`) are not used (2026-11-04): no device has a timer with a SmartThings definition yet. p63_a
+- Device timers (`byDevice`) were not used from 2026-11-04 to 2026-12-28 (off reservations, section 12): no device had a timer with a SmartThings definition yet. p63_a
   "for 30 minutes": the person switches it off from the phone 25-35 minutes later (uniform [assume]). Prompts, schema
   and `check_profile.py` (warning) updated. Person reverts now run at their planned second (before: next minute, 0 s).
 - Check [ours, 063, one year, 2026-11-04]: 31 lines (followed 28, not_followed 3); all 28 followed runs have then =
@@ -1042,6 +1042,24 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Daily range of RH 09-24 h in January, median, living room: 10.6 -> 5.3 / 13.7 -> 6.3 / 4.5 -> 2.3 / 7.0 -> 4.8 points; July in 063 11.5 -> 6.3, highest 100
   -> 90%. Measured: ten one-room homes 9.4-36.2, median 15.8 (Korean students, 19-33 m2, one day each; koreascience JAKO201031559292283); their cooking,
   washing and drying go into a third to half of the air of our flats [interpretation], so the range cannot be checked against them directly.
+- Air conditioner as SmartThings reports it (2026-12-28, agreed). Two records of real Samsung wall units (models of 2021 and 2025, attached to
+  pysmartthings issue 871, given by the user) have `switch` on / off and `airConditionerMode` apart: the mode stays cool while the unit is off. Before, ours had one
+  `thermostatMode` off / cool. Now `switch` + `airConditionerMode` (only cool: the one mode simulated; it never changes, so it writes no line of
+  its own and stands in the `status` of each line) + `thermostatCoolingSetpoint`. The device type keeps our name `heating_cooling_unit`. Floor heating keeps
+  `thermostatMode` (a thermostat). Prompts, examples, off rules and tools changed with it. Check [ours]: four profiles, one year each, 1,527,027 phone-log lines: 237 air
+  conditioner lines (office 73, retiree 164) carry the new names, every other line and the ground truth are identical; order checks 0.
+- Off reservations (2026-12-28, agreed): the person sets a running device to switch itself off after some minutes; `Simulator.reserve_off`, person action
+  `home.reserveOff`, or `byDevice: true` in the `revert` of a switch-on (set 3-8 s later in the same visit to the app, or by hand as the next action).
+  Air conditioner: writes `samsungce.airConditionerReservation.reservations`; name, empty list and limit of 10 as in the two records; the entry (id,
+  startTime, operations = switch off, enabled, oneTimeSchedule) as in the public definition of the system units (`samsungce.systemAirConditionerReservation`, status
+  proposed) [assume: wall units the same; startTime = when it runs; a one-time entry leaves the list when it has run]. Its command name is not public: `command` null.
+  Purifier and TV: no such attribute in the records read (two purifiers, one TV of 2017), so setting it writes nothing. TV: on the TV itself, up to 180 min (Samsung support).
+  All three: at the minute a line `switch` off (purifier `percent` 0) by actor `device`; `reason` "reservation" is our addition to the format, as for floor heating.
+  Switched off by hand before: the timer of TV and purifier ends, the air conditioner's entry stays until its time [assume]. One reservation a device; on-reservations and
+  weekly ones are not built (no pattern needs them). Whoever has set one does not switch the device off at bedtime or because a room is unused.
+  Check [ours]: tests/test_port.py TestReservation; 063 with a bedtime rule "bedroom 25 C or more -> 23 C for 40 minutes", 14 days in July: on by hand, reservation 3-10 s later,
+  off after 40 min 6 of 6 times, 4 of them asleep; ground truth `done_by_device`. No profile uses it yet: when a person takes the timer instead of switching off (cooling at bedtime, TV on the
+  sofa) belongs to the agent (open_tasks 28). p63_a stays switched off by the person.
 
 ## 13. Open tasks
 

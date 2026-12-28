@@ -34,8 +34,8 @@ Change only what the simulator cannot produce. Prefer the first option that fits
      2700 K, neutral about 4000 K, cool about 5500-6500 K); lamps exist only in living_room and room1-4.
    - motion sensor -> `occupancy_sensor` presence; yard or garden -> `balcony`.
    - heater of any kind (floor, desk, bedroom heater, boiler) -> `floor_heating` heat with heatingSetpoint (kitchen, living_room, room1-4; reservations setOnTimer / setOffTimer in minutes);
-     air conditioner -> heating_cooling_unit cool with coolingSetpoint ("quiet mode" has no value: drop it).
-   - dehumidifier -> heating_cooling_unit cool (cooling dries the air in the simulator) or opening a window.
+     air conditioner -> heating_cooling_unit switched on with coolingSetpoint ("quiet mode" has no value: drop it).
+   - dehumidifier -> heating_cooling_unit switched on (cooling dries the air in the simulator) or opening a window.
    - ventilation fan, air circulator, drying fan -> `air_purifier` (living_room; fan speed percent 0-100, 0 = off) or
      opening a window (`window_contact`, living_room and room1-4).
    - humidifier settings -> `humidifier` (room1-4) switch + humidifierMode auto | low | medium | high. SmartThings has no

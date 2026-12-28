@@ -77,6 +77,21 @@ class Checker:
             if n not in self.v["places"]: self.err(p["patternId"], f"{where}: unknown place '{n}'")
 
     # ---- parts ----
+    def reserve_off(self, p, device, minutes, channel, where):
+        """home.reserveOff, or a switch-on whose revert is byDevice: only device types with reserveOff in the vocabulary"""
+        pid, t = p["patternId"], str(device).rsplit(".", 1)[-1]
+        if not self.device(p, device, where):
+            return
+        r = self.v["deviceTypes"].get(t, {}).get("reserveOff")
+        if not r:
+            has = ", ".join(k for k, d in self.v["deviceTypes"].items() if isinstance(d, dict) and d.get("reserveOff"))
+            self.err(pid, f"{where}: {t} cannot switch itself off after a time (has it: {has})"); return
+        lo, hi = (minutes.get("min"), minutes.get("max")) if isinstance(minutes, dict) else (minutes, minutes)
+        if not all(isinstance(m, (int, float)) and 1 <= m <= r["maxMinutes"] for m in (lo, hi)):
+            self.err(pid, f"{where}: {t}: 1 to {r['maxMinutes']} minutes, got {minutes}")
+        if channel not in r["channels"]:
+            self.err(pid, f"{where}: {t}: channel must be {' or '.join(r['channels'])}")
+
     def action(self, p, act, where, match=False):
         """match=True: the action is a recent_action pattern; the engine compares only the fields given,
         so a missing 'args' list matches any arguments"""
@@ -96,6 +111,8 @@ class Checker:
                         self.value(p, c["attributes"][0], "==", args["args"][0], where)
             if args.get("channel") not in ("physical", "mobile_app"):
                 self.err(p["patternId"], f"{where}: channel must be physical or mobile_app")
+        elif do == "home.reserveOff":
+            self.reserve_off(p, args.get("device"), args.get("minutes"), args.get("channel"), where)
         elif do == "home.record":
             spec = self.device(p, args.get("device"), where)
             if spec:
@@ -146,6 +163,8 @@ class Checker:
             if args.get("source") not in self.v["healthMeasures"]: self.err(p["patternId"], f"{where}: unknown health measure '{args.get('source')}'")
         elif do == "phone.media":
             if args.get("state") not in ("PLAYING", "PAUSED", "STOPPED"): self.err(p["patternId"], f"{where}: media state must be PLAYING, PAUSED or STOPPED")
+        if (act.get("revert") or {}).get("byDevice"):
+            self.reserve_off(p, args.get("device"), act["revert"]["afterMinutes"], args.get("channel"), where + ".revert byDevice")
         if "revert" in act:
             self.action(p, act["revert"]["action"], where + ".revert")
         for i, c in enumerate(act.get("when", [])):

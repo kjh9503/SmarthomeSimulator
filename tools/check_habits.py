@@ -75,7 +75,7 @@ def main():
         g = lambda dev, a, rr=r: val.get((f"{rr}.{dev}", a))
         lamp = any(g(d, "switch") == "on" for d in ("light", "lamp", "tv")) or (r == "dining_room" and g("light", "switch", "kitchen") == "on")
         near = {"dining_room": "kitchen", "hallway": "living_room"}.get(r, r)
-        heat, cool = g("floor_heating", "thermostatMode", near) == "heat", g("heating_cooling_unit", "thermostatMode", near) == "cool"
+        heat, cool = g("floor_heating", "thermostatMode", near) == "heat", g("heating_cooling_unit", "switch", near) == "on"
         T, RH, PM, LX = g("temperature_sensor", "temperature"), g("humidity_sensor", "humidity"), g("air_quality_sensor", "fineDustLevel"), g("light_sensor", "illuminance")
         out = []
         if T is not None and T < COLD and r not in ("balcony", "utility_room"): out.append(("cold", heat))
@@ -135,8 +135,8 @@ def main():
         n = [overlap(sp, *x) / H for x in sleeps if overlap(sp, *x) >= (x[1] - x[0]) / 2]
         if sleeps and len(n) >= SHARE * len(sleeps):
             F.append(("ASLEEP", len(n), f"{d} on in {len(n)} of {len(sleeps)} sleeps ({len(n)/len(sleeps):.0%})"))
-        if a == "thermostatMode":
-            cool = d.endswith("heating_cooling_unit")
+        cool = d.endswith("heating_cooling_unit")
+        if a == "thermostatMode" or (cool and a == "switch"):
             off = [(x, y) for x, y in sp if when(x).month in ((11, 12, 1, 2, 3) if cool else (6, 7, 8, 9))]
             if off: F.append(("SEASON", len(off), f"{d} {'cooling in winter' if cool else 'heating in summer'} {len(off)} times, {sum(y-x for x, y in off)/H:.0f} h"))
     notes = json.dumps(json.load(open(o.profile, encoding="utf-8")).get("notes"), ensure_ascii=False) if o.profile else ""

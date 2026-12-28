@@ -28,7 +28,7 @@ log. So the appliance routines below are not optional extras.
 
 | Device | Why everyone (source) | Rule you must write |
 |---|---|---|
-| heating_cooling_unit, mode `cool` | 98% of households own an air conditioner (Gallup Korea, Market70 2025). Units (system air conditioning): living room and every room; kitchen only in 4room; none in the dining room or hallway (open to the living room) | For the bedroom and the living room (and any room where the person spends long hours, e.g. a study room): when the person is home, awake, in that room, the room's temperature_sensor >= COOL_ON and the unit is off -> set coolingSetpoint, then setThermostatMode cool. Probability 0.85-0.95. The person turns it off later (revert 60-240 min) |
+| heating_cooling_unit (air conditioner, `switch`) | 98% of households own an air conditioner (Gallup Korea, Market70 2025). Units (system air conditioning): living room and every room; kitchen only in 4room; none in the dining room or hallway (open to the living room) | For the bedroom and the living room (and any room where the person spends long hours, e.g. a study room): when the person is home, awake, in that room, the room's temperature_sensor >= COOL_ON and the unit is off -> set coolingSetpoint, then switch on. Probability 0.85-0.95. The person turns it off later (revert 60-240 min) |
 | floor_heating (ondol) | Korean flats are heated by floor heating (ondol); one thermostat each in the kitchen, living room and every room (the hallway is heated with the living room) | Do not write heating routines. Write `heatingRanges` for the persona (see Heating habits below); the engine heats from the habits drawn in them |
 | washer | Drum washer 66% + top-loader 35% of households (Gallup Korea, Market70 2023) | A daily rule: when home and awake, and no washer start in the last N days (recent_action, negate), move to `laundry` and start the washer. N from the persona: 2-3 days for a family, 3-5 for one person. N must be <= 7 (the engine keeps 7 days of action history) |
 | light | Everyone | Lights on when entering a dark room, off when leaving or going to bed |
@@ -83,17 +83,17 @@ thermostatHeatingSetpoint / setHeatingSetpoint and mode `heat`):
     { "kind": "room", "room": "bedroom" },
     { "kind": "device", "device": "bedroom.temperature_sensor", "capability": "temperatureMeasurement",
       "attribute": "temperature", "op": ">=", "value": 27 },
-    { "kind": "device", "device": "bedroom.heating_cooling_unit", "capability": "thermostatMode",
-      "attribute": "thermostatMode", "op": "==", "value": "off" }
+    { "kind": "device", "device": "bedroom.heating_cooling_unit", "capability": "switch",
+      "attribute": "switch", "op": "==", "value": "off" }
   ],
   "actions": [
     { "do": "home.command", "args": { "device": "bedroom.heating_cooling_unit", "capability": "thermostatCoolingSetpoint",
       "command": "setCoolingSetpoint", "args": [{ "choice": [24, 25, 26] }], "channel": "physical" } },
-    { "do": "home.command", "args": { "device": "bedroom.heating_cooling_unit", "capability": "thermostatMode",
-      "command": "setThermostatMode", "args": ["cool"], "channel": "physical" },
+    { "do": "home.command", "args": { "device": "bedroom.heating_cooling_unit", "capability": "switch",
+      "command": "on", "args": [], "channel": "physical" },
       "revert": { "afterMinutes": { "min": 60, "max": 240 },
-        "action": { "do": "home.command", "args": { "device": "bedroom.heating_cooling_unit", "capability": "thermostatMode",
-          "command": "setThermostatMode", "args": ["off"], "channel": "physical" } } } }
+        "action": { "do": "home.command", "args": { "device": "bedroom.heating_cooling_unit", "capability": "switch",
+          "command": "off", "args": [], "channel": "physical" } } } }
   ],
   "probability": 0.9, "maxPerDay": 3
 }
@@ -371,7 +371,7 @@ the task step.
 People usually switch off before leaving and before sleep: the engine's checks do it (off_rules.json), and the person
 does not switch on a window, heating / cooling, TV, purifier or humidifier when a planned departure or sleep comes
 within 10 / 30 / 20 minutes. When a rule means to leave the device on while away or asleep, add `"keepOn": true` to
-that step (and a `revert` by the person, if they switch it off later; do not use `byDevice`). The checker warns about a switch-on followed by
+that step (and a `revert` by the person, if they switch it off later; `byDevice` with exact minutes if they set the air conditioner, purifier or TV to switch itself off). The checker warns about a switch-on followed by
 travel or sleep in the same rule without keepOn.
 
 Decoy rule: if a PATTERN uses keepOn on a device type, also write an ordinary routine that leaves the same device type

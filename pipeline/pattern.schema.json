@@ -960,7 +960,7 @@
             },
             "byDevice": {
               "type": "boolean",
-              "description": "Do not use for now: true would mean the device's own timer does it, and no device has a timer with a SmartThings definition yet. false/absent: the person does it."
+              "description": "true: when the person switches the device on they also set it to switch itself off after exactly these minutes; only heating_cooling_unit, air_purifier and tv (deviceTypes with reserveOff in the vocabulary). For a stated time at whose end the person is probably asleep. false/absent: the person does it."
             }
           }
         },

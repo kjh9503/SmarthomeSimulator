@@ -84,7 +84,11 @@ rooms that have it.
 - Something switched on that people switch off later (TV, lamp, purifier, humidifier,
   heater or cooler, stove) gets a `revert` with a plausible afterMinutes range, from the phone if the person
   may have left the room by then. A stated duration ("for 30 minutes") becomes a range of 5 minutes either side
-  ({"min": 25, "max": 35}): the person switches it off, not a device timer (do not use `byDevice`).
+  ({"min": 25, "max": 35}): the person switches it off. Only if the person is probably asleep when the time is over
+  (bedtime cooling "for 40 minutes") and the device is an air conditioner, air purifier or TV: `"byDevice": true` with
+  exactly the stated minutes; the person then sets the device to switch itself off right after switching it on.
+- Setting a device that already runs to switch itself off (a sleep timer): `home.reserveOff` with `minutes` (those three device
+  types; the TV by hand only, up to 180).
 - Use `wait` for pauses between steps, and `probability` on a step that only sometimes happens.
 - Respect the simulator's limits: no phone use while driving (car, motorcycle), no actions while asleep,
   no hand actions on a home device unless the person is in its room, no IN_VEHICLE activity at home.

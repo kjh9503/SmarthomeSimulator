@@ -27,6 +27,8 @@ def _txt(v):
         return "null"
     if isinstance(v, float) and v.is_integer():
         return str(int(v))
+    if isinstance(v, (list, dict)):
+        return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
     return str(v)
 
 

@@ -12,7 +12,7 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 Agreed 2026-12-26: finish the simulator before the agent. Done means: temperature, humidity, CO2, PM2.5 and light each inside
 the range measured in Korean homes, and the missing device functions built. Order: (1) winter light (done 2026-12-26), winter
 humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2026-12-27; purifier left, 24), sun and glass (done 2026-12-27), balcony (done 2026-12-28); (3) humidifier modes and water stored in walls and textiles (done 2026-12-28),
-reservations (8), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
+reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
 
 2. Humidifier: steps done 2026-12-28. Left: nobody owns or uses one (23); the tank never runs empty.
 27. Humidity, left after the store of water in walls and textiles (done 2026-12-28): water condensing on cold window glass (at -5 C
@@ -30,22 +30,9 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
    re-evaporation from bathroom surfaces after a shower (the air's excess is deleted, 404-464 g/day; adding it all back
    is about +1-3 %p by interpolation, not run). The rest of winter humidity went to the persona list (14).
 7. "Cooling at 100% RH" seen once: not reproduced (85-90% at 16 C on three older commits). Deferred by the user.
-8. Device reservations (timers) for the air conditioner, purifier, TV: not built; to decide with the user. 7 items listed in the
-   conversation of 2026-11-04. Checked 2026-12-28 (before: "no SmartThings definition found", wrong for air conditioners):
-   - Air conditioner: `samsungce.systemAirConditionerReservation` (system units; status proposed; attribute `reservations` = list of id,
-     daysOfWeek, startTime, endTime, operations, enabled, oneTimeSchedule; no commands; definition read in Flobul/smartthings-capabilities).
-     Wall units have `samsungce.airConditionerReservation` and `airConditionerReserveRuleSets` since a driver of 2026-11-25
-     (github.com/pySmartThings/pysmartthings/issues/871). Its two device records (models of 2021 and 2025, given by the user 2026-12-28):
-     `samsungce.airConditionerReservation` has the same two attributes as the system unit's, `reservations` = [] and
-     `maxNumberOfReservations` = 10 in both; no reservation was set, so what one entry holds is not known. The 2025 model's
-     ReserveRuleSets lists what a reservation can set: auto / cool / dry / heat / fan, with temperature 16-30 C, fan mode, WindFree.
-     Same records: a real unit reports `switch` + `airConditionerMode`; ours has `thermostatMode` off / cool (to look at apart).
-   - Purifier: none among the capabilities of two device records (Home Assistant test files, da_ac_air_000001 / 01011); users report
-     on / off reservations in the app (Samsung community).
-   - TV: none in the one device record read (2017 model); the sleep timer is set on the TV itself (up to 180 min).
-   - Any device: a routine (time, or "after N minutes") switches it. event-formats-v3.json has no mark for routines; its actor
-     kinds are user / device / sensor / event. Our floor-heating reservation fires as `device`; no profile uses it.
-   - About 30 of the 235 patterns run a device "for N minutes" (p68_a: bedroom AC for 40 min after 22:30), none names a reservation.
+8. Off reservations of the air conditioner, purifier and TV: done 2026-12-28 (notes section 12). Left: what one entry of a wall unit really
+   holds (a record of a unit with a reservation set would show it); on-reservations and weekly ones; routines (event-formats-v3.json
+   has no mark for them).
 9. Wifi router `connectedDevices` is our own attribute name: to be marked in the docs (agreed, not done).
 
 ## Person behaviour
@@ -89,6 +76,9 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 22. Missing habits (agreed 2026-12-24): layer 1, tools/check_habits.py, is built. Next: layer 2, a common "is it still
     needed, does the room need something?" rule (dark rooms); then layer 3, an LLM
     reading sampled days.
+28. When a person sets a device to switch itself off instead of switching it off (cooling at bedtime, TV on the sofa): the function is
+    there (8), nobody uses it; share of people and nights to look for.
+29. `pipeline/structured_examples.json` ex3 uses a living-room speaker, a device the simulator no longer has: the validator rejects it.
 23. Optional appliances (humidifier, oven, purifier, robot vacuum, air conditioner): ownership is only a free-text line in
     `notes`, and the test profiles have none. To make it a field the checker and the engine can read.
 
@@ -117,6 +107,7 @@ reservations (8), incoming calls and messages (16). Moved to the agent: window o
 ## Closed since the last rewrite (2026-11-21 -> 2026-12-23; details in the notes, section 12)
 
 - Water held by walls, furniture, bedding and clothes: 3.6 times the room air, 2 h, from a measured room (2026-12-28).
+- Air conditioner: `switch` + `airConditionerMode` as real units report; off reservations of air conditioner, purifier, TV (2026-12-28).
 - Humidifier: auto / low / medium / high as in SmartThings, 100 / 200 / 300 mL/h (2026-12-28).
 - Balcony: single outer glass before 2000, checked against 189 measured flats (2026-12-28).
 - Sun: shade of the block opposite and the balcony ceiling, glass by age (2026-12-27).

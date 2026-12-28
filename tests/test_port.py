@@ -105,6 +105,62 @@ class TestStoredForm(unittest.TestCase):
         self.assertEqual([dumps(expand(json.loads(l))) for l in stored], full)
 
 
+class TestReservation(unittest.TestCase):
+    """off reservations: the device switches itself off at its minute; only the air conditioner writes the reservation"""
+
+    def setUp(self):
+        self.t0 = local_ms(2026, 6, 14) + 20 * 60 * MIN_MS
+        self.s = Simulator("3room-A", self.t0, seed=1)
+        self.s.jump_to(self.t0)
+        self.n = len(self.s.phone.events)
+
+    def wait(self, minutes):
+        for _ in range(minutes):
+            self.s.clock.set_to(self.s.clock.now() // MIN_MS * MIN_MS + MIN_MS)
+            self.s.tick()
+
+    def lines(self, device):
+        new = [e["payload"] for e in self.s.phone.events[self.n:] if e["source"] == device and e["payload"]["kind"] == "state"]
+        self.n = len(self.s.phone.events)
+        return [(p["change"]["attribute"], p["change"]["value"], p["actor"]["kind"]) for p in new]
+
+    def test_air_conditioner(self):
+        s, ac = self.s, "room1.heating_cooling_unit"
+        s.phone.move_room("room1")
+        self.assertEqual(s.reserve_off(ac, 40), 0)  # it is off
+        s.run(ac, "switch", "on")
+        self.assertEqual(s.reserve_off(ac, 40), 1)
+        entry = dict(id="1", startTime="2026-07-14T20:40:00+09:00", operations=[dict(commands=[
+            dict(component="main", capability="switch", command="off", arguments=[])])], enabled=True, oneTimeSchedule=True)
+        self.assertEqual(self.lines(ac), [("switch", "on", "user"), ("reservations", [entry], "user")])
+        self.wait(39)
+        self.assertEqual(self.lines(ac), [])
+        self.wait(1)
+        self.assertEqual(self.lines(ac), [("reservations", [], "device"), ("switch", "off", "device")])
+
+    def test_tv_and_purifier(self):
+        s, tv, ap = self.s, "living_room.tv", "living_room.air_purifier"
+        s.phone.move_room("living_room")
+        s.run(tv, "switch", "on")
+        self.assertEqual(s.reserve_off(tv, 60, "mobile_app"), 0)  # only on the TV itself
+        self.assertEqual(s.reserve_off(tv, 181), 0)
+        self.assertEqual(s.reserve_off(tv, 60), 1)
+        s.run(ap, "fanSpeedPercent", "setPercent", [60])
+        self.assertEqual(s.reserve_off(ap, 60, "mobile_app"), 1)
+        n = self.n
+        self.wait(60)
+        self.assertEqual(self.lines(tv), [("switch", "on", "user"), ("switch", "off", "device")])
+        self.n = n
+        self.assertEqual(self.lines(ap), [("percent", 60, "user"), ("percent", 0, "device")])
+        s.run(tv, "switch", "on")
+        s.reserve_off(tv, 30)
+        s.run(tv, "switch", "off")
+        s.run(tv, "switch", "on")  # switched off by hand: the sleep timer is gone
+        self.wait(31)
+        self.assertEqual(s.house.device(tv).get("switch", "switch"), "on")
+        self.assertEqual(s.reserve_off("room1.lamp", 10), 0)
+
+
 if __name__ == "__main__" and "--write-reference" in sys.argv:
     json.dump(physics_run(), open(os.path.join(FIX, "physics_ref.json"), "w"), indent=0)
     print("physics_ref.json written")

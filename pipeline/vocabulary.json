@@ -512,20 +512,42 @@
    ],
    "capabilities": [
     {
-     "capability": "thermostatMode",
+     "capability": "switch",
      "attributes": [
       {
-       "name": "thermostatMode",
+       "name": "switch",
        "type": "enum",
        "values": [
-        "off",
+        "on",
+        "off"
+       ]
+      }
+     ],
+     "commands": [
+      {
+       "name": "on",
+       "args": []
+      },
+      {
+       "name": "off",
+       "args": []
+      }
+     ]
+    },
+    {
+     "capability": "airConditionerMode",
+     "attributes": [
+      {
+       "name": "airConditionerMode",
+       "type": "enum",
+       "values": [
         "cool"
        ]
       }
      ],
      "commands": [
       {
-       "name": "setThermostatMode",
+       "name": "setAirConditionerMode",
        "args": [
         "mode"
        ]
@@ -549,6 +571,20 @@
        ]
       }
      ]
+    },
+    {
+     "capability": "samsungce.airConditionerReservation",
+     "attributes": [
+      {
+       "name": "reservations",
+       "type": "array"
+      },
+      {
+       "name": "maxNumberOfReservations",
+       "type": "integer"
+      }
+     ],
+     "commands": []
     }
    ],
    "notIn": {
@@ -559,7 +595,14 @@
      "kitchen"
     ]
    },
-   "note": "system air conditioning, cooling only: living room and every room; kitchen only in 4room. Dining room, hallway and the 2room / 3room kitchen are open to the living room and use its unit. Heating is floor_heating."
+   "note": "system air conditioning, cooling only: living room and every room; kitchen only in 4room. Dining room, hallway and the 2room / 3room kitchen are open to the living room and use its unit. Heating is floor_heating. To cool: set coolingSetpoint, then switch on; airConditionerMode stays cool while it is off.",
+   "reserveOff": {
+    "maxMinutes": 1440,
+    "channels": [
+     "physical",
+     "mobile_app"
+    ]
+   }
   },
   "floor_heating": {
    "label": "Floor heating",
@@ -744,7 +787,14 @@
       }
      ]
     }
-   ]
+   ],
+   "reserveOff": {
+    "maxMinutes": 1440,
+    "channels": [
+     "physical",
+     "mobile_app"
+    ]
+   }
   },
   "curtain": {
    "label": "Curtain",
@@ -846,7 +896,13 @@
       }
      ]
     }
-   ]
+   ],
+   "reserveOff": {
+    "maxMinutes": 180,
+    "channels": [
+     "physical"
+    ]
+   }
   },
   "robot_vacuum": {
    "label": "Robot vacuum",
@@ -1702,6 +1758,14 @@
     "channel": "physical | mobile_app"
    },
    "note": "physical = at the device (person must be in that room); mobile_app = from the phone, anywhere"
+  },
+  "home.reserveOff": {
+   "args": {
+    "device": "device id or <role>.<deviceType>",
+    "minutes": "whole minutes from now",
+    "channel": "physical | mobile_app"
+   },
+   "note": "the person sets a running device to switch itself off after that time, e.g. before falling asleep. Only device types with reserveOff in deviceTypes (air conditioner, air purifier, TV; the TV on the TV itself, up to 180 minutes). When it is switched on for a stated time, put byDevice in that step's revert instead."
   },
   "home.record": {
    "args": {

@@ -30,7 +30,7 @@ def step(ms, dt):
     kmax[0] = max(kmax[0], env.rooms["kitchen"]["humidity"])
     if (ms // 60000) % 10: return
     o = house.outdoor_at(ms)
-    rooms = {r: dict(t=round(v["temperature"], 2), h=round(v["humidity"], 1), cool=st(f"{r}.heating_cooling_unit", "thermostatMode.thermostatMode"),
+    rooms = {r: dict(t=round(v["temperature"], 2), h=round(v["humidity"], 1), cool=st(f"{r}.heating_cooling_unit", "switch.switch"),
                      heat=st(f"{r}.floor_heating", "thermostatOperatingState.thermostatOperatingState"), win=st(f"{r}.window_contact", "contactSensor.contact"))
              for r, v in env.rooms.items()}
     f.write(json.dumps(dict(ms=ms, ot=o["temperature"], oh=o["humidity"], kmax=round(kmax[0], 1), stove=st("kitchen.stove", "switch.switch"), r=rooms)) + "\n")

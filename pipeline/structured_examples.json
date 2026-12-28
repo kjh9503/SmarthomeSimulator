@@ -17,11 +17,11 @@
       "conditions": [
         { "kind": "place", "op": "is", "place": "home" },
         { "kind": "device", "device": "bedroom.temperature_sensor", "capability": "temperatureMeasurement", "attribute": "temperature", "op": ">=", "value": 26 },
-        { "kind": "device", "device": "bedroom.heating_cooling_unit", "capability": "thermostatMode", "attribute": "thermostatMode", "op": "==", "value": "off" }
+        { "kind": "device", "device": "bedroom.heating_cooling_unit", "capability": "switch", "attribute": "switch", "op": "==", "value": "off" }
       ],
       "actions": [
         { "do": "home.command", "args": { "device": "bedroom.heating_cooling_unit", "capability": "thermostatCoolingSetpoint", "command": "setCoolingSetpoint", "args": [25], "channel": "mobile_app" } },
-        { "do": "home.command", "args": { "device": "bedroom.heating_cooling_unit", "capability": "thermostatMode", "command": "setThermostatMode", "args": ["cool"], "channel": "mobile_app" } }
+        { "do": "home.command", "args": { "device": "bedroom.heating_cooling_unit", "capability": "switch", "command": "on", "args": [], "channel": "mobile_app" } }
       ],
       "followProbability": 0.85,
       "maxPerDay": 1,
@@ -29,7 +29,7 @@
       "prerequisites": [],
       "approximations": [
         { "text": "bedroom", "mappedTo": "roomRoles.bedroom = room1" },
-        { "text": "air conditioner", "mappedTo": "heating_cooling_unit (thermostatMode cool)" },
+        { "text": "air conditioner", "mappedTo": "heating_cooling_unit (switch on; its mode is cool)" },
         { "text": "summer", "mappedTo": "months 6-9" }
       ]
     }
