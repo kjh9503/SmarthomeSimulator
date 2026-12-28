@@ -1136,7 +1136,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Same test as in the Korean flats of Toxics 2022, 10, 616 (living room + kitchen 85 m3, doors and windows shut, 300 ug/m3, 20 min, full fan; decay with minus without the purifier, share of
   rated CADR): measured 59-73% (flat of 2007), 89-92% (2018); ours 32% -> 74-75% (4room-A; 75-76% in 2room-A and 3room-A) [ours].
   [ours, 063, 1 year, 5 seeds, before -> after] 30 min at 60% in the evening takes the living room down by 41-44% -> 63-68% (median of each year); yearly mean
-  11.4-12.1 -> 11.2-11.8 ug/m3; p63_a true 21 / 20 / 23 / 14 / 16 and followed 19 / 17 / 20 / 12 / 14 both before and after. The other three have no purifier.
+  11.4-12.1 -> 11.2-11.8 ug/m3; p63_a true 21 / 20 / 23 / 14 / 16 and followed 19 / 17 / 20 / 12 / 14 both before and after. The other three never use a purifier.
   Lived-in homes, not used for tuning (device, home and use mixed): Incheon 26 homes, daily medians 15.3 -> 8.8 (43%, Kim et al. 2020); US 26 homes 79% in the room, 58%
   in another (Aerosol Air Qual. Res. 2024, 230202); 41 trials 6-83% (Mendell et al. 2026, abstract). Ours on all day, shut, no cooking: 74 / 85 / 91% at 30 / 60 / 100% (4room-A).
   Assumed: fan percent = share of the rated CADR (the measured steps were 16 / 41 / 57 / 100% of it; which percent a device reports for them is not known); 8.4
