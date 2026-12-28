@@ -56,6 +56,12 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     27.1 / 33.2 / 20.7 / 19 in sample_building.py. Straight line from 20,000 flats drawn by households to the nearest, median: convenience store 0.12 km,
     internal medicine 0.22, cafe 0.12, gym 0.19, park 0.23, public library 0.62, general hospital 1.28; tens of shops of a kind within 1 km. A job drawn from
     all of Seoul by workers is too far (median 11.9 km, 27% over 60 min by our subway, survey 13.5%): it has to be drawn with the commute times.
+    "market" came in with the first Python version and was put in 063 and test_retiree by us; none of the 235 patterns names a market (one has a grocery
+    pickup). Main place to buy food, first choice, 2026 survey (Korea Rural Economic Institute, http://www.foodnews.co.kr/news/articleView.html?idxno=121432,
+    search excerpt): neighbourhood supermarket or food mart 33.0, large mart 29.0, online 14.4, chain supermarket 11.9, traditional market 9.9%; people
+    living alone 36.5% and 60 and over 41.8% neighbourhood supermarket; offline once a week 46.5%. 2024 survey: market 17.7%, 60 and over 27.7%
+    (https://bravo.etoday.co.kr/view/atc_view/16590). So shopping goes to the supermarket or mart first, the market is a minority.
+    The list of main parks (133) has only large ones: small parks of Nowon-gu still missing.
     Not covered by the shop file: traditional markets, cinemas, banks, post offices, churches (department stores and large marts can be read from building names).
 
 ## Person behaviour
