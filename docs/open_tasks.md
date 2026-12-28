@@ -45,7 +45,11 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     mode by distance to Seoul, 14 Jan 2025, walking left out: 1-4 km bus 44 / subway 22 / car 34%, 5-19 km 10 / 53 / 37%, 20-35 km 1 / 40 / 59%
     (https://news.seoul.go.kr/gov/?p=573537). The statistics office's 17.3 km (2024) is there and back in 73.9 min: do not use as one way.
     Real places with coordinates: shops of the whole country, quarterly, no limits on use (https://www.data.go.kr/data/15083033/fileData.do;
-    cannot be downloaded from the workspace). Proposed, not agreed: homes and places from real data, then compare with the numbers above.
+    cannot be downloaded from the workspace). Going with homes and places from real data (user, 2026-12-28), then compare with the numbers above.
+    Files asked from the user (Seoul only): shops (Seoul file of 15083033); flats https://data.seoul.go.kr/dataList/OA-15818/S/1/datasetView.do
+    (coordinates not confirmed); workers per dong https://data.seoul.go.kr/dataList/DT201004C010014/S/2/datasetView.do; universities
+    https://www.data.go.kr/data/15138981/fileData.do; parks https://www.data.go.kr/data/15012890/standard.do; libraries
+    https://www.data.go.kr/data/15013109/standard.do. Still without a source: churches, friends' and parents' homes.
 
 ## Person behaviour
 
