@@ -11,7 +11,7 @@ their record is in docs/agent_design_notes*.md, section 12. Numbers changed with
 
 Agreed 2026-12-26: finish the simulator before the agent. Done means: temperature, humidity, CO2, PM2.5 and light each inside
 the range measured in Korean homes, and the missing device functions built. Order: (1) winter light (done 2026-12-26), winter
-humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2026-12-27; purifier left, 24), sun and glass (done 2026-12-27), balcony (done 2026-12-28); (3) humidifier modes and water stored in walls and textiles (done 2026-12-28),
+humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2026-12-27; purifier done 2026-12-29), sun and glass (done 2026-12-27), balcony (done 2026-12-28); (3) humidifier modes and water stored in walls and textiles (done 2026-12-28),
 reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
 
 2. Humidifier: steps done 2026-12-28. Left: nobody owns or uses one (23); the tank never runs empty.
@@ -79,11 +79,14 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 20. Pattern counts: a pattern's conditions must be true at least 20 times a year (agreed 2026-12-23, provisional, no
     source): run each profile once and revise those below. 063's p63_a: 28 since the ventilation fix (2026-12-24).
     Still to decide: what to change when a persona's habits make its own pattern rare.
-24. Air purifier: its efficiency 0.4 was tuned with the old dust inflow (see notes 2026-12-27); no Korean measurement read yet.
+24. Air purifier: strength done 2026-12-29 (rated CADR as it is, checked against two Korean flats, notes section 12). Left: the size for each person
+    (all have 8.4 m3/min = 65 m2; data stage, with 23); which percent a real device reports for its steps; with the purifier off our dust falls faster (24-31% in 20
+    minutes, doors shut) than in a flat of 2018 (about 10%), cause not looked for.
 21. Left of the sun (done 2026-12-27): no shade from the wall round windows without a balcony (summer noon 1,041 lux in the office
     living room), ground and top floors without extra heat loss, floor heating water 40 C in newer flats.
 
-26. p63_a is true 18-24 times a year (5 seeds, mean 20.6; 21 with own places and holidays, one seed): on the agreed limit of 20. Decide when the patterns are structured.
+26. p63_a is true 21 / 20 / 23 / 14 / 16 times a year (5 seeds, mean 18.8, own places and holidays, 2026-12-29; before those 18-24, mean 20.6): mostly at
+    or under the agreed limit of 20. Decide when the patterns are structured.
 25. Agent: once a year (test_remote 2026-01-09 13:02:53) SmartThings goes to the background in the same second it was opened and the
     command follows with the app closed (check_order F2).
 

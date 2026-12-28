@@ -434,6 +434,17 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
   [측정, 1년, 전→후] 등교·출근·재택근무 날: 063 235→225, 직장인 255→237, 재택 251→233. 공휴일 16일의 하루 외출 시간: 063 10.8→3.1, 직장인 12.3→2.9, 재택 0.9→4.5.
   난방 28.8→28.6, 68.0→70.4, 67.4→67.5, 86.0→84.9 kWh/m2. p63_a 조건 25→21번, 따름 23→19번(시드 하나). 순서 오류 0, 안 잔 밤 없음. 남은 것: 연차가 없고,
   학생인 063이 방학 없이 1년 내내 등교한다(과제 33).
+- 공기청정기 (2026-12-29, 합의). 전: 정격 CADR 8.4 m3/min x 풍량 % x 0.4. 0.4는 "10가구에서 먼지 30–74% 감소"(Wheeler 외 2024)에 맞춘 값이었다. 그 감소율은 바깥에
+  연기가 있던 4가구에서 나왔고, 집의 새는 정도가 50 Pa에서 10–23회(아래 한국 아파트는 1.7–4.8회)이며 CADR이 적혀 있지 않다[자동 요약으로 읽음, 표가 깨져 있음].
+  지금: 정격 CADR을 그대로 쓴다. 집에서 성능이 깎이는 이유인 바깥 먼지 유입과 다른 방으로의 이동은 방 모델이 이미 계산한다. 한 단계 계산은 k dt 대신 정확한 지수식이고, 분당 0.5 상한은 없앴다.
+  한국기계연구원의 2022년 아파트 연구(Toxics 10, 616)와 같은 시험(거실+부엌 85 m3, 문·창문 닫음, 300 ug/m3, 20분, 최대 풍량; 켰을 때와 껐을 때 감소 속도의 차이를 정격으로 나눔):
+  실측 59–73%(2007년 아파트), 89–92%(2018년); 우리 32% → 74–75%(4room-A; 2room-A와 3room-A는 75–76%) [측정].
+  [측정, 063, 1년, 시드 5개, 전 → 후] 저녁에 60%로 30분 켜면 거실 먼지 41–44% → 63–68% 감소(해마다의 중앙값); 1년 평균 11.4–12.1 → 11.2–11.8 ug/m3; p63_a 참 21 / 20 / 23 / 14 / 16,
+  따름 19 / 17 / 20 / 12 / 14로 전후가 같다. 나머지 세 명은 청정기가 없다.
+  사람이 사는 집의 실측은 맞추는 데 쓰지 않았다(기계, 집, 사용이 섞임): 인천 26가구 일 중앙값 15.3 → 8.8(43%, Kim 외 2020); 미국 26가구 둔 방 79%, 다른 방 58%(Aerosol Air Qual. Res. 2024, 230202);
+  연구 41건 6–83%(Mendell 외 2026, 초록). 우리: 닫고 요리 없이 하루 종일 켜면 풍량 30 / 60 / 100%에서 74 / 85 / 91% 감소(4room-A).
+  가정: 풍량 % = 정격 CADR의 비율(실측 단계는 정격의 16 / 41 / 57 / 100%; 기기가 그 단계를 몇 %로 알리는지는 모름); 모두 8.4 m3/min(표시 면적 65 m2), 2021년 소비자원이 시험한 8개는 34–47 m2.
+  재현 못 함: 새는 집에서 바깥 공기가 나쁠 때 가장 약한 단계는 27%만 나왔다. 본 것: 청정기를 꺼도 우리 먼지는 그 20분에 24–31% 줄고, 2018년 아파트는 약 10%, 2007년은 20–40%; 원인은 찾지 않음.
 
 ## 13. 남은 과제
 
@@ -484,6 +495,12 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
 | data.ai 2022 | 다음뉴스 2022-05-16. https://v.daum.net/v/20220516134848801 | 한국 하루 5.2시간 | 웹 페이지 |
 | 가습기 (2026-12-28) | 문헌 목록은 영어판 참고: Bokuk 2019, Airmade AMH-7000, KCA humidifiers 2025, LG HydroTower, Philips HU5710, Levoit 6000S, Park 2007 (humidifier), Myatt 2010, Moisture storage | 단계별 가습량, 자동 모드, 수분 저장 | 웹 페이지 또는 검색 요약 |
 | Gallup 2025 | 한국갤럽, 주방·환경·건강 가전 18종 보유율 2025. https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1595 | 에어컨 98%, 공기청정기 66%, 가습기 39%, 식기세척기 24%, 오븐 21% | 웹 페이지 |
+| Toxics 2022 a | The Actual Efficacy of an Air Purifier at Different Outdoor PM2.5 Concentrations in Residential Houses with Different Airtightness. Toxics 10(10), 616, 2022. https://doi.org/10.3390/toxics10100616 | 한국 아파트에서 공기청정기 단계·기밀별 정격 대비 성능 | 본문 |
+| Kim 2020 | Kim S. et al. Association between Peak Expiratory Flow Rate and Exposure Level to Indoor PM2.5 in Asthmatic Children. IJERPH 17(20), 7667, 2020. https://doi.org/10.3390/ijerph17207667 | 인천 26가구, 필터 있음/없음 | 본문 |
+| AAQR 2024 | Real-World Effectiveness of Portable Air Cleaners in Reducing Home Particulate Matter Concentrations. Aerosol Air Qual. Res., 2024. https://doi.org/10.4209/aaqr.230202 | 미국 26가구, 둔 방과 다른 방 | 본문 |
+| Mendell 2026 | Mendell A. Y., Lee S., Siegel J. A. Contextual Factors That Impact the Performance of Portable Air Cleaners. Environ. Sci. Technol. 60(15), 2026. https://doi.org/10.1021/acs.est.5c12929 | 연구 41건, 6.3–82.7% | 초록 |
+| Wheeler 2024 | Wheeler A. J. et al. Evaluating portable air cleaner effectiveness in residential settings. Public Health Research & Practice 34(1), 2024. https://www.publish.csiro.au/pu/Fulltext/PU19465 | 예전에 맞춘 값, 30–74% | 웹 요약 |
+| KCA 2021 | 한국소비자원 비교공감 2021-20호 공기청정기. https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1078784 | 8개 제품 표준사용면적 34.0–47.2 m2 | 웹 요약 |
 | Gallup 2023 | 한국갤럽, 마켓70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | 세탁기, 건조기 35%, 로봇청소기 15%, TV 99%, AI 스피커 18% | 웹 페이지 |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | 관련 연구: 생성 데이터를 실제 활동 인식 데이터로 검증 | 초록 |
 | Tian 2021 | Tian Y., Zhou K., Pelleg D. What and How long: Prediction of Mobile App Engagement. ACM TOIS, 2021. https://arxiv.org/abs/2106.01490 | 누르기 작업 시간: 날씨 앱 사용 시간 33% / 67% 분위수 6초 / 23초 (3.3절) | 웹 요약 (앞 10만 자) |

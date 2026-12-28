@@ -117,9 +117,12 @@ PHYS = dict(
     co2=dict(personLh=dict(asleep=12.0, awake=18.0), gasLPerKWh=56.1 * 3.6 * 0.9 / 1.83),
     windowHeat=dict(large=1, medium=.6, small=.3, none=0),
     lightLux=300, lampLux=150, ceilingM=2.3,
-    # air purifier: CADR ~8.4 m3/min; the fan percent is the share of full CADR (0 = off); tuned to the 30-74% PM2.5 cut
-    # measured in 10 homes (Public Health Research & Practice, 2024)
-    purifier=dict(cadrM3min=8.4, mixingEff=0.4),
+    # air purifier: rated CADR 8.4 m3/min (about 65 m2 on the Korean label, area = 7.7 x CADR), used as it is (2026-12-29). In two
+    # Korean flats (85 m3, windows shut, 20 min) a purifier kept 59-73% (built 2007) and 89-92% (2018) of its rated CADR
+    # (Toxics 2022, 10, 616); what is lost there is dust coming in and moving between rooms, which the rooms here already do.
+    # The fan percent is the share of the rated CADR [assume]. Before: a further factor 0.4, tuned to a 30-74% cut in
+    # leaky Australian houses, which left about 32% in the same test
+    purifier=dict(cadrM3min=8.4),
     # PM2.5 (2026-12-27): comes in with the outdoor air through the frames (k_inf, open windows, makeup air of the fans) and settles.
     # depositH: per hour, set so that a closed flat like the measured one (84.9 m2, completed 2004, leakage 2.41 at 50 Pa) holds
     # 42% of outdoors as it did in calm air (Particle and Aerosol Research 2019, JAKO201911563200458: 0.42 at 0.3 m/s, 0.72 at 4.2 m/s), penetration 1 (usual for PM2.5):
@@ -1042,7 +1045,7 @@ class Environment:
             ap_share = ((ap.state.get("fanSpeedPercent.percent") or 0) / 100) if ap else 0
             if ap_share > 0:
                 P = PHYS["purifier"]
-                e["pm25"] -= e["pm25"] * min(0.5, P["mixingEff"] * P["cadrM3min"] * ap_share / (p["areaM2"] * PHYS["ceilingM"])) * dt
+                e["pm25"] *= math.exp(-P["cadrM3min"] * ap_share / vol * dt)
 
             def running(t):
                 return t in OP_STATE and is_(t, OP_STATE[t][0], "machineState", "run")

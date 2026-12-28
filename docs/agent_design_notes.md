@@ -1129,6 +1129,19 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   work at home: 063 235 -> 225, office 255 -> 237, remote 251 -> 233; hours away on the 16 holidays a day: 063 10.8 -> 3.1, office 12.3 -> 2.9, remote 0.9 ->
   4.5; heating 28.8 -> 28.6, 68.0 -> 70.4, 67.4 -> 67.5, 86.0 -> 84.9 kWh/m2; p63_a true 25 -> 21, followed 23 -> 19 (one seed); 0 order errors, no night without
   sleep. Seen: no days of leave, and 063, a student, goes to campus all year without a vacation (open task 33).
+- Air purifier (2026-12-29, agreed). Before: rated CADR 8.4 m3/min x fan percent x 0.4; the 0.4 was tuned to "30-74% less dust in 10 homes" (Wheeler et al.
+  2024). That study's cut comes from 4 homes with smoke outdoors, leakage 10-23 at 50 Pa (Korean flats below: 1.7-4.8), CADR not given [read through an automatic
+  summary, its table garbled]. Now the rated CADR is used as it is: dust coming in and moving to other rooms is what a home takes from it, and the rooms do
+  that already. The step is exact (exp) instead of k dt; the cap of 0.5 a minute is gone.
+  Same test as in the Korean flats of Toxics 2022, 10, 616 (living room + kitchen 85 m3, doors and windows shut, 300 ug/m3, 20 min, full fan; decay with minus without the purifier, share of
+  rated CADR): measured 59-73% (flat of 2007), 89-92% (2018); ours 32% -> 74-75% (4room-A; 75-76% in 2room-A and 3room-A) [ours].
+  [ours, 063, 1 year, 5 seeds, before -> after] 30 min at 60% in the evening takes the living room down by 41-44% -> 63-68% (median of each year); yearly mean
+  11.4-12.1 -> 11.2-11.8 ug/m3; p63_a true 21 / 20 / 23 / 14 / 16 and followed 19 / 17 / 20 / 12 / 14 both before and after. The other three have no purifier.
+  Lived-in homes, not used for tuning (device, home and use mixed): Incheon 26 homes, daily medians 15.3 -> 8.8 (43%, Kim et al. 2020); US 26 homes 79% in the room, 58%
+  in another (Aerosol Air Qual. Res. 2024, 230202); 41 trials 6-83% (Mendell et al. 2026, abstract). Ours on all day, shut, no cooking: 74 / 85 / 91% at 30 / 60 / 100% (4room-A).
+  Assumed: fan percent = share of the rated CADR (the measured steps were 16 / 41 / 57 / 100% of it; which percent a device reports for them is not known); 8.4
+  m3/min (65 m2 on the label) for everyone, while 8 models tested by the Consumer Agency in 2021 were 34-47 m2. Not reproduced: in the leaky flat with dirty air outdoors the lowest
+  step kept only 27%. Seen: with the purifier off our dust falls 24-31% in those 20 minutes, the flat of 2018 about 10%, of 2007 20-40%; cause not looked for.
 
 ## 13. Open tasks
 
@@ -1209,6 +1222,12 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | One-room RH 2010 | Winter thermal and air environment of one-room houses of university students (Korean, 10 homes; authors not checked). https://koreascience.kr/article/JAKO201031559292283.pdf | daily range of RH | web summary |
 | Moisture storage | Evaluation of the Effective Moisture Penetration Depth Model for Estimating Moisture Buffering in Buildings. https://www.osti.gov/servlets/purl/1219896 | stores of 10-25 times the room air (a 2001 study) | search excerpt |
 | Gallup 2025 | Gallup Korea, kitchen/environment/health appliances ownership 2025. https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1595 | air conditioner 98%, purifier 66%, humidifier 39%, dishwasher 24%, oven 21% | web page |
+| Toxics 2022 a | The Actual Efficacy of an Air Purifier at Different Outdoor PM2.5 Concentrations in Residential Houses with Different Airtightness. Toxics 10(10), 616, 2022. https://doi.org/10.3390/toxics10100616 | purifier in Korean flats: share of rated CADR by step and airtightness | full text |
+| Kim 2020 | Kim S. et al. Association between Peak Expiratory Flow Rate and Exposure Level to Indoor PM2.5 in Asthmatic Children. IJERPH 17(20), 7667, 2020. https://doi.org/10.3390/ijerph17207667 | 26 homes in Incheon, purifier with / without filter | full text |
+| AAQR 2024 | Real-World Effectiveness of Portable Air Cleaners in Reducing Home Particulate Matter Concentrations. Aerosol Air Qual. Res., 2024. https://doi.org/10.4209/aaqr.230202 | 26 US homes, room of the purifier and another room | full text |
+| Mendell 2026 | Mendell A. Y., Lee S., Siegel J. A. Contextual Factors That Impact the Performance of Portable Air Cleaners. Environ. Sci. Technol. 60(15), 2026. https://doi.org/10.1021/acs.est.5c12929 | 41 trials, 6.3-82.7% | abstract |
+| Wheeler 2024 | Wheeler A. J. et al. Evaluating portable air cleaner effectiveness in residential settings. Public Health Research & Practice 34(1), 2024. https://www.publish.csiro.au/pu/Fulltext/PU19465 | the former tuning target, 30-74% | web summary |
+| KCA 2021 | Korea Consumer Agency, air purifiers, 2021-20. https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1078784 | label area of 8 models, 34.0-47.2 m2 | web summary |
 | Gallup 2023 | Gallup Korea, Market70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | washers, dryer 35%, robot vacuum 15%, TV 99%, AI speaker 18% | web page |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | related work: synthetic data validated on real HAR data | abstract |
 | Tian 2021 | Tian Y., Zhou K., Pelleg D. What and How long: Prediction of Mobile App Engagement. ACM TOIS, 2021. https://arxiv.org/abs/2106.01490 | tap task time: weather-app use 33% / 67% quantiles 6 s / 23 s (section 3.3) | web summary (first 100k chars) |
