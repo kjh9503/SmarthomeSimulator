@@ -58,8 +58,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 15. Calendar events: to come from the persona / scenario (agreed 2026-10-22). `phone.calendarAdd` cannot say "next
     Tuesday 10:30"; prerequisites in the structured patterns are not executed.
 16. Incoming phone events: the simulator can post notifications, ringing calls and SMS, but nothing triggers them.
-    Agreed 2026-12-28: they come from outside, like the weather; the agent decides what to do with them. Amounts and
-    kinds are being designed.
+    Agreed 2026-12-28: they come from outside, like the weather; the agent decides what to do with them. Evidence
+    collected in phone_events_evidence.md; no amounts decided yet.
 17. Time-of-day and seasonal probabilities: sources not looked for yet (deferred in October).
 18. 063 is a partial profile (written to test one pattern). A full LLM-written profile has not been tried end to end.
 
