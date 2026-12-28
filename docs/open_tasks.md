@@ -81,6 +81,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     reading sampled days.
 28. When a person sets a device to switch itself off instead of switching it off (cooling at bedtime, TV on the sofa): the function is
     there (8), nobody uses it; share of people and nights to look for.
+30. test_retiree does not sleep on nights when they are out at bedtime (331 of 365 bedtimes happen): the profile has no later bedtime
+    rule like 063's r_bedtime_late. Found 2026-12-28; a profile check should catch it.
 29. `pipeline/structured_examples.json` ex3 uses a living-room speaker, a device the simulator no longer has: the validator rejects it.
 23. Optional appliances (humidifier, oven, purifier, robot vacuum, air conditioner): ownership is only a free-text line in
     `notes`, and the test profiles have none. To make it a field the checker and the engine can read.
@@ -135,5 +137,3 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
   (2026-12-24).
 - Ventilation unit by minutes a day (2026-12-24); extract_vocabulary.py no longer reads the browser version; out-of-date
   README and 063 text (2026-12-24).
-30. test_retiree does not sleep on nights when they are out at bedtime (331 of 365 bedtimes happen): the profile has no later bedtime
-    rule like 063's r_bedtime_late. Found 2026-12-28; a profile check should catch it.
