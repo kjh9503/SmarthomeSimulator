@@ -381,7 +381,7 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
   에어컨: `samsungce.airConditionerReservation.reservations`를 적음. 이름, 빈 목록, 최대 10개는 두 기록 그대로. 예약 한 건(id, startTime, operations = 끄기, enabled, oneTimeSchedule)은 시스템에어컨의 공개 정의(`samsungce.systemAirConditionerReservation`, proposed)대로 [가정: 벽걸이도 같음; startTime = 실행 시각; 한 번짜리는 실행 뒤 목록에서 빠짐]. 명령 이름은 공개되지 않아 `command`는 null.
   공기청정기·TV: 읽은 기록(공기청정기 둘, 2017년형 TV 하나)에 그런 항목이 없어 예약을 걸 때는 아무것도 적지 않음. TV는 TV에서만, 최대 180분(삼성전자서비스).
   셋 다: 그 시각에 `switch` off(공기청정기 `percent` 0)를 actor `device`로 적음. `reason` "reservation"은 바닥 난방처럼 우리가 형식에 더한 것.
-  그 전에 손으로 끄면 TV·공기청정기는 예약이 없어지고, 에어컨은 그 시각까지 목록에 남음 [가정]. 기기마다 예약 하나. 켜짐 예약과 요일 반복은 만들지 않음(필요한 패턴 없음). 예약을 건 사람은 잠들 때나 안 쓰는 방이라고 그 기기를 끄지 않음.
+  그 전에 손으로 끄면 TV·공기청정기는 예약이 없어지고, 에어컨은 그 시각까지 목록에 남음 [가정]. 기기마다 예약 하나. 켜짐 예약과 요일 반복은 만들지 않음(필요한 패턴 없음). 예약을 건 사람은 잠들 때나 안 쓰는 방이라고 그 기기를 끄지 않음; 외출할 때는 평소처럼 확인함. byDevice로 켜기는 잠들기 직전엔 되고 외출 직전엔 안 됨(keepOn도 있으면 됨).
   확인 [측정]: tests/test_port.py TestReservation; 063에 "침실 25도 이상이면 23도로 40분" 취침 규칙을 넣은 7월 14일: 손으로 켜고 3–10초 뒤 예약, 6번 모두 40분 뒤 꺼짐, 그중 4번은 자는 중; 정답 기록 `done_by_device`. 아직 쓰는 프로필 없음: 언제 직접 끄지 않고 예약을 거는지(취침 냉방, 소파의 TV)는 agent의 일(open_tasks 28). p63_a는 그대로 사람이 끔.
 
 ## 13. 남은 과제

@@ -925,13 +925,13 @@ class AgentRunner:
                   or (cmd == "setPercent" and xs and isinstance(xs[0], (int, float)) and xs[0] > 0))
         return PLAN_MIN[d.type] if on else None
 
-    def next_plan(self, t, task=None):
-        """earliest planned time >= t at which the person leaves home or goes to sleep: today's daily rules (their minute
+    def next_plan(self, t, task=None, sleep=True):
+        """earliest planned time >= t at which the person leaves home or goes to sleep (sleep=False: leaves home only): today's daily rules (their minute
         is drawn now if their window has not opened yet, the same way the trigger draws it) and running tasks"""
         S, best = self.S, None
         self.plan_src = None
         leaves = lambda acts: any((x["do"] == "person.travel" and S["place"] == "home" and not S["trip"]
-                                   and (x.get("args") or {}).get("to") != "home") or x["do"] == "phone.sleep" for x in acts)
+                                   and (x.get("args") or {}).get("to") != "home") or (sleep and x["do"] == "phone.sleep") for x in acts)
         d0 = start_of_day(t)
         this_minute = self.minute_ms  # a rule due in this minute counts, even if its second has passed
         for b in self.behaviours:
@@ -976,13 +976,14 @@ class AgentRunner:
         return best
 
     def leaving_soon(self, a, task):
-        if a.get("keepOn") or (a.get("revert") or {}).get("byDevice"):  # meant to stay on while away or asleep, or it goes off by itself
+        if a.get("keepOn"):  # meant to stay on while away or asleep
             return False
         m = self.turn_on_minutes(a)
         if not m:
             return False
         t = self.now()
-        p = self.next_plan(t, task)
+        # set to switch itself off (2026-12-28): fine just before sleep, but not a reason to switch it on just before leaving
+        p = self.next_plan(t, task, sleep=not (a.get("revert") or {}).get("byDevice"))
         skip = p is not None and p - t < m * MIN_MS
         ar = a.get("args") or {}
         dev = self.dev_id(ar["device"]) if ar.get("device") else a["do"]

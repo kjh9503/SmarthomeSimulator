@@ -371,7 +371,7 @@ the task step.
 People usually switch off before leaving and before sleep: the engine's checks do it (off_rules.json), and the person
 does not switch on a window, heating / cooling, TV, purifier or humidifier when a planned departure or sleep comes
 within 10 / 30 / 20 minutes. When a rule means to leave the device on while away or asleep, add `"keepOn": true` to
-that step (and a `revert` by the person, if they switch it off later; `byDevice` with exact minutes if they set the air conditioner, purifier or TV to switch itself off). The checker warns about a switch-on followed by
+that step (and a `revert` by the person, if they switch it off later; `byDevice` with exact minutes if they set the air conditioner, purifier or TV to switch itself off; byDevice alone allows switching on just before sleep, not before leaving). The checker warns about a switch-on followed by
 travel or sleep in the same rule without keepOn.
 
 Decoy rule: if a PATTERN uses keepOn on a device type, also write an ordinary routine that leaves the same device type

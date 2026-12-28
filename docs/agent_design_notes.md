@@ -1056,7 +1056,8 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Purifier and TV: no such attribute in the records read (two purifiers, one TV of 2017), so setting it writes nothing. TV: on the TV itself, up to 180 min (Samsung support).
   All three: at the minute a line `switch` off (purifier `percent` 0) by actor `device`; `reason` "reservation" is our addition to the format, as for floor heating.
   Switched off by hand before: the timer of TV and purifier ends, the air conditioner's entry stays until its time [assume]. One reservation a device; on-reservations and
-  weekly ones are not built (no pattern needs them). Whoever has set one does not switch the device off at bedtime or because a room is unused.
+  weekly ones are not built (no pattern needs them). Whoever has set one does not switch the device off at bedtime or because a room is unused;
+  at leaving home it is checked as usual. A switch-on with byDevice is allowed just before sleep but not just before leaving, unless keepOn is given too.
   Check [ours]: tests/test_port.py TestReservation; 063 with a bedtime rule "bedroom 25 C or more -> 23 C for 40 minutes", 14 days in July: on by hand, reservation 3-10 s later,
   off after 40 min 6 of 6 times, 4 of them asleep; ground truth `done_by_device`. No profile uses it yet: when a person takes the timer instead of switching off (cooling at bedtime, TV on the
   sofa) belongs to the agent (open_tasks 28). p63_a stays switched off by the person.
