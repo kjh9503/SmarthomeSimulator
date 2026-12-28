@@ -60,8 +60,14 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     drier than measured family flats (2026-12-27); combinations of
     habits such as test_remote's summer (never cools, never opens a window for heat, airs 0 times a day, home 93%:
     +5.2 K over outdoors).
-15. Calendar events: to come from the persona / scenario (agreed 2026-10-22). `phone.calendarAdd` cannot say "next
-    Tuesday 10:30"; prerequisites in the structured patterns are not executed.
+15. Calendar events: to come from the persona / scenario (agreed 2026-10-22). Read 2026-12-28, all 235 patterns, one reader: 66 need an event in the
+    calendar (13 of them name a block: study, focus, writing, cooking): 50 "starts within N minutes / before", 13 "now going on", 2 "today's begins by
+    HH:MM" (001a, 040a), 1 "tomorrow's first event" (017a). 15 need a detail of the event (005a 005b 008b 009b 010a 010b 013b 014a 016b 017b 021b 027b
+    030b 047b 048a): guest count, kind, length, online or in person; the received format has only title, begin, end, location and calendar name.
+    Now: phone.calendarAdd knows only a clock time of today; no repeating events; nothing carries out the `prerequisites` of the structured
+    patterns; tomorrow's first event cannot be asked; no calendar line in any of the four logs. Rare in ordinary life (limit 20 a year, item 20): 015c
+    and 022b flight, 027b dentist, 039a hospital. Proposed, not agreed: dates (in N days, next weekday), repeating events with one eventId, details in
+    title / location, the condition "tomorrow's first event".
 16. Incoming phone events: the simulator can post notifications, ringing calls and SMS, but nothing triggers them.
     Agreed 2026-12-28: they come from outside, like the weather; the agent decides what to do with them. Evidence
     collected in phone_events_evidence.md; no amounts decided yet.
