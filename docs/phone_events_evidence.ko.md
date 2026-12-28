@@ -92,7 +92,7 @@
 | 자료 | 내용 | 상태 |
 |---|---|---|
 | [K-EmoPhone](https://doi.org/10.1038/s41597-023-02248-2) (PubMed) | 한국 77명, 7일, 2019. 전화·문자 기록 | [Zenodo](https://doi.org/10.5281/zenodo.7606611). 작업 환경에서 접속이 막힘 |
-| [EmoPhone](https://arxiv.org/pdf/2609.16581) | 한국 대학 구성원 연인원 297명, 약 4주, 2020–2022. **알림**, 전화, 문자 기록 | 받는 곳과 조건 확인 못 함 |
+| [EmoPhone](https://arxiv.org/pdf/2609.16581) | 한국 대학 구성원 연인원 297명, 약 4주, 2020–2022. **알림**, 전화, 문자 기록 | [Dataverse](https://doi.org/10.7910/DVN/QGRVU8), 약 6.3 GB. 접근 신청과 승인 필요, 비상업 학술 연구용, 개인 단위 자료 재배포 금지. 원본은 받은 컴퓨터에만 두고 `pipeline/count_phone_events.py`로 집단 통계만 뽑는다 |
 | [2025 인터넷이용실태조사](https://eiec.kdi.re.kr/policy/materialView.do?num=278744) | 나이별 인터넷 쇼핑 빈도 | PDF를 열지 못함 |
 | [2023 생활물류 실태조사](https://www.koti.re.kr/user/bbs/pBookView.do?bbs_no=66408) | 택배 이용자 조사 | 페이지가 열리지 않음 |
 두 휴대폰 자료 모두 대학 구성원이라, 나이 든 사람에게는 그대로 쓸 수 없다.

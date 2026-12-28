@@ -95,7 +95,7 @@ A lognormal (a few people receive very many; long right tail) fitted to sources 
 | Data | Content | State |
 |---|---|---|
 | [K-EmoPhone](https://doi.org/10.1038/s41597-023-02248-2) (PubMed) | Korea, 77 people, 7 days, 2019: call and SMS logs | [Zenodo](https://doi.org/10.5281/zenodo.7606611); blocked from the work environment |
-| [EmoPhone](https://arxiv.org/pdf/2609.16581) | one Korean university, 297 participant-waves, about 4 weeks, 2020-2022: **notification**, call and SMS logs | where and how to get it: not confirmed |
+| [EmoPhone](https://arxiv.org/pdf/2609.16581) | one Korean university, 297 participant-waves, about 4 weeks, 2020-2022: **notification**, call and SMS logs | [Dataverse](https://doi.org/10.7910/DVN/QGRVU8), about 6.3 GB. Access request and approval, non-commercial academic research, no redistribution of participant-level data. The archives stay on the computer they were downloaded to; `pipeline/count_phone_events.py` writes group statistics only |
 | [2025 Internet usage survey](https://eiec.kdi.re.kr/policy/materialView.do?num=278744) | online shopping frequency by age | PDF could not be opened |
 | [2023 parcel and delivery survey](https://www.koti.re.kr/user/bbs/pBookView.do?bbs_no=66408) | parcel users | page did not open |
 Both phone datasets come from a university, so they do not stand for older people.
