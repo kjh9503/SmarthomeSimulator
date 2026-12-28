@@ -48,6 +48,20 @@ def bedtime(window):
     return b
 
 
+def back_after(id_, desc, frm, mode, stay_):
+    """the way home, stay_ minutes after getting there (not at a time of day: a late arrival would then miss it, 2026-12-28)"""
+    b = travel(id_, desc, None, None, frm, "home", mode, 1)
+    b["trigger"] = {"kind": "event", "event": {"source": "person", "what": "arrive"}, "delayMinutes": stay_}
+    return b
+
+
+def late_bedtime(frm):
+    """to bed after coming home later than the bedtime window's start"""
+    b = copy.deepcopy(R["r_bedtime_late"])
+    next(c for c in b["conditions"] if c["kind"] == "time")["window"]["from"] = frm
+    return b
+
+
 def stay(id_, desc, window, days, room, minutes, prob, device=None):
     """go to a room for a while (work block, reading...), lamp on while there"""
     acts = [{"do": "person.moveRoom", "args": {"room": room}}]
@@ -79,6 +93,7 @@ def hb(wd, we, stay_, errand, sofa):
 
 
 office = common({
+    "curtainHabits": {"bedroomCloseAt": "bedtime", "bedroomOpenAt": "wake", "hotDayKeepClosed": True, "balconyGlass": False, "reason": "Out all day: closes the bedroom curtain at night and keeps it shut on hot days so the room is not an oven at 19:00."},
     "personaId": "test_office", "_seed": 901, "houseType": "2room", "variant": "2room-A",
     "roomRoles": {"bedroom": "room1", "study_room": "room2"}, "phoneUseLevel": "medium",
     "notes": "TEST profile (no patterns): office worker in his 30s living alone, out 08-19 on weekdays, cooks some "
@@ -113,6 +128,7 @@ office = common({
     + [bedtime({"from": "23:30", "to": "00:40"})] + keep("r_bedtime_late")})
 
 remote = common({
+    "curtainHabits": {"bedroomCloseAt": "dark", "bedroomOpenAt": "wake", "hotDayKeepClosed": True, "balconyGlass": False, "reason": "Works at home: draws the bedroom curtain when it gets dark, keeps it shut on hot days, opens it in the morning."},
     "personaId": "test_remote", "_seed": 902, "houseType": "3room", "variant": "3room-B",
     "roomRoles": {"bedroom": "room1", "study_room": "room2"}, "phoneUseLevel": "medium",
     "notes": "TEST profile (no patterns): software developer in her 30s working from home, works in the study room "
@@ -145,14 +161,15 @@ remote = common({
               [AWAKE]),
        travel("r_weekend_back", "Home from the weekend outing.", {"from": "16:30", "to": "21:40"}, "weekends",
               ["cafe", "park", "mall", "friend_home", "parents_home"], "home", "subway", 1)]
-    + keep("r_arrive_home", "r_arrive_music_off", "r_curtain_close", "r_evening_tv", "r_phone_use", "r_bedtime_late")
-    + [bedtime({"from": "23:00", "to": "00:30"})]})
+    + keep("r_arrive_home", "r_arrive_music_off", "r_curtain_close", "r_evening_tv", "r_phone_use")
+    + [late_bedtime("23:00"), bedtime({"from": "23:00", "to": "00:30"})]})
 d = copy.deepcopy(R["r_dinner"])  # remote: dinner at a time of day, not on arrival
 d["trigger"] = {"kind": "daily", "window": {"from": "18:30", "to": "20:00"}}
 d["conditions"] = [HOME, AWAKE]
 remote["behaviours"].append(d)
 
 retiree = common({
+    "curtainHabits": {"bedroomCloseAt": "dark", "bedroomOpenAt": "wake", "hotDayKeepClosed": False, "balconyGlass": True, "reason": "Draws the curtains at dusk and opens them in the morning; a blind on the balcony glass as many older flats have."},
     "personaId": "test_retiree", "_seed": 903, "houseType": "4room", "variant": "4room-B",
     "roomRoles": {"bedroom": "room1", "study_room": "room2"}, "phoneUseLevel": "light",
     "notes": "TEST profile (no patterns): retired man in his late 60s living alone, morning walk in the park, market "
@@ -172,21 +189,22 @@ retiree = common({
     + keep("r_morning")
     + [travel("r_walk", "Morning walk in the park.", {"from": "07:00", "to": "08:00"}, None, "home", "park", "walk", 0.75,
               [AWAKE, {"kind": "weather", "op": "in", "value": ["clear", "cloudy"]}]),
-       travel("r_walk_back", "Home from the walk.", {"from": "08:20", "to": "09:10"}, None, "park", "home", "walk", 1),
-       travel("r_market", "Market or clinic some late mornings.", {"from": "10:00", "to": "11:30"}, ["tue", "thu", "sat"], "home",
-              {"choice": ["market", "grocery_store", "clinic", "bank"], "weights": [4, 3, 1, 1]}, {"choice": ["walk", "bus"]},
-              0.6, [AWAKE]),
-       travel("r_market_back", "Home from the errand.", {"from": "12:00", "to": "13:00"}, None,
-              ["market", "grocery_store", "clinic", "bank"], "home", {"choice": ["walk", "bus"]}, 1),
+       back_after("r_walk_back", "Home from the walk.", "park", "walk", {"min": 10, "max": 40}),
+       # the market is 10.5 km away (bus); the others are a few minutes on foot. Together about as often as before (0.6)
+       travel("r_market", "To the market by bus some late mornings.", {"from": "10:00", "to": "11:30"}, ["tue", "thu", "sat"], "home",
+              "market", "bus", 0.27, [AWAKE]),
+       back_after("r_market_back", "Home from the market.", "market", "bus", {"min": 30, "max": 80}),
+       travel("r_errand", "Shop, clinic or bank nearby some late mornings.", {"from": "10:00", "to": "11:30"}, ["tue", "thu", "sat"], "home",
+              {"choice": ["grocery_store", "clinic", "bank"], "weights": [3, 1, 1]}, "walk", 0.33, [AWAKE]),
+       back_after("r_errand_back", "Home from the errand.", ["grocery_store", "clinic", "bank"], "walk", {"min": 15, "max": 50}),
        travel("r_church", "Sunday service.", {"from": "10:00", "to": "10:30"}, ["sun"], "home", "place_of_worship", "bus", 0.7,
               [AWAKE]),
-       travel("r_church_back", "Home from the service.", {"from": "12:30", "to": "13:30"}, ["sun"], "place_of_worship", "home",
-              "bus", 1),
+       back_after("r_church_back", "Home from the service.", "place_of_worship", "bus", {"min": 80, "max": 150}),
        stay("r_lunch", "Lunch in the dining room.", {"from": "12:10", "to": "13:00"}, None, "dining_room", rng(20, 40), 0.9),
        stay("r_reading", "Reading in the study some afternoons.", {"from": "14:00", "to": "16:00"}, None, "study_room",
             rng(40, 90), 0.4, "study_room.lamp")]
     + keep("r_arrive_home", "r_curtain_close", "r_evening_tv", "r_phone_use")
-    + [bedtime({"from": "21:40", "to": "22:40"})]})
+    + [bedtime({"from": "21:40", "to": "22:40"}), late_bedtime("21:40")]})
 d = copy.deepcopy(R["r_dinner"])
 d["id"], d["trigger"] = "r_dinner", {"kind": "daily", "window": {"from": "17:30", "to": "18:30"}}
 d["conditions"] = [HOME, AWAKE]

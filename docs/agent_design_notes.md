@@ -1082,6 +1082,16 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   - Not modelled: no missed-call notification, no second waiting call, do-not-disturb, clear-weather notice, parcels, opening an app because of a
     notification (needs the amounts), and a ringing phone does not wake anyone.
   - Checks: tests/test_incoming.py (7 tests); check_order.py rule C1. Off: logs identical to before (063, retiree, 30 days).
+- Nights without sleep (2026-12-28). test_retiree had 34 nights a year without sleep. Cause: the market is 10.5 km away and was
+  walked to (132 min); the way home was a fixed clock time, drawn before the arrival, so it had passed and the person stood at the
+  market until the next day (34 outings of 24-29 h). Now: the way home starts from the arrival (event arrive + delayMinutes), the
+  market is reached by bus, near errands (grocery, clinic, bank) on foot, and there is a later bedtime rule. Stays, shares and
+  places are ours [assume]. check_profile.py (check_trips) now rejects a place with no way onward, an arrival after the way home was
+  due and a missing or too late late-bedtime rule, and warns of walks over 60 min; check_habits.py lists NIGHT (noon to noon without
+  2 h of sleep) and OUT (out over 18 h). [ours, 1 year] retiree: nights without sleep 34 -> 0, longest outing 29.1 -> 3.2 h, median
+  outing 121 -> 93 min, outings 351 -> 374, heating 82.7 -> 85.4 kWh/m2 (probably the added nights at home); 0 order errors. The later bedtime
+  rule was never needed in that year. test_remote got a later bedtime rule too (log unchanged); 063 and test_office unchanged.
+  make_test_profiles.sh had fallen behind the profiles (building and curtain habits missing) and now rebuilds them exactly.
 
 ## 13. Open tasks
 

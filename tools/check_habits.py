@@ -6,6 +6,8 @@ usage: python3 tools/check_habits.py <phone_log.jsonl> [--profile profiles/ID.js
 check_order.py finds impossible orders; this finds habits that are missing. The same limits hold for every device, so a new
 device needs nothing here but a line in ON. A line in the report is a question, not an error: look at it, then fix the
 engine or the profile, or accept it. Repeated things come first because a daily oddity can be mined as a false rule.
+  NIGHT   noon to noon without a sleep of 2 hours or more
+  OUT     an outing longer than OUT_H hours
   LONG    a device on without a break for more than LONG_H hours
   AWAY    a device on during outings of AWAY_MIN minutes or more: share of the outings
   ASLEEP  a device on while the person sleeps: share of the sleeps in which it was on for at least half
@@ -20,6 +22,7 @@ not seen as on. The room is the one whose occupancy sensor changed to present la
 import argparse, collections, datetime as dt, json, os
 
 LONG_H, AWAY_MIN, FLAP_MIN = 24, 30, 5
+OUT_H = 18          # OUT: an outing longer than this (hours)
 SHARE = 0.10        # AWAY, ASLEEP: reported from this share of outings / sleeps
 CLOCK_N, CLOCK_SHARE = 20, 0.20  # CLOCK: at least so many times, and this share of that command, in one minute of the day
 BEAR_H = 50         # BEAR: hours a year
@@ -144,6 +147,15 @@ def main():
     for k in sorted(controllable - used):
         w = "" if not o.profile else " (owned, by the profile)" if own and k.replace("_", " ") in own.replace("_", " ") else " (not owned, by the profile)" if own else " (the profile does not say which optional appliances are owned)"
         F.append(("NEVER", 0, f"{k}: no command all through the log{w}"))
+    # nights and outings (2026-12-28): noon to noon without a sleep of 2 h or more; out for longer than OUT_H
+    slept = {when(a - 12 * H).date() for a, b in sleeps if b - a >= 2 * H}
+    first, last = when(t0).date(), when(t1 - 24 * H).date()
+    awake = [first + dt.timedelta(days=k) for k in range((last - first).days + 1) if first + dt.timedelta(days=k) not in slept]
+    if awake: F.append(("NIGHT", len(awake), f"{len(awake)} nights without sleep, e.g. {awake[0]:%m-%d}"))
+    far = [x for x in aways if x[1] - x[0] > OUT_H * H]
+    if far:
+        m = max(far, key=lambda x: x[1] - x[0])
+        F.append(("OUT", len(far), f"out for more than {OUT_H} h {len(far)} times, longest {(m[1]-m[0])/H:.0f} h from {when(m[0]):%m-%d %H:%M}"))
     helper = dict(cold="heating off", hot="cooling off, window closed", dry="no humidifier on", dusty="purifier off", dark="no light, lamp or TV on")
     for (name, r), h in bear.items():
         if h >= BEAR_H * days / 365:
@@ -154,7 +166,7 @@ def main():
         tot = by_cmd[k, a, v]
         if n >= CLOCK_N and n >= CLOCK_SHARE * tot:
             F.append(("CLOCK", n, f"{k}.{a}={v} at {m//60:02d}:{m%60:02d} {n} of {tot} times ({n/tot:.0%})"))
-    order = ["LONG", "AWAY", "ASLEEP", "SEASON", "NEVER", "BEAR", "FLAP", "CLOCK"]
+    order = ["NIGHT", "OUT", "LONG", "AWAY", "ASLEEP", "SEASON", "NEVER", "BEAR", "FLAP", "CLOCK"]
     F.sort(key=lambda f: (order.index(f[0]), -f[1]))
     print(f"{o.log}: {days:.0f} days, {len(outs)} outings, {len(sleeps)} sleeps, awake at home {awake_h:.0f} h, {len(F)} to look at")
     for r, _, text in F: print(f"  {r:7s}{text}")

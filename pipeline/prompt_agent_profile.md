@@ -42,6 +42,13 @@ Do not add months to these rules: the temperature condition already makes them s
 Do not write rules that turn devices off before sleep, before leaving or in the morning: the engine does that
 with its own off checks (off_rules.json).
 
+**Trips and bedtime.** Every place the person goes to needs a way onward. Start the way home from the arrival, not from a clock
+time (the trip may take longer than you think):
+`{"kind": "event", "event": {"source": "person", "what": "arrive"}, "delayMinutes": {"min": 30, "max": 80}}` with the condition
+`{"kind": "place", "op": "is", "place": "market"}`. A fixed way home (end of work, last class) must be later than the latest arrival.
+Walk only up to about an hour; use bus, subway or car beyond that. Besides the usual bedtime write a later bedtime rule for
+coming home after it, starting no later than the end of the usual one. pipeline/check_profile.py checks all of this.
+
 **Group B. Everyone owns these; how often they are used depends on the person.**
 
 | Device | Source | What to write |

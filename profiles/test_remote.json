@@ -1,4 +1,11 @@
 {
+  "curtainHabits": {
+    "bedroomCloseAt": "dark",
+    "bedroomOpenAt": "wake",
+    "hotDayKeepClosed": true,
+    "balconyGlass": false,
+    "reason": "Works at home: draws the bedroom curtain when it gets dark, keeps it shut on hot days, opens it in the morning."
+  },
   "personaId": "test_remote",
   "houseType": "3room",
   "variant": "3room-B",
@@ -1047,7 +1054,7 @@
         {
           "kind": "time",
           "window": {
-            "from": "23:30",
+            "from": "23:00",
             "to": "03:00"
           }
         },
@@ -1848,6 +1855,13 @@
         "bedroom"
       ]
     }
+  },
+  "building": {
+    "completedYear": 1995,
+    "storeys": 16,
+    "floor": 16,
+    "spacing": 1.0,
+    "source": "drawn, seed 902"
   },
   "phoneHabits": {
     "screenTimeoutSeconds": 60,
@@ -2992,19 +3006,5 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
-  },
-  "curtainHabits": {
-    "bedroomCloseAt": "dark",
-    "bedroomOpenAt": "wake",
-    "hotDayKeepClosed": true,
-    "balconyGlass": false,
-    "reason": "Works at home: draws the bedroom curtain when it gets dark, keeps it shut on hot days, opens it in the morning."
-  },
-  "building": {
-    "completedYear": 1995,
-    "storeys": 16,
-    "floor": 16,
-    "spacing": 1.0,
-    "source": "drawn, seed 902"
   }
 }

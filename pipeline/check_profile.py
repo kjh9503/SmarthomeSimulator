@@ -10,6 +10,7 @@ Exit code 1 if any ERROR.
 import json, sys, os, copy, itertools
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
 from validate_patterns import Checker
 
 
@@ -49,6 +50,114 @@ def switches_on(a):
         return True  # some options switch on
     return (cmd in ("on", "open") or (cmd == "setThermostatMode" and first in ("cool", "heat"))
             or (cmd == "setPercent" and isinstance(first, (int, float)) and first > 0))
+
+
+DAY_NAMES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+LONG_WALK_MIN = 60  # one way; an assumption, only a warning
+TRIP_SLACK_MIN = 10  # a departure can start a little after its drawn minute
+
+
+def day_set(days):
+    if days in (None, "all"):
+        return set(DAY_NAMES)
+    return set(DAY_NAMES[:5]) if days == "weekdays" else set(DAY_NAMES[5:]) if days == "weekends" else set(days)
+
+
+def minutes(hhmm):
+    h, m = hhmm.split(":")
+    return int(h) * 60 + int(m)
+
+
+def options(x):
+    return x["choice"] if isinstance(x, dict) and "choice" in x else [x]
+
+
+def places_of(b):
+    """the places a rule's place condition allows; None = no such condition"""
+    for c in b.get("conditions") or []:
+        if c["kind"] == "place" and c.get("op") in ("is", "in"):
+            return c["place"] if isinstance(c["place"], list) else [c["place"]]
+    return None
+
+
+def check_trips(prof):
+    """does the person always get home again, and to bed? (2026-12-28: test_retiree walked 132 min to the market, came there after the
+    drawn minute of the way home, and stood there until the next day, 34 times a year)"""
+    from smarthome_sim.phone import PLACES, TRAVEL_MODES, ROAD_FACTOR, km_between
+    out, beh = [], prof["behaviours"]
+
+    def ride(frm, to, mode):
+        M, a, b = TRAVEL_MODES.get(mode), PLACES.get(frm), PLACES.get(to)
+        if not M or not a or not b or a.get("lat") is None or b.get("lat") is None:
+            return 0
+        return km_between(a, b) * ROAD_FACTOR / M["kmh"] * 60 + sum(x[1] for x in M["before"]) + sum(x[1] for x in M["after"])
+
+    travels = [(b, [a for a in b["actions"] if a["do"] == "person.travel"]) for b in beh]
+    travels = [(b, t) for b, t in travels if t]
+
+    def ways_on(place):
+        for b, t in travels:
+            at = places_of(b)
+            ev = b["trigger"].get("event") or {}
+            if at is None and ev.get("what") == "arrive" and ev.get("place"):
+                at = [ev["place"]]
+            if at is not None and place in at and b.get("probability", 1) == 1 and any(to != place for to in options(t[0]["args"]["to"])):
+                yield b
+
+    for b, t in travels:
+        last = t[-1]["args"]  # a rule that travels on by itself (there and back) counts from its last trip
+        if len(t) > 1 and options(last["to"]) == ["home"]:
+            continue
+        tr = b["trigger"]
+        for to in options(last["to"]):
+            if to == "home":
+                continue
+            starts = [p for p in (places_of(b) or ["home"]) if p != to]
+            trip = max([ride(p, to, m) for p in starts for m in options(last["mode"])] or [0])
+            walk = max([ride(p, to, "walk") for p in starts] or [0]) if "walk" in options(last["mode"]) else 0
+            if walk > LONG_WALK_MIN:
+                out.append(("WARN", b["id"], f"walks {walk:.0f} min one way to {to}"))
+            late = None  # latest arrival, minutes after 0:00 of the day the rule runs
+            if tr.get("window"):
+                a, z = minutes(tr["window"]["from"]), minutes(tr["window"]["to"])
+                late = z + (1440 if z < a else 0) + trip + TRIP_SLACK_MIN
+            ways = list(ways_on(to))
+            if not ways:
+                out.append(("ERROR", b["id"], f"no rule (probability 1) takes the person away from {to} again"))
+                continue
+            days, ok = day_set(tr.get("days")), set()
+            for w in ways:
+                wt = w["trigger"]
+                if wt["kind"] == "event":
+                    if (wt.get("event") or {}).get("what") == "arrive" and (wt["event"].get("place") in (None, to)):
+                        ok |= set(DAY_NAMES)
+                elif wt.get("window") and late is not None and not wt.get("months"):
+                    a, z = minutes(wt["window"]["from"]), minutes(wt["window"]["to"])
+                    if (late <= a if wt["kind"] == "daily" else late <= z + (1440 if z < a else 0)):
+                        ok |= day_set(wt.get("days"))
+            miss = [d for d in DAY_NAMES if d in days - ok]
+            if miss:
+                when = f"{int(late // 60):02d}:{int(late % 60):02d}" if late is not None else "any time"
+                out.append(("ERROR", b["id"], f"can reach {to} as late as {when} ({', '.join(miss)}), after the way home ({', '.join(w['id'] for w in ways)}) was due: "
+                                              "the person would stay there until the next day. Start the way home from the arrival (event arrive, delayMinutes = the stay)"))
+    beds = [b for b in beh if any(a["do"] == "phone.sleep" for a in b["actions"])]
+    if not beds:
+        out.append(("ERROR", "-", "no rule puts the person to bed (phone.sleep)"))
+    elif travels:
+        late_beds = [b for b in beds if (b["trigger"].get("event") or {}).get("what") == "arrive" and b["trigger"]["event"].get("place") == "home"]
+        if not late_beds:
+            out.append(("ERROR", "-", "no rule to go to bed after coming home later than bedtime (event arrive home -> phone.sleep): such a night has no sleep"))
+        for b in beds:
+            w = b["trigger"].get("window")
+            if b in late_beds or not w or not late_beds or minutes(w["from"]) < 12 * 60:
+                continue
+            for l in late_beds:
+                lw = next((c["window"] for c in l.get("conditions") or [] if c["kind"] == "time" and "window" in c), None)
+                d = l["trigger"].get("delayMinutes") or 0
+                d = d.get("min", 0) if isinstance(d, dict) else d
+                if lw and minutes(lw["from"]) >= 12 * 60 and minutes(lw["from"]) - d > minutes(w["from"]):
+                    out.append(("ERROR", l["id"], f"starts at {lw['from']}, but {b['id']} can be due from {w['from']}: coming home in between leaves a night without sleep"))
+    return out
 
 
 def main():
@@ -115,6 +224,7 @@ def main():
             if later or starts_at_leave:
                 out.append(("WARN", b["id"], f"actions[{i}] switches on {a['args']['device']} right before leaving or sleep: "
                                              "add \"keepOn\": true if it is meant to stay on, else the engine skips it"))
+    out += check_trips(prof)
     ws = prof.get("windowSensors")
     if ws is None:
         out.append(("WARN", "-", "no windowSensors: every window gets a sensor (choose the rooms for the persona)"))

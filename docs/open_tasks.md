@@ -81,8 +81,10 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     reading sampled days.
 28. When a person sets a device to switch itself off instead of switching it off (cooling at bedtime, TV on the sofa): the function is
     there (8), nobody uses it; share of people and nights to look for.
-30. test_retiree does not sleep on nights when they are out at bedtime (331 of 365 bedtimes happen): the profile has no later bedtime
-    rule like 063's r_bedtime_late. Found 2026-12-28; a profile check should catch it.
+30. Done 2026-12-28. test_retiree did not sleep on 34 nights a year. The cause first given here (out at bedtime, no later bedtime
+    rule) was wrong: they walked 132 min to the market, arrived after the drawn minute of the way home and stayed there until the
+    next day. Fixed in the profile, with a check before (check_profile.py, check_trips) and after a run (check_habits.py, NIGHT, OUT).
+    Left: 063 walks 139 min from campus to the library (r_campus_to_library, warned about, not changed).
 29. `pipeline/structured_examples.json` ex3 uses a living-room speaker, a device the simulator no longer has: the validator rejects it.
 23. Optional appliances (humidifier, oven, purifier, robot vacuum, air conditioner): ownership is only a free-text line in
     `notes`, and the test profiles have none. To make it a field the checker and the engine can read.

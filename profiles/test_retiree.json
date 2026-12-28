@@ -1,4 +1,11 @@
 {
+  "curtainHabits": {
+    "bedroomCloseAt": "dark",
+    "bedroomOpenAt": "wake",
+    "hotDayKeepClosed": false,
+    "balconyGlass": true,
+    "reason": "Draws the curtains at dusk and opens them in the morning; a blind on the balcony glass as many older flats have."
+  },
   "personaId": "test_retiree",
   "houseType": "4room",
   "variant": "4room-B",
@@ -363,10 +370,14 @@
       "kind": "routine",
       "description": "Home from the walk.",
       "trigger": {
-        "kind": "daily",
-        "window": {
-          "from": "08:20",
-          "to": "09:10"
+        "kind": "event",
+        "event": {
+          "source": "person",
+          "what": "arrive"
+        },
+        "delayMinutes": {
+          "min": 10,
+          "max": 40
         }
       },
       "conditions": [
@@ -391,7 +402,82 @@
     {
       "id": "r_market",
       "kind": "routine",
-      "description": "Market or clinic some late mornings.",
+      "description": "To the market by bus some late mornings.",
+      "trigger": {
+        "kind": "daily",
+        "window": {
+          "from": "10:00",
+          "to": "11:30"
+        },
+        "days": [
+          "tue",
+          "thu",
+          "sat"
+        ]
+      },
+      "conditions": [
+        {
+          "kind": "place",
+          "op": "is",
+          "place": "home"
+        },
+        {
+          "kind": "phone_state",
+          "field": "asleep",
+          "op": "==",
+          "value": false
+        }
+      ],
+      "actions": [
+        {
+          "do": "person.travel",
+          "args": {
+            "to": "market",
+            "mode": "bus"
+          }
+        }
+      ],
+      "probability": 0.27,
+      "maxPerDay": 1
+    },
+    {
+      "id": "r_market_back",
+      "kind": "routine",
+      "description": "Home from the market.",
+      "trigger": {
+        "kind": "event",
+        "event": {
+          "source": "person",
+          "what": "arrive"
+        },
+        "delayMinutes": {
+          "min": 30,
+          "max": 80
+        }
+      },
+      "conditions": [
+        {
+          "kind": "place",
+          "op": "is",
+          "place": "market"
+        }
+      ],
+      "actions": [
+        {
+          "do": "person.travel",
+          "args": {
+            "to": "home",
+            "mode": "bus"
+          }
+        }
+      ],
+      "probability": 1,
+      "maxPerDay": 1
+    },
+    {
+      "id": "r_errand",
+      "kind": "routine",
+      "description": "Shop, clinic or bank nearby some late mornings.",
       "trigger": {
         "kind": "daily",
         "window": {
@@ -423,39 +509,36 @@
           "args": {
             "to": {
               "choice": [
-                "market",
                 "grocery_store",
                 "clinic",
                 "bank"
               ],
               "weights": [
-                4,
                 3,
                 1,
                 1
               ]
             },
-            "mode": {
-              "choice": [
-                "walk",
-                "bus"
-              ]
-            }
+            "mode": "walk"
           }
         }
       ],
-      "probability": 0.6,
+      "probability": 0.33,
       "maxPerDay": 1
     },
     {
-      "id": "r_market_back",
+      "id": "r_errand_back",
       "kind": "routine",
       "description": "Home from the errand.",
       "trigger": {
-        "kind": "daily",
-        "window": {
-          "from": "12:00",
-          "to": "13:00"
+        "kind": "event",
+        "event": {
+          "source": "person",
+          "what": "arrive"
+        },
+        "delayMinutes": {
+          "min": 15,
+          "max": 50
         }
       },
       "conditions": [
@@ -463,7 +546,6 @@
           "kind": "place",
           "op": "in",
           "place": [
-            "market",
             "grocery_store",
             "clinic",
             "bank"
@@ -475,12 +557,7 @@
           "do": "person.travel",
           "args": {
             "to": "home",
-            "mode": {
-              "choice": [
-                "walk",
-                "bus"
-              ]
-            }
+            "mode": "walk"
           }
         }
       ],
@@ -531,14 +608,15 @@
       "kind": "routine",
       "description": "Home from the service.",
       "trigger": {
-        "kind": "daily",
-        "window": {
-          "from": "12:30",
-          "to": "13:30"
+        "kind": "event",
+        "event": {
+          "source": "person",
+          "what": "arrive"
         },
-        "days": [
-          "sun"
-        ]
+        "delayMinutes": {
+          "min": 80,
+          "max": 150
+        }
       },
       "conditions": [
         {
@@ -1025,6 +1103,59 @@
               "min": 5,
               "max": 25
             }
+          }
+        },
+        {
+          "do": "phone.sleep",
+          "args": {}
+        }
+      ],
+      "probability": 1,
+      "maxPerDay": 1,
+      "priority": 5
+    },
+    {
+      "id": "r_bedtime_late",
+      "kind": "routine",
+      "description": "Straight to bed after a late arrival.",
+      "trigger": {
+        "kind": "event",
+        "event": {
+          "source": "person",
+          "what": "arrive",
+          "place": "home"
+        },
+        "delayMinutes": {
+          "min": 10,
+          "max": 25
+        }
+      },
+      "conditions": [
+        {
+          "kind": "time",
+          "window": {
+            "from": "21:40",
+            "to": "03:00"
+          }
+        },
+        {
+          "kind": "phone_state",
+          "field": "asleep",
+          "op": "==",
+          "value": false
+        }
+      ],
+      "actions": [
+        {
+          "do": "person.moveRoom",
+          "args": {
+            "room": "bedroom"
+          }
+        },
+        {
+          "do": "phone.power",
+          "args": {
+            "connected": true
           }
         },
         {
@@ -1744,6 +1875,13 @@
         "kitchen"
       ]
     }
+  },
+  "building": {
+    "completedYear": 1992,
+    "storeys": 7,
+    "floor": 6,
+    "spacing": 1.0,
+    "source": "drawn, seed 903"
   },
   "phoneHabits": {
     "screenTimeoutSeconds": 60,
@@ -2800,19 +2938,5 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
-  },
-  "curtainHabits": {
-    "bedroomCloseAt": "dark",
-    "bedroomOpenAt": "wake",
-    "hotDayKeepClosed": false,
-    "balconyGlass": true,
-    "reason": "Draws the curtains at dusk and opens them in the morning; a blind on the balcony glass as many older flats have."
-  },
-  "building": {
-    "completedYear": 1992,
-    "storeys": 7,
-    "floor": 6,
-    "spacing": 1.0,
-    "source": "drawn, seed 903"
   }
 }

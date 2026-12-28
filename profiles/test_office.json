@@ -1,4 +1,11 @@
 {
+  "curtainHabits": {
+    "bedroomCloseAt": "bedtime",
+    "bedroomOpenAt": "wake",
+    "hotDayKeepClosed": true,
+    "balconyGlass": false,
+    "reason": "Out all day: closes the bedroom curtain at night and keeps it shut on hot days so the room is not an oven at 19:00."
+  },
   "personaId": "test_office",
   "houseType": "2room",
   "variant": "2room-A",
@@ -1791,6 +1798,13 @@
       ]
     }
   },
+  "building": {
+    "completedYear": 2007,
+    "storeys": 18,
+    "floor": 13,
+    "spacing": 1.0,
+    "source": "drawn, seed 901"
+  },
   "phoneHabits": {
     "screenTimeoutSeconds": 30,
     "manualScreenOff": 0.997,
@@ -2889,19 +2903,5 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
-  },
-  "curtainHabits": {
-    "bedroomCloseAt": "bedtime",
-    "bedroomOpenAt": "wake",
-    "hotDayKeepClosed": true,
-    "balconyGlass": false,
-    "reason": "Out all day: closes the bedroom curtain at night and keeps it shut on hot days so the room is not an oven at 19:00."
-  },
-  "building": {
-    "completedYear": 2007,
-    "storeys": 18,
-    "floor": 13,
-    "spacing": 1.0,
-    "source": "drawn, seed 901"
   }
 }
