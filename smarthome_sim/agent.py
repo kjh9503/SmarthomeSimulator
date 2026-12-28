@@ -925,12 +925,12 @@ class AgentRunner:
                   or (cmd == "setPercent" and xs and isinstance(xs[0], (int, float)) and xs[0] > 0))
         return PLAN_MIN[d.type] if on else None
 
-    def next_plan(self, t, task=None, sleep=True):
-        """earliest planned time >= t at which the person leaves home or goes to sleep (sleep=False: leaves home only): today's daily rules (their minute
+    def next_plan(self, t, task=None, sleep=True, leaving=True):
+        """earliest planned time >= t at which the person leaves home or goes to sleep (sleep / leaving False: that one is not looked at): today's daily rules (their minute
         is drawn now if their window has not opened yet, the same way the trigger draws it) and running tasks"""
         S, best = self.S, None
         self.plan_src = None
-        leaves = lambda acts: any((x["do"] == "person.travel" and S["place"] == "home" and not S["trip"]
+        leaves = lambda acts: any((leaving and x["do"] == "person.travel" and S["place"] == "home" and not S["trip"]
                                    and (x.get("args") or {}).get("to") != "home") or (sleep and x["do"] == "phone.sleep") for x in acts)
         d0 = start_of_day(t)
         this_minute = self.minute_ms  # a rule due in this minute counts, even if its second has passed
@@ -975,7 +975,9 @@ class AgentRunner:
                 best, self.plan_src = t, dict(kind="sameRule", rule=task["b"]["id"])
         return best
 
-    def leaving_soon(self, a, task):
+    def leaving_soon(self, a, task, stays=()):
+        """switching on is not worth it: the person leaves home or goes to sleep within the device's minimum time. stays: the
+        moments ("sleep", "leaving") at which this person's habit keeps the device on anyway (2026-12-28)"""
         if a.get("keepOn"):  # meant to stay on while away or asleep
             return False
         m = self.turn_on_minutes(a)
@@ -983,7 +985,7 @@ class AgentRunner:
             return False
         t = self.now()
         # set to switch itself off (2026-12-28): fine just before sleep, but not a reason to switch it on just before leaving
-        p = self.next_plan(t, task, sleep=not (a.get("revert") or {}).get("byDevice"))
+        p = self.next_plan(t, task, sleep=not (a.get("revert") or {}).get("byDevice") and "sleep" not in stays, leaving="leaving" not in stays)
         skip = p is not None and p - t < m * MIN_MS
         ar = a.get("args") or {}
         dev = self.dev_id(ar["device"]) if ar.get("device") else a["do"]
@@ -1023,7 +1025,7 @@ class AgentRunner:
         sp = d.get("thermostatHeatingSetpoint", "heatingSetpoint")
         if mode == "off" and self.sim.house.env.rooms[d.roomId]["temperature"] < comfort - HEAT_ON_BELOW_K:
             on = dict(do="home.command", args=dict(device=d.id, capability="thermostatMode", command="setThermostatMode", args=["heat"]))
-            if self.leaving_soon(on, None):
+            if self.leaving_soon(on, None, [m for m in ("sleep", "leaving") if self.heat_act(m, t) != "off"]):
                 return
             if sp != comfort:
                 self.heat_cmd(d, "setHeatingSetpoint", "thermostatHeatingSetpoint", [comfort])
@@ -1032,6 +1034,14 @@ class AgentRunner:
         elif mode == "heat" and sp != comfort:
             if self.heat_cmd(d, "setHeatingSetpoint", "thermostatHeatingSetpoint", [comfort])["result"] == "done":
                 self.heat_stats["setpoint"] += 1
+
+    def heat_act(self, moment, t):
+        """keep / lower / off: what the person does with the heating at "sleep" or "leaving" (leaving: kept on when it is
+        colder outside than keepWhenOutdoorBelowC)"""
+        rule = self.heat[moment]
+        if moment == "leaving" and rule.get("keepWhenOutdoorBelowC") is not None and outdoor_at(t)["temperature"] < rule["keepWhenOutdoorBelowC"]:
+            return "keep"
+        return rule["action"]
 
     def heating_season_end(self, t):
         """after HEAT_END_DAYS warm days in a row the person switches off whatever heating is still on (2026-12-24; before,
@@ -1049,9 +1059,7 @@ class AgentRunner:
         if not H:
             return
         rule = H["sleep"] if moment == "bedtime" else H["leaving"]
-        act = rule["action"]
-        if moment == "leaving" and rule.get("keepWhenOutdoorBelowC") is not None and outdoor_at(t)["temperature"] < rule["keepWhenOutdoorBelowC"]:
-            act = "keep"
+        act = self.heat_act("sleep" if moment == "bedtime" else "leaving", t)
         for d in self.sim.house.devices.values():
             if d.type != "floor_heating" or d.get("thermostatMode", "thermostatMode") != "heat":
                 continue
@@ -1100,7 +1108,7 @@ class AgentRunner:
         running, sp = unit_on(d), d.get("thermostatCoolingSetpoint", "coolingSetpoint")
         if not running and self.sim.house.env.rooms[d.roomId]["temperature"] >= C["onAboveC"]:
             on = dict(do="home.command", args=dict(device=d.id, capability="switch", command="on", args=[]))
-            if self.leaving_soon(on, None):
+            if self.leaving_soon(on, None, [m for m in ("sleep", "leaving") if C[m] == "keep"]):
                 return
             w = self.win_dev(d.roomId)
             if w is not None and self.win_is_open(w) and self.win_set(w, "closed")["result"] == "done":
@@ -1514,7 +1522,8 @@ class AgentRunner:
                     self.win_stats["closedHotOutside"] += 1
             elif W.get("summerOpen") and not cooling and temp >= W["openAboveC"] and out["temperature"] < temp - 1:
                 a = dict(do="home.record", args=dict(device=d.id, capability="contactSensor", attribute="contact", value="open"))
-                if not self.leaving_soon(a, None):
+                night = W.get("sleepOpen") and out["meanTemperature"] >= HEAT_SEASON_MEAN_C and out["weather"] not in ("rain", "snow")
+                if not self.leaving_soon(a, None, ("sleep",) if night else ()):
                     if self.win_set(d, "open")["result"] == "done":
                         self.win_hot[d.id] = t
                         self.win_stats["hotOpen"] += 1

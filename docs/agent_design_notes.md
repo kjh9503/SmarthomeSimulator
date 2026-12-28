@@ -1062,6 +1062,14 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   off after 40 min 6 of 6 times, 4 of them asleep; ground truth `done_by_device`. No profile uses it yet: when a person takes the timer instead of switching off (cooling at bedtime, TV on the
   sofa) belongs to the agent (open_tasks 28). p63_a stays switched off by the person.
 
+- Switching on just before leaving or sleep: the habit decides (2026-12-28, found through the user's question). The minimum-time
+  rule (30 min for heating) also stopped people whose habit is to keep the heating on while away or asleep. Now a planned
+  departure or sleep only counts if the habit switches the device off at that moment: heating (keep / lower, or keep below
+  keepWhenOutdoorBelowC), cooling (keep), and a window opened for heat by someone who sleeps with it open. One year, before -> after:
+  heating switch-ons skipped 063 262 -> 0, office 315 -> 129, remote 182 -> 26, retiree 83 -> 63; heating kWh/m2 063 26.4 -> 28.6,
+  office 66.9 -> 69.8, remote 64.6 -> 67.5, retiree 82.6 -> 82.7. The 30 minutes stay an assumption. Not there yet: switching
+  the heating on from the phone on the way home; deciding on the spot (agent stage).
+
 ## 13. Open tasks
 
 See `docs/open_tasks.md` (rewritten 2026-12-23).
