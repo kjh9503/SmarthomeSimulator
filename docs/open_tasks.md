@@ -35,6 +35,10 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
    has no mark for them).
 9. Wifi router `connectedDevices` is our own attribute name: to be marked in the docs (agreed, not done).
 
+31. One map for everybody (found 2026-12-28): phone.py PLACES holds one home and one place of each kind at fixed coordinates (the only
+    market is 10.5 km from home, the library about 11 km from the campus), so all 100 people would live at one address and use the
+    same places, near or far. Not decided.
+
 ## Person behaviour
 
 10. Laundry happens about half as often as drawn (063: 2 a week drawn, 57 washes a year): a wash slot (weekend morning,
@@ -81,10 +85,13 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     reading sampled days.
 28. When a person sets a device to switch itself off instead of switching it off (cooling at bedtime, TV on the sofa): the function is
     there (8), nobody uses it; share of people and nights to look for.
-30. Done 2026-12-28. test_retiree did not sleep on 34 nights a year. The cause first given here (out at bedtime, no later bedtime
-    rule) was wrong: they walked 132 min to the market, arrived after the drawn minute of the way home and stayed there until the
-    next day. Fixed in the profile, with a check before (check_profile.py, check_trips) and after a run (check_habits.py, NIGHT, OUT).
-    Left: 063 walks 139 min from campus to the library (r_campus_to_library, warned about, not changed).
+30. FIRST TASK OF THE AGENT STAGE (user, 2026-12-28). The agent does not decide: it runs separate rules at drawn times. When something
+    ends or changes, nothing looks at the time, the place, the distance and why the person is there to choose what comes next.
+    Seen as: test_retiree walked 132 min to the market (walk or bus drawn 50:50, distance not looked at), missed the minute of the
+    way home and stood there until the next day, 34 nights a year; 063 walks 139 min from campus to the library; TV off and on
+    again after 11 s; heating switched on just before leaving. The profile rules and checks of 2026-12-28 (way home after the
+    arrival, later bedtime, check_trips, NIGHT, OUT) are a stopgap, not the solution. Next: compare ways to build the deciding and
+    agree on one before any code. No more single rules for single symptoms.
 29. `pipeline/structured_examples.json` ex3 uses a living-room speaker, a device the simulator no longer has: the validator rejects it.
 23. Optional appliances (humidifier, oven, purifier, robot vacuum, air conditioner): ownership is only a free-text line in
     `notes`, and the test profiles have none. To make it a field the checker and the engine can read.
