@@ -7,6 +7,7 @@ every name against vocabulary.json (same checks as validate_patterns.py, each {"
 and each kind 'pattern' behaviour's embedded structured pattern with validate_patterns.py's checks.
 Exit code 1 if any ERROR.
 """
+import datetime
 import json, sys, os, copy, itertools
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -173,6 +174,10 @@ def check_trips(prof):
 def check_calendar(prof):
     """can every calendar condition find an event, and do the profile's own entries make sense?"""
     out, own = [], prof.get("calendar") or []
+    from smarthome_sim.holidays import BY_YEAR
+    a = datetime.date.fromisoformat(prof["simulation"]["startDate"])
+    for y in {a.year, (a + datetime.timedelta(days=prof["simulation"]["days"] - 1)).year} - set(BY_YEAR):
+        out.append(("ERROR", "simulation", f"no public holidays listed for {y}: add them to smarthome_sim/holidays.py"))
     adds = [a["args"] for b in prof["behaviours"] for a in b["actions"] if a["do"] == "phone.calendarAdd"]
     titles = [x["title"] for x in own] + [str(t) for a in adds for t in options(a.get("title", ""))]
     for x in own:

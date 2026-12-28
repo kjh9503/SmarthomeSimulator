@@ -47,6 +47,8 @@ with its own off checks (off_rules.json).
 meeting the office puts in; without it, it was there before the log begins)}. What the person adds is the action phone.calendarAdd with `begin`
 {inDays, at}, {weekday, weeks, at} (weeks 1 = next week) or {date, at}, and optional `repeat` {days, until}. Every calendar condition needs an event with
 its title.
+Public holidays are in the phone already: on them `weekdays` rules rest and `weekends` rules run, and repeating events on weekdays or in the Work
+calendar are left out (`onHolidays`: true keeps one). A person who works on holidays (shop, hospital, ...) gets `worksOnHolidays`: true.
 
 **Trips and bedtime.** Every place the person goes to needs a way onward. Start the way home from the arrival, not from a clock
 time (the trip may take longer than you think):

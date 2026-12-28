@@ -61,6 +61,39 @@ class Phone(unittest.TestCase):
         self.assertEqual(set(log[2]["payload"]), {"eventId", "action", "title", "begin", "end", "allDay", "location", "calendar"})
 
 
+class Holidays(unittest.TestCase):
+    """office worker, 13-20 February 2026: Seollal is Monday 16 to Wednesday 18"""
+    def off(self, **more):
+        with open(os.path.join(ROOT, "profiles", "test_office.json"), encoding="utf-8") as f:
+            P = json.load(f)
+        P["simulation"].update(startDate="2026-02-13", days=8)
+        P["calendar"] = [dict(title="Work shift", calendar="Work", start="09:00", durationMinutes=540, days="weekdays"),
+                         dict(title="Vitamins", start="21:00", durationMinutes=5, days="all")]
+        P.update(more)
+        with tempfile.TemporaryDirectory() as d:
+            r = AgentRunner(P, d, log=lambda *a: None)
+            s = r.run()
+            with open(os.path.join(d, "phone_log.jsonl"), encoding="utf-8") as f:
+                cal = [e for e in map(json.loads, f) if e["type"] == "CALENDAR"]
+        n = lambda w: sum(e["title"] == w for e in cal)
+        self.assertEqual({e["source"] for e in cal}, {"Work", "Personal"})  # the holidays themselves give no line
+        return s["behaviours"]["r_to_office"]["followed"], n("Work shift"), n("Vitamins"), r
+
+    def test_day_off(self):
+        went, shifts, vitamins, r = self.off()
+        self.assertEqual((went, shifts, vitamins), (3, 3, 8))  # Friday, Thursday, Friday
+        d = lambda x: local_ms(2026, 1, x, 12)
+        self.assertEqual([r.day_ok("weekdays", d(x)) for x in (16, 19)], [False, True])
+        self.assertEqual([r.day_ok("weekends", d(x)) for x in (16, 19)], [True, False])
+        self.assertTrue(r.day_ok(["mon"], d(16)))
+        c = lambda **k: r.calendar_cond(dict(kind="calendar", **k), d(17))
+        self.assertTrue(c(relation="today", titleContains="Seollal"))
+        self.assertTrue(c(relation="first_tomorrow_from", time="20:00"))  # the holiday is not "tomorrow's first event"
+
+    def test_works_on_holidays(self):
+        self.assertEqual(self.off(worksOnHolidays=True)[:3], (6, 6, 8))
+
+
 class Agent(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -173,14 +173,15 @@ def date_day(s):
     return day_index(local_ms(int(s[:4]), int(s[5:7]) - 1, int(s[8:10])))
 
 
-def day_ok(days, t):
+def day_ok(days, t, holiday=False):
+    """holiday: a public holiday counts as a weekend day, not as a weekday; rules that name days (mon, tue, ...) do not look at it"""
     if not days or days == "all":
         return True
     w = DOW[fields(t)[6]]
     if days == "weekdays":
-        return w not in ("sat", "sun")
+        return w not in ("sat", "sun") and not holiday
     if days == "weekends":
-        return w in ("sat", "sun")
+        return w in ("sat", "sun") or holiday
     return w in days
 
 
@@ -507,6 +508,13 @@ class AgentRunner:
                     bluetooth=list(S["bt"]), wifi=S["wifi"], foregroundApp=S["foreground"]).get(f) if f != "media.state" else \
             (S["media"]["state"] if S["media"] else "STOPPED")
 
+    def holiday(self, t):
+        """a public holiday in the phone's calendar on which this person is off"""
+        return day_index(t) in self.phone.holidays and not self.P.get("worksOnHolidays")
+
+    def day_ok(self, days, t):
+        return day_ok(days, t, self.holiday(t))
+
     def calendar_cond(self, c, t):
         """an event that fits the title, place, number in the title and length asked for, seen from t"""
         ph, rel = self.phone, c["relation"]
@@ -515,6 +523,8 @@ class AgentRunner:
 
         def fits(x):
             b, e, ev = x
+            if ev.get("allDay") and not c.get("titleContains"):
+                return False  # "any event" does not mean the holidays
             n = re.search(r"\d+", str(ev["title"])) if c.get("numberInTitle") else None
             return (any(w in str(ev["title"]).lower() for w in words) and str(c.get("locationContains") or "").lower() in str(ev["location"]).lower()
                     and (not c.get("numberInTitle") or n is not None and cmp(int(n.group()), c["numberInTitle"]["op"], c["numberInTitle"]["value"]))
@@ -559,7 +569,10 @@ class AgentRunner:
         come in at that time (a meeting the office puts in: an ADD line, no app); the others were there before the log begins"""
         self.cal_arrives = []
         for x in self.P.get("calendar") or []:
-            rep = dict(days=x["days"], until=date_day(x["until"]) if x.get("until") else None) if "days" in x else None
+            rep = None
+            if "days" in x:  # work leaves out public holidays (no data: our assumption), unless the person works then
+                off = not x.get("onHolidays", self.P.get("worksOnHolidays") or not (x["days"] == "weekdays" or x.get("calendar") == "Work"))
+                rep = dict(days=x["days"], until=date_day(x["until"]) if x.get("until") else None, skipHolidays=off)
             b = day_ms(date_day(x["date"] if "date" in x else x.get("from") or self.P["simulation"]["startDate"])) + hhmm(x["start"]) * MIN_MS
             a = (x["title"], b, b + int(x["durationMinutes"]) * MIN_MS, x.get("location") or "", x.get("calendar") or "Personal", rep)
             if x.get("arrives"):
@@ -593,7 +606,7 @@ class AgentRunner:
         if k == "time":
             return window_day(c["window"], t) is not None
         if k == "day":
-            return day_ok(c["days"], t)
+            return self.day_ok(c["days"], t)
         if k == "month":
             return month_ok(c["months"], t)
         if k == "place":
@@ -864,7 +877,7 @@ class AgentRunner:
         elif do in ("phone.calendarUpdate", "phone.calendarDelete"):
             # the next occurrence of the first event that fits, or with series: true the whole repeating event
             word = str(args.get("titleContains")).lower()
-            evs = sorted((n[0], ev["eventId"], n[1], ev) for ev in S["calendar"].values() if word in str(ev["title"]).lower()
+            evs = sorted((n[0], ev["eventId"], n[1], ev) for ev in S["calendar"].values() if not ev.get("allDay") and word in str(ev["title"]).lower()
                          for n in [ph.calendar_next(ev, t)] if n)
             if not evs:
                 out = dict(result="no_change")
@@ -1022,7 +1035,7 @@ class AgentRunner:
                     continue
             elif not dl or dl["dk"] != day_key(d0):
                 f, to = hhmm(tr["window"]["from"]), hhmm(tr["window"]["to"])
-                if d0 + f * MIN_MS <= t or not day_ok(tr.get("days"), d0) or not month_ok(tr.get("months"), d0):
+                if d0 + f * MIN_MS <= t or not self.day_ok(tr.get("days"), d0) or not month_ok(tr.get("months"), d0):
                     continue  # not today
                 ln = (to - f + 1440) % 1440 + 1
                 dl = st["daily"] = dict(dk=day_key(d0), day=d0, at=d0 + (f + int(self.rnd.random() * ln)) * MIN_MS,
@@ -1262,7 +1275,7 @@ class AgentRunner:
         if self.unloading():
             return
         room = S["room"]
-        days = "weekends" if day_ok("weekends", t) else "weekdays"
+        days = "weekends" if self.day_ok("weekends", t) else "weekdays"
         weights = {}
         for role, w in H[days][self.home_band(t)].items():
             r = self.real_room(role)
@@ -2553,7 +2566,7 @@ class AgentRunner:
                 if tr["kind"] == "time_window":
                     st["tw"] = None
                 continue
-            if not day_ok(tr.get("days"), day) or not month_ok(tr.get("months"), day):
+            if not self.day_ok(tr.get("days"), day) or not month_ok(tr.get("months"), day):
                 continue
             dk = day_key(day)
             if tr["kind"] == "time_window":

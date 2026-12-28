@@ -40,6 +40,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     supermarket, a cafe or a restaurant (nearest one now); subway stations and bus stops (walking times are the same for all).
 32. Once a year (test_office 2026-06-12 23:48:50) the lamp goes off in the same second as the sleep begins (check_order M8).
 
+33. Days off besides public holidays (done 2026-12-28): no days of leave for workers, no vacation for students (063 goes to campus 225 days a year).
+
 ## Person behaviour
 
 10. Laundry happens about half as often as drawn (063: 2 a week drawn, 57 washes a year): a wash slot (weekend morning,
@@ -64,7 +66,7 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     which events each person has, from the persona (66 patterns need one: 50 "starts within N minutes / before", 13 "now going on", 2 "today's
     begins by HH:MM", 1 "tomorrow's first"; 15 of them need a detail in the title or location: 005a 005b 008b 009b 010a 010b 013b 014a 016b 017b
     021b 027b 030b 047b 048a); the `prerequisites` of structured patterns have to become `calendar` entries of the profile; rare in ordinary life (limit 20
-    a year, item 20): 015c and 022b flight, 027b dentist, 039a hospital; public holidays.
+    a year, item 20): 015c and 022b flight, 027b dentist, 039a hospital.
 16. Incoming phone events: the simulator can post notifications, ringing calls and SMS, but nothing triggers them.
     Agreed 2026-12-28: they come from outside, like the weather; the agent decides what to do with them. Evidence
     collected in phone_events_evidence.md; no amounts decided yet.
@@ -80,7 +82,7 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 21. Left of the sun (done 2026-12-27): no shade from the wall round windows without a balcony (summer noon 1,041 lux in the office
     living room), ground and top floors without extra heat loss, floor heating water 40 C in newer flats.
 
-26. p63_a is true 18-24 times a year (5 seeds, mean 20.6): on the agreed limit of 20. Decide when the patterns are structured.
+26. p63_a is true 18-24 times a year (5 seeds, mean 20.6; 21 with own places and holidays, one seed): on the agreed limit of 20. Decide when the patterns are structured.
 25. Agent: once a year (test_remote 2026-01-09 13:02:53) SmartThings goes to the background in the same second it was opened and the
     command follows with the app closed (check_order F2).
 

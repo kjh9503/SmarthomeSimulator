@@ -235,9 +235,17 @@
           "arrives": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "onHolidays": {
+            "type": "boolean",
+            "description": "does a repeating event also fall on public holidays? Default: no for days \"weekdays\" and for the Work calendar, yes otherwise"
           }
         }
       }
+    },
+    "worksOnHolidays": {
+      "type": "boolean",
+      "description": "true for a person who works on public holidays (shop, hospital, ...): their weekdays and weekends then ignore holidays. Default false: on a public holiday weekend rules run and weekday rules do not."
     },
     "phoneHabits": {
       "type": "object",

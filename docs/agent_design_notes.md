@@ -1119,8 +1119,16 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   title or location: the received format has no field for them and is not changed. check_profile.py refuses a calendar condition without an
   event. Tests: tests/test_calendar.py. [ours] profiles without a calendar: logs identical (063, retiree, 30 days). test_office with five repeating
   events, 1 year, conditions of real patterns: 001a true 261 times, 002a 104, 013b 52, 017a 33; 0 order errors.
-  Not modelled: public holidays (a weekday event falls on them too), all-day events, a second reminder some minutes before. Which events a
+  Not modelled: whole-day events of the person's own, a second reminder some minutes before. Which events a
   person has comes with the personas.
+- Public holidays (2026-12-28, agreed). The phone's calendar holds the 22 public holidays of 2026 as whole-day events of their own calendar
+  (smarthome_sim/holidays.py; 16 fall on Monday to Friday). They give no log line: they were there before the log and have no start reminder. The agent
+  counts a holiday as a weekend day: rules and patterns "on weekdays" do not run, "on weekends" run, also for laundry and the home base; rules that
+  name days (mon, tue, ...) are not touched. Repeating calendar events on weekdays or in the Work calendar leave holidays out [assume: no data], `onHolidays`
+  changes one of them, `worksOnHolidays` in the profile is for people who work then. [ours, 1 year, before -> after] days to campus / office / of
+  work at home: 063 235 -> 225, office 255 -> 237, remote 251 -> 233; hours away on the 16 holidays a day: 063 10.8 -> 3.1, office 12.3 -> 2.9, remote 0.9 ->
+  4.5; heating 28.8 -> 28.6, 68.0 -> 70.4, 67.4 -> 67.5, 86.0 -> 84.9 kWh/m2; p63_a true 25 -> 21, followed 23 -> 19 (one seed); 0 order errors, no night without
+  sleep. Seen: no days of leave, and 063, a student, goes to campus all year without a vacation (open task 33).
 
 ## 13. Open tasks
 

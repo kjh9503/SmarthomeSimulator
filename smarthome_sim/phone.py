@@ -5,7 +5,8 @@ Ported from smarthome-sim.html (class Phone); all rates are the simulator's choi
 import bisect
 import math
 
-from .timeutil import DAY_MS, MIN_MS, day_index, fields, hours, local_ms, js_round, parse_iso
+from .timeutil import DAY_MS, MIN_MS, OFFSET_MS, day_index, fields, hours, local_ms, js_round, parse_iso
+from . import holidays
 from .weather import outdoor_at
 from .house import ROOM_LABEL, DEVICE_LABEL
 
@@ -165,7 +166,9 @@ def _num(v):
 
 
 def repeats_on(repeat, day):
-    """does a repeating event fall on this local day index?"""
+    """does a repeating event fall on this local day index? (skipHolidays: a shift or meeting the employer leaves out on public holidays)"""
+    if repeat.get("skipHolidays") and day in holidays.DAYS:
+        return False
     d, w = repeat["days"], ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[(day + 3) % 7]
     return d == "all" or (w not in ("sat", "sun") if d == "weekdays" else w in ("sat", "sun") if d == "weekends" else w in d)
 
@@ -236,8 +239,9 @@ NEEDS_AWAKE = dict(travel=1, move_room=1, set_activity=1, bt_connect=1, bt_disco
 
 class Phone:
     def __init__(self, sim, places=None):
-        # one person's own coordinates (profile `places`, pipeline/sample_places.py) over the shared ones
         self._cal_days = {}  # calendar_on, emptied when the calendar changes
+        self.holidays = holidays.DAYS  # local day index -> name
+        # one person's own coordinates (profile `places`, pipeline/sample_places.py) over the shared ones
         self.places = {k: dict(v, lat=places[k][0], lng=places[k][1]) if places and k in places else v for k, v in PLACES.items()}
         self.sim = sim
         self.events = []
@@ -246,6 +250,10 @@ class Phone:
                       asleep=False, sleepStart=None, exercise=None, foreground=None, media=None, call="IDLE",
                       installed=list(APPS), calendar={}, nextEventId=1, notifSeq=100, captureSeq=100000, trip=None,
                       heart=None, heartNoise=0, cadenceNoise=0, bpm=None)
+        for i, (d, name) in enumerate(sorted(self.holidays.items())):  # the holiday calendar every phone here has: whole-day events, read only
+            b = d * DAY_MS - OFFSET_MS
+            self.s["calendar"][100001 + i] = dict(eventId=100001 + i, title=name, begin=b, end=b + DAY_MS, location="", calendar=holidays.CALENDAR,
+                                                  repeat=None, moved={}, skipped=set(), allDay=True)
         self.apps = {k: dict(v) for k, v in APPS.items()}
         # screen: on when the person starts using the phone, off when a use ends (by hand with probability manualScreenOff,
         # else after screenTimeoutSeconds). Galaxy default timeout 30 s (Samsung support). Set per persona by the agent runner.
@@ -370,7 +378,7 @@ class Phone:
         while s["trip"] and t >= s["trip"]["legs"][s["trip"]["i"]]["end"]:
             self.next_leg(t)
         for b, e, ev in self.calendar_on(day_index(t)) if s["calendar"] else ():
-            if t - MIN_MS < b <= t:
+            if t - MIN_MS < b <= t and not ev.get("allDay"):  # a holiday gives no line: it was there before the log and has no start reminder
                 self.emit("CALENDAR", ev["calendar"], ev["title"], f"Event starting · {hm(b)} - {hm(e)}",
                           dict(eventId=ev["eventId"], action="REMINDER", title=ev["title"], begin=b, end=e, allDay=False,
                                location=ev["location"], calendar=ev["calendar"]), f"CALENDAR:REMINDER:{ev['eventId']}:{b}", t)

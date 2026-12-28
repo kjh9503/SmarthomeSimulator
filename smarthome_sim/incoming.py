@@ -8,7 +8,8 @@ import math
 import os
 import random
 
-from .timeutil import MIN_MS
+from .holidays import DAYS as HOLIDAYS
+from .timeutil import MIN_MS, day_index
 from .weather import day_weather, weather_state_at
 
 DAY_MS = 24 * 60 * MIN_MS
@@ -67,7 +68,7 @@ class Incoming:
         for name, x in self.s["streams"].items():
             r = random.Random(f"incoming-{self.seed}-{name}-{start}")
             sd = x["daySigma"]
-            weekend = ((start + 9 * 3600000) // DAY_MS + 3) % 7 >= 5
+            weekend = ((start + 9 * 3600000) // DAY_MS + 3) % 7 >= 5 or day_index(start) in HOLIDAYS
             mean = self.rate[name] * math.exp(sd * r.gauss(0, 1) - sd * sd / 2) * (x["weekendFactor"] if weekend else 1)
             for _ in range(poisson(r, mean / x["burst"]["mean"])):
                 h = r.choices(range(24), x["hourShare"])[0]
