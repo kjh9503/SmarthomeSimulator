@@ -62,6 +62,13 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     living alone 36.5% and 60 and over 41.8% neighbourhood supermarket; offline once a week 46.5%. 2024 survey: market 17.7%, 60 and over 27.7%
     (https://bravo.etoday.co.kr/view/atc_view/16590). So shopping goes to the supermarket or mart first, the market is a minority.
     The list of main parks (133) has only large ones: small parks of Nowon-gu still missing.
+    Trial 2026-12-28 (no engine code). The shop file's category "supermarket" (8,515) is mixed: 44% have names that do not say what they are, 5% are convenience
+    stores, 4% school and bath-house kiosks; by name 2,973 neighbourhood supermarkets, 262 chain ones, 50 large marts. Also mixed (45 names read each):
+    general hospital, swimming pool, home appliances; clean: pharmacy, clinic, dentist, cafe, hair salon, gym, petrol. Suwon, June 2012, asked in the shops,
+    901 people (https://koreascience.kr/article/JAKO201421260096956.pdf): on foot 84.5% chain supermarket / 72.9% market / 29.8% large mart, by car 10.2 / 4.3 /
+    46.2%; distance mean 1.26 / 2.42 / 4.85 km, on foot 0.46 / 0.66 / 0.91 km; visits a week. Always the nearest shop gives a straight-line mean of 1.05 km
+    (survey 1.52). Work: dong drawn by workers times a weight per 10-minute class so that the times follow the 2023 survey gives a straight-line mean of
+    8.2 km, median 7.0; not used for fitting: 8.5 km in the capital area 2025 (https://www.segye.com/newsView/20261224509535).
     Not covered by the shop file: traditional markets, cinemas, banks, post offices, churches (department stores and large marts can be read from building names).
 
 ## Person behaviour
