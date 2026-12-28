@@ -11,6 +11,7 @@ import time as _time
 
 from .simulator import Simulator, RESERVE_OFF
 from .phone import ST_ALERTS
+from .incoming import Incoming, load_settings
 from .timeutil import (DAY_MS, MIN_MS, fields, local_ms, start_of_day, iso_local, js_round)
 from .weather import outdoor_at
 from .formats import compact
@@ -229,7 +230,7 @@ def subset(a, b):
 
 
 class AgentRunner:
-    def __init__(self, profile, out_dir, days=None, seed=None, trace=False, off_rules=None, vocabulary=None, log=print, home_log=False, full_format=False):
+    def __init__(self, profile, out_dir, days=None, seed=None, trace=False, off_rules=None, vocabulary=None, log=print, home_log=False, full_format=False, incoming=None):
         self.P = profile
         self.out_dir = out_dir
         self.days = int(days or profile["simulation"]["days"])
@@ -325,6 +326,12 @@ class AgentRunner:
                                         _phoneUse=any(a["do"] == "phone.useApps" for a in acts)))
         self.day_mult_day, self.day_mult = -1, 1.0
         self._setup_start()
+        # what reaches the phone from outside (incoming.py): settings (dict or file), None = nothing comes in
+        self.inc_s = load_settings(incoming) if isinstance(incoming, str) else incoming
+        self.inc = Incoming(self.inc_s, self.seed, self.S["installed"]) if self.inc_s else None
+        self.inc_rnd = random.Random(f"answering-{self.seed}")  # apart from the person's other choices
+        self.inc_late, self.inc_calls, self.inc_call = [], [], None  # events seen from the next minute on; calls due; the call going on
+        self.inc_stats = dict(notifications={}, sms=0, calls=dict(rang=0, answered=0, notAnswered={}, lineBusy=0), talkMinutes=0.0)
         self._hooks()
         self.prev_person = self._snap()
 
@@ -765,6 +772,9 @@ class AgentRunner:
             out = done(ph.screen(args.get("on") in (True, "true")))
         elif do == "phone.openApp":
             out = done(ph.open_app(args["package"]))
+        elif do == "phone.closeApp" and self.inc_call is not None and self.inc_call.get("resume") and S["foreground"] == APP_FOR["call"]:
+            self.inc_call["resume"] = None  # on the phone: the app used before the call is not taken up again
+            out = dict(result="done")
         elif do == "phone.closeApp":
             out = done(ph.close_app())
         elif do == "phone.install":
@@ -1240,6 +1250,8 @@ class AgentRunner:
         the kitchen or a TV left on by a rule holds them; after an errand outside every activity room they wait
         errandMinutes first."""
         S = self.S
+        if self.inc_call is not None:
+            return  # on the phone: stays with what they were doing
         tv = self.sim.house.at("living_room", "tv")
         tv_on = tv is not None and tv.get("switch", "switch") == "on"
         if self.tv_was_on and not tv_on:
@@ -1834,10 +1846,15 @@ class AgentRunner:
             if c["at"] >= end:
                 break
             if not c.get("loose"):
-                self.due_loose(c["at"])  # an app closing before this event closes first
+                at = c["at"]
+                self.due_loose(at)  # an app closing before this event closes first
+                if c["at"] != at:  # a call from outside was answered just now: this chain waits until it is over
+                    continue
             self.sim.clock.set_to(c["at"])
             last = c["at"]
             _, kind, p = ev[c["i"]]
+            if kind == "ring":
+                self.ring(c)  # what follows is decided now: the rest of the call's events are added
             final = c["i"] == len(ev) - 1
             if final and not c.get("released"):
                 ph.chains -= 1
@@ -1851,6 +1868,8 @@ class AgentRunner:
                 self.after_step(task, p, r)
                 if task is None:
                     self.gt_step(None, p, r["result"])
+            elif kind in ("answer", "callEnd", "callAway"):
+                getattr(self, dict(answer="call_answer", callEnd="call_end", callAway="call_away")[kind])(c, p)
             elif kind == "close" or (kind == "closeIf" and self.S["foreground"] == p):
                 ph.close_app()
             elif kind == "closeIf" and final and self.S["screenOn"] and not self.S["foreground"]:
@@ -1875,6 +1894,119 @@ class AgentRunner:
         if k + 1 < len(events):
             self.loose_chains.append(dict(events=events[k + 1:], i=0, at=(last or self.now()) + int(events[k + 1][0]), loose=True))
         return c.get("result") or dict(result="done")
+
+    # ----- calls from outside -----
+    def incoming_minute(self, t):
+        """what comes in during this minute. Notifications and texts are written at their own second; the person can react to
+        them from the next minute on (never before they came). Calls ring after what the person has done this minute."""
+        for h, e in self.inc_late:
+            self.recent_phone.append(e)
+            self.happenings.append((h, e))
+        self.inc_late = []
+        due = self.inc.between(t, t + MIN_MS, start_of_day(t))
+        if not due:
+            return
+        hook, self.phone.on_emit = self.phone.on_emit, lambda e: self.inc_late.append(("phone", e))
+        for at, kind, d in due:
+            if kind == "notification":
+                self.phone.notify(d["package"], d["title"], d["text"], d["category"], at)
+                n = self.inc_stats["notifications"]
+                n[d["package"]] = n.get(d["package"], 0) + 1
+            elif kind == "sms":
+                self.phone.sms("INCOMING", at)
+                self.inc_stats["sms"] += 1
+            else:
+                self.inc_calls.append(at)
+        self.phone.on_emit = hook
+
+    def incoming_calls(self):
+        """the calls due this minute start to ring, in time order with the closing of apps (due_loose)"""
+        for at in self.inc_calls:
+            if self.inc_call is not None or self.S["call"] != "IDLE":  # the caller hears that the line is busy; the phone shows nothing
+                self.inc_stats["calls"]["lineBusy"] += 1
+                continue
+            self.phone.chains += 1
+            self.inc_call = dict(events=[[0, "ring", None]], i=0, at=max(at, self.minute_ms + (self.sec + 1) * 1000), loose=True)
+            self.loose_chains.append(self.inc_call)
+        self.inc_calls = []
+
+    def cannot_answer(self):
+        """why the person cannot pick up now: asleep, driving, in the shower; None if they can"""
+        S, sh = self.S, self.sim.house.env.shower
+        if S["asleep"]:
+            return "asleep"
+        if self.phone.driving:
+            return "driving"
+        if sh and S["place"] == "home" and not S["trip"] and sh[0] == S["room"] and self.now() < sh[1]:
+            return "shower"
+        return None
+
+    def ring(self, c):
+        """the phone rings: picked up after some seconds, or it stops ringing"""
+        A, r, st = self.inc_s["answering"], self.inc_rnd, self.inc_stats["calls"]
+        st["rang"] += 1
+        if self.phone.wake_screen(c["at"]):  # a ringing call lights the screen, whoever hears it
+            c["woke"] = True
+        self.phone.call("RINGING")
+        why = self.cannot_answer() or (None if r.random() < A["answer"] else "did not pick up")
+        if why:
+            c["why"] = why
+            c["events"].append([int(1000 * r.uniform(A["ringSeconds"]["min"], A["ringSeconds"]["max"])), "callEnd", None])
+        else:
+            k = A["talkSeconds"]
+            talk = int(max(2, min(k["max"], k["median"] * math.exp(k["sigma"] * r.gauss(0, 1)))) * 1000)
+            c["events"] += [[int(1000 * r.uniform(A["pickUpSeconds"]["min"], A["pickUpSeconds"]["max"])), "answer", talk], [talk, "callEnd", None], [1000, "callAway", None]]
+
+    def call_answer(self, c, talk):
+        """picked up: the Phone app comes to the front, whatever app was in use waits until the call is over"""
+        why = self.cannot_answer()
+        if why:  # fell asleep or drove off while it rang
+            c["why"] = why
+            c["events"][c["i"] + 1:] = [[1000, "callEnd", None]]
+            return
+        c["resume"] = self.S["foreground"]
+        wait = talk + 2000
+        for x in self.loose_chains:
+            if x is not c:
+                x["at"] += wait
+        for k in self.tasks:
+            if k.get("chain"):
+                k["chain"]["at"] += wait
+        self.phone.open_app(APP_FOR["call"])
+        self.phone.call("OFFHOOK")
+        c["talk"] = talk
+        self.inc_stats["calls"]["answered"] += 1
+        self.inc_stats["talkMinutes"] += talk / MIN_MS
+
+    def call_end(self, c, _):
+        """talked out, or the caller gave up"""
+        S = self.S
+        self.phone.call("IDLE")
+        if c.get("talk"):
+            return
+        n = self.inc_stats["calls"]["notAnswered"]
+        n[c["why"]] = n.get(c["why"], 0) + 1
+        self.inc_call = None
+        if c.get("woke") and S["screenOn"] and not S["foreground"] and not self.phone.in_chain and S["screenOffAt"] is None:
+            S["screenOffAt"] = c["at"] + 3000  # nobody touched it: dark again
+
+    def call_away(self, c, _):
+        """the phone is put away, or the app used before the call comes back"""
+        ph, S = self.phone, self.S
+        self.inc_call = None
+        if S["asleep"] or ph.driving:
+            ph.screen_off(c["at"])
+        elif S["foreground"] == APP_FOR["call"]:
+            if c.get("resume") and c["resume"] != APP_FOR["call"]:
+                ph.open_app(c["resume"])
+            else:
+                ph.close_app()
+        elif S["screenOn"] and not S["foreground"]:
+            ph.end_use(c["at"])
+
+    def waits_for_call(self, a):
+        """during a call from outside: no falling asleep, no other call, no stretch of phone use"""
+        return self.inc_call is not None and a["do"] in ("phone.sleep", "phone.call", "phone.useApps", "phone.openApp")
 
     def due_loose(self, to_ms):
         """run the rest of app tasks started outside a rule (closing the app) that falls before to_ms - the time of the
@@ -2193,7 +2325,7 @@ class AgentRunner:
                 continue
             if task["until"] and self.now() < task["until"]:
                 return
-            if self.minute_full(acts[task["i"]]):
+            if self.minute_full(acts[task["i"]]) or self.waits_for_call(acts[task["i"]]):
                 return
             if task["travelTo"]:
                 if self.S["trip"]:
@@ -2497,6 +2629,8 @@ class AgentRunner:
             if w != last_w:
                 self.happenings.append(("weather", dict(frm=last_w, to=w, **{"from": last_w})))
                 last_w = w
+            if self.inc:
+                self.incoming_minute(t)
             self.process_happenings()
             self.due_loose(t + self.sec * 1000 + 1)  # closes due by now (an app task late last minute)
             self.run_scheduled(t)
@@ -2516,6 +2650,8 @@ class AgentRunner:
             self.window_tick(t)
             self.curtain_tick(t)
             self.home_base_tick(t)
+            if self.inc_calls:
+                self.incoming_calls()
             self.due_loose(t + MIN_MS)  # the rest of this minute: closes after the person's last action
             self.maybe_glance(t)
             self.sim.clock.set_to(t)
@@ -2570,6 +2706,10 @@ class AgentRunner:
                                    medianHoursToDry=(sorted(self.dry_stats["hoursToDry"])[len(self.dry_stats["hoursToDry"]) // 2] if self.dry_stats["hoursToDry"] else None)),
                        ventilation=dict(habits=self.vent, hoursInHeatingSeason=round(self.vent_minutes["season"] / 60), hoursOtherwise=round(self.vent_minutes["other"] / 60)),
                        seconds=round(_time.time() - t0))
+        if self.inc:
+            summary["incoming"] = dict(self.inc_stats, placeholder=self.inc_s.get("placeholder", True), meanPerDay={k: round(v, 2) for k, v in self.inc.rate.items()})
+            if summary["incoming"]["placeholder"]:
+                self.print("NOTE: incoming calls, texts and notifications use PLACEHOLDER amounts: this log is not for the benchmark")
         with open(os.path.join(self.out_dir, "summary.json"), "w", encoding="utf-8") as f:
             json.dump(summary, f, indent=2, ensure_ascii=False)
             f.write("\n")

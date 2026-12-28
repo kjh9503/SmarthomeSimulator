@@ -60,6 +60,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 16. Incoming phone events: the simulator can post notifications, ringing calls and SMS, but nothing triggers them.
     Agreed 2026-12-28: they come from outside, like the weather; the agent decides what to do with them. Evidence
     collected in phone_events_evidence.md; no amounts decided yet.
+    Mechanism built 2026-12-28 (incoming.py, off by default, PLACEHOLDER amounts). Left: amounts and distributions (EmoPhone counts
+    after 4 January 2027), opening an app because of a notification, parcels, clear-weather notice.
 17. Time-of-day and seasonal probabilities: sources not looked for yet (deferred in October).
 18. 063 is a partial profile (written to test one pattern). A full LLM-written profile has not been tried end to end.
 
@@ -133,3 +135,5 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
   (2026-12-24).
 - Ventilation unit by minutes a day (2026-12-24); extract_vocabulary.py no longer reads the browser version; out-of-date
   README and 063 text (2026-12-24).
+30. test_retiree does not sleep on nights when they are out at bedtime (331 of 365 bedtimes happen): the profile has no later bedtime
+    rule like 063's r_bedtime_late. Found 2026-12-28; a profile check should catch it.

@@ -693,8 +693,8 @@ class Phone:
                   f"APP:{action}:{pkg}:{t}", t)
         return 1
 
-    def notify(self, pkg, title, text, category="msg"):
-        t = self.now()
+    def notify(self, pkg, title, text, category="msg", t=None):
+        t = self.now() if t is None else t
         self.s["notifSeq"] += 1
         key = f"0|{pkg}|{self.s['notifSeq']}|null|10001"
         self.emit("NOTIFICATION", pkg, title, text, dict(action="POSTED", packageName=pkg, key=key, postTime=t, isOngoing=False, isClearable=True,
@@ -709,8 +709,8 @@ class Phone:
         self.emit("TELEPHONY", "call", "Call", text, dict(kind="CALL", state=state), f"TEL:CALL:{state}:{t // 1000}", t)
         return 1
 
-    def sms(self, direction="INCOMING"):
-        t = self.now()
+    def sms(self, direction="INCOMING", t=None):
+        t = self.now() if t is None else t
         inc = direction == "INCOMING"
         self.emit("TELEPHONY", "sms", "SMS received" if inc else "SMS sent", "SMS arrived" if inc else "SMS sent", dict(kind="SMS", direction=direction),
                   f"TEL:SMS:{direction}:{t}", t)

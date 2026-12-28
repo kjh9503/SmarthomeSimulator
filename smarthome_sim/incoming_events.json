@@ -1,0 +1,144 @@
+{
+ "_status": "PLACEHOLDER. No number here is based on data yet. They only make the mechanism run. Do not use logs made with them in the benchmark. Evidence collected so far: docs/phone_events_evidence.md. Replace the numbers and set 'placeholder' to false once they are decided.",
+ "placeholder": true,
+ "_about": "perDay: a person's mean per day, lognormal between people (median, sigma), at most max. sharedBetweenStreams: how far one person's streams go together (0 = not at all, 1 = fully). daySigma: day-to-day variation within a person. weekendFactor: a weekend day against a weekday. hourShare: relative amount in each hour 0-23. burst: how many come together on average, and the seconds between them.",
+ "sharedBetweenStreams": 0.5,
+ "streams": {
+  "messenger": {
+   "kind": "notification",
+   "category": "msg",
+   "perDay": {
+    "median": 20,
+    "sigma": 1.0,
+    "max": 1000
+   },
+   "daySigma": 0.4,
+   "weekendFactor": 0.7,
+   "hourShare": [1.333, 1.333, 1.333, 1.333, 1.333, 1.333, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 5.667, 5.667, 5.667, 5.667, 5.667, 5.667, 5.167, 5.167, 5.167, 5.167, 5.167, 5.167],
+   "burst": {
+    "mean": 4,
+    "gapSeconds": {
+     "median": 10,
+     "sigma": 1.0
+    }
+   },
+   "packages": {
+    "com.kakao.talk": {
+     "weight": 1,
+     "titles": ["Hana Kim", "Minjun Lee", "Jiwoo Park", "Seoyeon Choi", "Family", "Team chat"]
+    }
+   },
+   "texts": ["New message", "Sent a photo", "Are you free tonight?", "OK", "See you later"]
+  },
+  "apps": {
+   "kind": "notification",
+   "category": "promo",
+   "perDay": {
+    "median": 10,
+    "sigma": 1.0,
+    "max": 300
+   },
+   "daySigma": 0.3,
+   "weekendFactor": 1.0,
+   "hourShare": [1.333, 1.333, 1.333, 1.333, 1.333, 1.333, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 5.667, 5.667, 5.667, 5.667, 5.667, 5.667, 5.167, 5.167, 5.167, 5.167, 5.167, 5.167],
+   "burst": {
+    "mean": 1,
+    "gapSeconds": {
+     "median": 60,
+     "sigma": 1.0
+    }
+   },
+   "packages": {
+    "com.instagram.android": {
+     "weight": 3,
+     "titles": ["Instagram"]
+    },
+    "com.google.android.youtube": {
+     "weight": 3,
+     "titles": ["YouTube"]
+    },
+    "com.android.chrome": {
+     "weight": 1,
+     "titles": ["News"]
+    },
+    "com.coupang.mobile": {
+     "weight": 3,
+     "titles": ["Coupang"]
+    },
+    "com.nhn.android.search": {
+     "weight": 2,
+     "titles": ["NAVER"]
+    }
+   },
+   "texts": ["Something new for you", "Today's picks"]
+  },
+  "sms": {
+   "kind": "sms",
+   "perDay": {
+    "median": 1,
+    "sigma": 0.7,
+    "max": 30
+   },
+   "daySigma": 0.3,
+   "weekendFactor": 0.7,
+   "hourShare": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+   "burst": {
+    "mean": 1,
+    "gapSeconds": {
+     "median": 60,
+     "sigma": 1.0
+    }
+   }
+  },
+  "call": {
+   "kind": "call",
+   "perDay": {
+    "median": 2,
+    "sigma": 0.8,
+    "max": 40
+   },
+   "daySigma": 0.3,
+   "weekendFactor": 0.7,
+   "hourShare": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+   "burst": {
+    "mean": 1,
+    "gapSeconds": {
+     "median": 60,
+     "sigma": 1.0
+    }
+   }
+  }
+ },
+ "rainNotice": {
+  "use": true,
+  "package": "com.sec.android.daemonapp",
+  "title": "Weather",
+  "category": "status",
+  "texts": {
+   "rain": "Rain expected soon",
+   "snow": "Snow expected soon"
+  },
+  "leadMinutes": {
+   "min": 10,
+   "max": 60
+  },
+  "dryGapMinutes": 60
+ },
+ "answering": {
+  "_about": "what the person does with a ringing call when nothing prevents it (agent.py)",
+  "answer": 0.8,
+  "pickUpSeconds": {
+   "min": 3,
+   "max": 15
+  },
+  "ringSeconds": {
+   "min": 15,
+   "max": 40
+  },
+  "talkSeconds": {
+   "median": 60,
+   "sigma": 1.0,
+   "max": 3600
+  }
+ }
+}

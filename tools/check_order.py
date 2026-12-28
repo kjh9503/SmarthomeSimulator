@@ -28,6 +28,7 @@ Rules (each counted separately; the log is read in file order, lines of the same
   F4  one app in the foreground at a time: another app comes to the foreground only after the last one went back.
   F3  an app in the foreground goes to the background at the latest when the screen turns off.
   F2  a SmartThings command from the app (actor channel 'mobile_app') only while the SmartThings app is in the foreground.
+  C1  calls: ringing or in call only from idle, in call -> ended; a call is picked up only while awake.
 Not checkable from the log alone: doors without sensors, hanging or taking in laundry.
 """
 import argparse, collections, datetime as dt, json, os, sys
@@ -93,6 +94,7 @@ def main():
     lock, door = None, None
     washer_run, to_dry, dryer_run = False, 0, False
     screen, fg = None, set()
+    call = "IDLE"
     for line in open(o.log, encoding="utf-8"):
         j = json.loads(line)
         t, typ, p = j["timestamp"], j["type"], j.get("payload", {})
@@ -128,6 +130,13 @@ def main():
                     for a in sorted(fg):
                         bad("F3", t, f"{a} still in the foreground when the screen turned off", key=a)
                     fg.clear()
+            continue
+        if typ == "TELEPHONY" and p.get("kind") == "CALL":
+            if p["state"] not in dict(IDLE=("RINGING", "OFFHOOK"), RINGING=("OFFHOOK", "IDLE"), OFFHOOK=("IDLE",))[call]:
+                bad("C1", t, f"call {p['state']} after {call}")
+            if p["state"] == "OFFHOOK" and asleep_at(t):
+                bad("C1", t, "picked up or called while asleep")
+            call = p["state"]
             continue
         if typ == "APP_USAGE":
             if p.get("action") == "FOREGROUND":
@@ -221,7 +230,7 @@ def main():
         if steps.get(h, 1) == 0:
             bad("M10", h, f"{n} move(s) between rooms in the hour, 0 steps")
     print(f"log: {o.log}\nhouse: {o.houseType}\n")
-    for r in ("L0", "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "P1", "H1", "D1", "A1", "F1", "F4", "F3", "F2"):
+    for r in ("L0", "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "P1", "H1", "D1", "A1", "F1", "F4", "F3", "F2", "C1"):
         print(f"{r}: {count[r]}")
         for k, v in detail[r].most_common(8):
             print(f"      {v:6d}  {k}")

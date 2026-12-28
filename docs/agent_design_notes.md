@@ -1070,6 +1070,19 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   office 66.9 -> 69.8, remote 64.6 -> 67.5, retiree 82.6 -> 82.7. The 30 minutes stay an assumption. Not there yet: switching
   the heating on from the phone on the way home; deciding on the spot (agent stage).
 
+- Calls, texts and notifications from outside: the mechanism (2026-12-28, agreed: they come from outside like the weather, the
+  agent decides what to do). `smarthome_sim/incoming.py` with its own random numbers; amounts only in
+  `smarthome_sim/incoming_events.json`, all PLACEHOLDERS (evidence: phone_events_evidence.md; nothing decided). Off by default;
+  `--incoming [file]` switches it on, and the summary and the console say that the log is not for the benchmark while `placeholder` is true.
+  - Notifications and texts: written at their own second whatever the person does; rules can react from the next minute on.
+  - Calls: RINGING -> OFFHOOK -> IDLE, or RINGING -> IDLE if not picked up. Not possible while asleep, driving or in the shower; otherwise with
+    probability `answering.answer`. A second call finds the line busy (no line in the log). The screen lights up. In a call the Phone app is in front, the
+    app used before waits and comes back; falling asleep, another call and new phone use wait until the call is over.
+  - Rain or snow notice of the weather app 10-60 min [placeholder] before a spell of the simulator's own weather begins; always right.
+  - Not modelled: no missed-call notification, no second waiting call, do-not-disturb, clear-weather notice, parcels, opening an app because of a
+    notification (needs the amounts), and a ringing phone does not wake anyone.
+  - Checks: tests/test_incoming.py (7 tests); check_order.py rule C1. Off: logs identical to before (063, retiree, 30 days).
+
 ## 13. Open tasks
 
 See `docs/open_tasks.md` (rewritten 2026-12-23).

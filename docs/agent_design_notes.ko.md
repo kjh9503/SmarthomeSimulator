@@ -390,6 +390,17 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
   office 315 → 129, remote 182 → 26, retiree 83 → 63; 난방 kWh/m² 063 26.4 → 28.6, office 66.9 → 69.8, remote 64.6 → 67.5, retiree 82.6 → 82.7.
   30분은 여전히 가정. 아직 없는 것: 집에 오는 길에 폰으로 미리 켜기, 그 자리에서 정하기(agent 단계).
 
+- 바깥에서 오는 전화·문자·알림: 구조 (2026-12-28 합의: 날씨처럼 바깥에서 오고, 어떻게 할지는 agent가 정함). `smarthome_sim/incoming.py`,
+  난수는 따로 씀. 양은 `smarthome_sim/incoming_events.json`에만 있고 모두 **임시값**(자료: phone_events_evidence.ko.md, 정한 값 없음). 기본은 꺼짐.
+  `--incoming [파일]`로 켜고, `placeholder`가 true인 동안은 요약과 화면에 벤치마크용이 아니라고 나옴.
+  - 알림·문자: 사람이 무엇을 하든 제 시각에 적힘. 규칙은 다음 분부터 반응할 수 있음.
+  - 전화: RINGING → OFFHOOK → IDLE, 못 받으면 RINGING → IDLE. 잘 때, 운전 중, 샤워 중에는 못 받고, 그 밖에는 `answering.answer` 확률로 받음.
+    통화 중에 온 전화는 통화 중으로 처리(로그 없음). 화면이 켜짐. 통화 중에는 전화 앱이 앞에 있고, 쓰던 앱은 기다렸다가 돌아옴. 잠들기, 다른 전화,
+    새 휴대폰 사용은 통화가 끝날 때까지 기다림.
+  - 비·눈 알림: 시뮬레이터 날씨에서 비가 시작하기 10–60분[임시값] 전에 날씨 앱이 알림. 항상 맞음.
+  - 아직 없음: 부재중 알림, 통화 중 대기, 방해 금지, 맑음 알림, 택배, 알림 때문에 앱 열기(양이 정해져야 함), 벨 소리에 깨기.
+  - 확인: tests/test_incoming.py(7개), check_order.py 규칙 C1. 끄면 이전과 로그가 같음(063, retiree, 30일).
+
 ## 13. 남은 과제
 
 `docs/open_tasks.md` 참고 (2026-12-23 다시 정리).
