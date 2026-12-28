@@ -357,7 +357,57 @@
       "type": "object",
       "description": "Written by pipeline/sample_building.py (year the flat was completed, storeys, floor, spacing to the block opposite); read by the engine for insulation, glass, air leakage and shade. Absent: the 2018 standard, half way up, spacing 1.0."
     },
-    "ventilationRanges": {"type": "object", "additionalProperties": false, "description": "Use of the flat's ventilation unit as weights chosen from the persona; pipeline/sample_ventilation_person.py draws ventilationHabits from them. The unit has no SmartThings capability: it writes no lines, only its effect on the rooms. Do not write ventilation routines.", "required": ["hoursPerDay", "winter"], "properties": {"hoursPerDay": {"type": "object", "additionalProperties": false, "properties": {"none": {"type": "number", "minimum": 0}, "under1": {"type": "number", "minimum": 0}, "1to2": {"type": "number", "minimum": 0}, "over2": {"type": "number", "minimum": 0}}}, "winter": {"type": "object", "additionalProperties": false, "properties": {"run": {"type": "number", "minimum": 0}, "off": {"type": "number", "minimum": 0}}}}},
+    "places": {
+      "type": "object",
+      "description": "Written by pipeline/sample_places.py: `at` = latitude and longitude of the person's home, office, campus, shops and other places in Seoul, `mainFoodShop` = where they buy most of their food (local_supermarket / chain_supermarket / large_mart / online / market; `grocery_store` is that shop). Absent: the coordinates shared by all in smarthome_sim/phone.py."
+    },
+    "ventilationRanges": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Use of the flat's ventilation unit as weights chosen from the persona; pipeline/sample_ventilation_person.py draws ventilationHabits from them. The unit has no SmartThings capability: it writes no lines, only its effect on the rooms. Do not write ventilation routines.",
+      "required": [
+        "hoursPerDay",
+        "winter"
+      ],
+      "properties": {
+        "hoursPerDay": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "none": {
+              "type": "number",
+              "minimum": 0
+            },
+            "under1": {
+              "type": "number",
+              "minimum": 0
+            },
+            "1to2": {
+              "type": "number",
+              "minimum": 0
+            },
+            "over2": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "winter": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "run": {
+              "type": "number",
+              "minimum": 0
+            },
+            "off": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
     "ventilationHabits": {
       "type": "object",
       "description": "Written by pipeline/sample_ventilation_person.py; read by the engine."
@@ -866,14 +916,43 @@
     "curtainHabits": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["bedroomCloseAt", "bedroomOpenAt", "hotDayKeepClosed", "balconyGlass", "reason"],
+      "required": [
+        "bedroomCloseAt",
+        "bedroomOpenAt",
+        "hotDayKeepClosed",
+        "balconyGlass",
+        "reason"
+      ],
       "description": "Bedroom curtains (2026-12-10): every bedroom has a smart curtain (logged); the person moves it by these habits, chosen by the LLM from the persona with common sense (no data). The living room curtain stays with the profile's own rules.",
       "properties": {
-        "bedroomCloseAt": {"type": "string", "enum": ["dark", "bedtime", "never"], "description": "dark: closed while in a bedroom after sunset; bedtime: the sleeping room's at bedtime; never"},
-        "bedroomOpenAt": {"type": "string", "enum": ["wake", "never"], "description": "wake: opened while in a bedroom in daylight; never: kept closed"},
-        "hotDayKeepClosed": {"type": "boolean", "description": "on hot days (outdoor daily mean 25 C or more) kept closed in daylight while in the room"},
-        "balconyGlass": {"type": "boolean", "description": "a curtain or blind on the balcony's outer glass, drawn with the living room curtain (flats with a real balcony)"},
-        "reason": {"type": "string"}
+        "bedroomCloseAt": {
+          "type": "string",
+          "enum": [
+            "dark",
+            "bedtime",
+            "never"
+          ],
+          "description": "dark: closed while in a bedroom after sunset; bedtime: the sleeping room's at bedtime; never"
+        },
+        "bedroomOpenAt": {
+          "type": "string",
+          "enum": [
+            "wake",
+            "never"
+          ],
+          "description": "wake: opened while in a bedroom in daylight; never: kept closed"
+        },
+        "hotDayKeepClosed": {
+          "type": "boolean",
+          "description": "on hot days (outdoor daily mean 25 C or more) kept closed in daylight while in the room"
+        },
+        "balconyGlass": {
+          "type": "boolean",
+          "description": "a curtain or blind on the balcony's outer glass, drawn with the living room curtain (flats with a real balcony)"
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     },
     "windowSensors": {

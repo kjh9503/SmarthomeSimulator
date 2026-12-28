@@ -14,7 +14,7 @@
     "study_room": "room2"
   },
   "phoneUseLevel": "light",
-  "notes": "TEST profile (no patterns): retired man in his late 60s living alone, morning walk in the park, market some days, much TV, early bed. Written by hand to test the engine; no data behind the choices.",
+  "notes": "TEST profile (no patterns): retired man in his late 60s living alone, morning walk in the park, food shopping some days, much TV, early bed. Written by hand to test the engine; no data behind the choices.",
   "windowSensors": {
     "rooms": [
       "living_room",
@@ -400,9 +400,9 @@
       "maxPerDay": 1
     },
     {
-      "id": "r_market",
+      "id": "r_shop",
       "kind": "routine",
-      "description": "To the market by bus some late mornings.",
+      "description": "Shopping for food some late mornings.",
       "trigger": {
         "kind": "daily",
         "window": {
@@ -432,18 +432,18 @@
         {
           "do": "person.travel",
           "args": {
-            "to": "market",
-            "mode": "bus"
+            "to": "grocery_store",
+            "mode": "walk"
           }
         }
       ],
-      "probability": 0.27,
+      "probability": 0.47,
       "maxPerDay": 1
     },
     {
-      "id": "r_market_back",
+      "id": "r_shop_back",
       "kind": "routine",
-      "description": "Home from the market.",
+      "description": "Home from shopping.",
       "trigger": {
         "kind": "event",
         "event": {
@@ -451,15 +451,15 @@
           "what": "arrive"
         },
         "delayMinutes": {
-          "min": 30,
-          "max": 80
+          "min": 15,
+          "max": 50
         }
       },
       "conditions": [
         {
           "kind": "place",
           "op": "is",
-          "place": "market"
+          "place": "grocery_store"
         }
       ],
       "actions": [
@@ -467,7 +467,7 @@
           "do": "person.travel",
           "args": {
             "to": "home",
-            "mode": "bus"
+            "mode": "walk"
           }
         }
       ],
@@ -477,7 +477,7 @@
     {
       "id": "r_errand",
       "kind": "routine",
-      "description": "Shop, clinic or bank nearby some late mornings.",
+      "description": "Clinic or bank nearby some late mornings.",
       "trigger": {
         "kind": "daily",
         "window": {
@@ -509,21 +509,15 @@
           "args": {
             "to": {
               "choice": [
-                "grocery_store",
                 "clinic",
                 "bank"
-              ],
-              "weights": [
-                3,
-                1,
-                1
               ]
             },
             "mode": "walk"
           }
         }
       ],
-      "probability": 0.33,
+      "probability": 0.25,
       "maxPerDay": 1
     },
     {
@@ -546,7 +540,6 @@
           "kind": "place",
           "op": "in",
           "place": [
-            "grocery_store",
             "clinic",
             "bank"
           ]
@@ -1882,6 +1875,145 @@
     "floor": 6,
     "spacing": 1.0,
     "source": "drawn, seed 903"
+  },
+  "places": {
+    "seed": 903,
+    "mainFoodShop": "online",
+    "at": {
+      "home": [
+        37.62653,
+        127.05173
+      ],
+      "office": [
+        37.59926,
+        127.07732
+      ],
+      "campus": [
+        37.61932,
+        127.05834
+      ],
+      "grocery_store": [
+        37.62562,
+        127.05128
+      ],
+      "friend_home": [
+        37.50246,
+        126.9585
+      ],
+      "parents_home": [
+        37.51791,
+        127.1361
+      ],
+      "bakery": [
+        37.62685,
+        127.05097
+      ],
+      "bank": [
+        37.62301,
+        127.0598
+      ],
+      "bar": [
+        37.62453,
+        127.0466
+      ],
+      "cafe": [
+        37.62562,
+        127.05128
+      ],
+      "cinema": [
+        37.63911,
+        127.06492
+      ],
+      "clinic": [
+        37.62685,
+        127.05097
+      ],
+      "convenience_store": [
+        37.62685,
+        127.05097
+      ],
+      "coworking": [
+        37.57473,
+        126.97902
+      ],
+      "dentist": [
+        37.62562,
+        127.05128
+      ],
+      "department_store": [
+        37.63911,
+        127.06492
+      ],
+      "electronics_store": [
+        37.64184,
+        127.02614
+      ],
+      "gas_station": [
+        37.62443,
+        127.05076
+      ],
+      "government_office": [
+        37.66871,
+        127.04713
+      ],
+      "gym": [
+        37.62295,
+        127.0484
+      ],
+      "hair_salon": [
+        37.62562,
+        127.05128
+      ],
+      "hospital": [
+        37.63611,
+        127.06969
+      ],
+      "hotel": [
+        37.60375,
+        127.06224
+      ],
+      "library": [
+        37.62864,
+        127.05612
+      ],
+      "mall": [
+        37.64129,
+        127.0679
+      ],
+      "market": [
+        37.61314,
+        127.02945
+      ],
+      "museum": [
+        37.57652,
+        126.98457
+      ],
+      "park": [
+        37.62835,
+        127.05754
+      ],
+      "pharmacy": [
+        37.62685,
+        127.05097
+      ],
+      "place_of_worship": [
+        37.63335,
+        127.05794
+      ],
+      "post_office": [
+        37.62403,
+        127.02844
+      ],
+      "restaurant": [
+        37.62562,
+        127.05128
+      ],
+      "swimming_pool": [
+        37.64292,
+        127.03877
+      ]
+    },
+    "source": "drawn from Seoul open data by pipeline/sample_places.py"
   },
   "phoneHabits": {
     "screenTimeoutSeconds": 60,

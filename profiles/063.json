@@ -719,7 +719,7 @@
           "do": "person.travel",
           "args": {
             "to": "library",
-            "mode": "walk"
+            "mode": "subway"
           }
         }
       ],
@@ -769,12 +769,16 @@
     {
       "id": "r_library_home",
       "kind": "routine",
-      "description": "Home from the library late in the evening.",
+      "description": "Home from the library in the evening, one to three hours after coming there.",
       "trigger": {
-        "kind": "daily",
-        "window": {
-          "from": "20:30",
-          "to": "22:30"
+        "kind": "event",
+        "event": {
+          "source": "person",
+          "what": "arrive"
+        },
+        "delayMinutes": {
+          "min": 60,
+          "max": 180
         }
       },
       "conditions": [
@@ -913,7 +917,7 @@
                 "cafe",
                 "park",
                 "mall",
-                "market",
+                "grocery_store",
                 "cinema",
                 "library"
               ],
@@ -962,7 +966,7 @@
             "cafe",
             "park",
             "mall",
-            "market",
+            "grocery_store",
             "cinema",
             "library"
           ]
@@ -992,7 +996,7 @@
     {
       "id": "r_sunday_run",
       "kind": "routine",
-      "description": "Some Sunday mornings: a run at the riverside park.",
+      "description": "Some Sunday mornings: a run in the park.",
       "trigger": {
         "kind": "daily",
         "window": {
@@ -1028,7 +1032,7 @@
         {
           "do": "person.travel",
           "args": {
-            "to": "river_park",
+            "to": "park",
             "mode": "walk"
           }
         },
@@ -3741,5 +3745,144 @@
     "floor": 8,
     "spacing": 0.8,
     "source": "drawn, seed 63"
+  },
+  "places": {
+    "seed": 63,
+    "mainFoodShop": "local_supermarket",
+    "at": {
+      "home": [
+        37.5836,
+        126.89608
+      ],
+      "office": [
+        37.51628,
+        126.89207
+      ],
+      "campus": [
+        37.58608,
+        127.0972
+      ],
+      "grocery_store": [
+        37.58507,
+        126.89718
+      ],
+      "friend_home": [
+        37.50729,
+        126.87657
+      ],
+      "parents_home": [
+        37.572,
+        126.91267
+      ],
+      "bakery": [
+        37.58469,
+        126.89412
+      ],
+      "bank": [
+        37.59583,
+        126.90913
+      ],
+      "bar": [
+        37.5832,
+        126.89504
+      ],
+      "cafe": [
+        37.58411,
+        126.8971
+      ],
+      "cinema": [
+        37.56829,
+        126.89728
+      ],
+      "clinic": [
+        37.58308,
+        126.89426
+      ],
+      "convenience_store": [
+        37.5827,
+        126.89496
+      ],
+      "coworking": [
+        37.55694,
+        126.92331
+      ],
+      "dentist": [
+        37.5819,
+        126.89662
+      ],
+      "department_store": [
+        37.60974,
+        126.92894
+      ],
+      "electronics_store": [
+        37.57828,
+        126.91042
+      ],
+      "gas_station": [
+        37.58116,
+        126.89785
+      ],
+      "government_office": [
+        37.56638,
+        126.90162
+      ],
+      "gym": [
+        37.58191,
+        126.89636
+      ],
+      "hair_salon": [
+        37.58275,
+        126.89537
+      ],
+      "hospital": [
+        37.56368,
+        126.94194
+      ],
+      "hotel": [
+        37.58236,
+        126.8867
+      ],
+      "library": [
+        37.58281,
+        126.90767
+      ],
+      "mall": [
+        37.52519,
+        126.92488
+      ],
+      "market": [
+        37.58147,
+        126.90506
+      ],
+      "museum": [
+        37.55961,
+        126.92506
+      ],
+      "park": [
+        37.58519,
+        126.89194
+      ],
+      "pharmacy": [
+        37.58267,
+        126.89506
+      ],
+      "place_of_worship": [
+        37.5856,
+        126.89944
+      ],
+      "post_office": [
+        37.55819,
+        126.90786
+      ],
+      "restaurant": [
+        37.58285,
+        126.89594
+      ],
+      "swimming_pool": [
+        37.56484,
+        126.87903
+      ]
+    },
+    "source": "drawn from Seoul open data by pipeline/sample_places.py"
   }
 }

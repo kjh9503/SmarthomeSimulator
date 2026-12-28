@@ -35,41 +35,10 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
    has no mark for them).
 9. Wifi router `connectedDevices` is our own attribute name: to be marked in the docs (agreed, not done).
 
-31. One map for everybody (found 2026-12-28): phone.py PLACES holds one home and one place of each kind at fixed coordinates (the only
-    market is 10.5 km from home, the library about 11 km from the campus), so all 100 people would live at one address and use the
-    same places, near or far. Not decided. Every phone log line carries the coordinates, so the log shows it.
-    Evidence collected 2026-12-28 (from web pages, not the original reports): one-way commute or school trip in Seoul 2023, share by 10 min: 0.6 / 13.3 / 21.3 / 25.6 /
-    18.0 / 7.6 / 9.0 / 2.1 / 2.4% (80+), mean 34.5 min (Seoul Institute, https://magazine.hankyung.com/business/article/202508113829b);
-    weekday trips of homemakers, students and people without work in Seoul, 2016 travel survey, straight line: shopping mean 1.52 km,
-    leisure 1.49, eating out 2.70, 70% start on foot; no median or spread given (https://kpaj.or.kr/_common/do.php?a=full&b=&bidx=1973&aidx=24060);
-    mode by distance to Seoul, 14 Jan 2025, walking left out: 1-4 km bus 44 / subway 22 / car 34%, 5-19 km 10 / 53 / 37%, 20-35 km 1 / 40 / 59%
-    (https://news.seoul.go.kr/gov/?p=573537). The statistics office's 17.3 km (2024) is there and back in 73.9 min: do not use as one way.
-    Real places with coordinates: shops of the whole country, quarterly, no limits on use (https://www.data.go.kr/data/15083033/fileData.do;
-    cannot be downloaded from the workspace). Going with homes and places from real data (user, 2026-12-28), then compare with the numbers above.
-    Files asked from the user (Seoul only): shops (Seoul file of 15083033); flats https://data.seoul.go.kr/dataList/OA-15818/S/1/datasetView.do
-    (coordinates not confirmed); workers per dong https://data.seoul.go.kr/dataList/DT201004C010014/S/2/datasetView.do; universities
-    https://www.data.go.kr/data/15138981/fileData.do; parks https://www.data.go.kr/data/15012890/standard.do; libraries
-    https://www.data.go.kr/data/15013109/standard.do. Still without a source: churches, friends' and parents' homes.
-    Received and checked 2026-12-28 (not in the repository): 552,422 shops, none outside Seoul, all 25 districts; 2,900 apartment complexes, 1,686,501 households,
-    40 without coordinates; 426 dongs with 5,772,456 workers (Yongsin-dong is split in two in the shop file); 52 campuses; 533 libraries (207 public);
-    1,787 parks, but only 4 in Nowon-gu: that district is missing. Households by completion up to 1994 / 2004 / 2014 / later: 28.0 / 32.3 / 20.0 / 19.5%, against
-    27.1 / 33.2 / 20.7 / 19 in sample_building.py. Straight line from 20,000 flats drawn by households to the nearest, median: convenience store 0.12 km,
-    internal medicine 0.22, cafe 0.12, gym 0.19, park 0.23, public library 0.62, general hospital 1.28; tens of shops of a kind within 1 km. A job drawn from
-    all of Seoul by workers is too far (median 11.9 km, 27% over 60 min by our subway, survey 13.5%): it has to be drawn with the commute times.
-    "market" came in with the first Python version and was put in 063 and test_retiree by us; none of the 235 patterns names a market (one has a grocery
-    pickup). Main place to buy food, first choice, 2026 survey (Korea Rural Economic Institute, http://www.foodnews.co.kr/news/articleView.html?idxno=121432,
-    search excerpt): neighbourhood supermarket or food mart 33.0, large mart 29.0, online 14.4, chain supermarket 11.9, traditional market 9.9%; people
-    living alone 36.5% and 60 and over 41.8% neighbourhood supermarket; offline once a week 46.5%. 2024 survey: market 17.7%, 60 and over 27.7%
-    (https://bravo.etoday.co.kr/view/atc_view/16590). So shopping goes to the supermarket or mart first, the market is a minority.
-    The list of main parks (133) has only large ones: small parks of Nowon-gu still missing.
-    Trial 2026-12-28 (no engine code). The shop file's category "supermarket" (8,515) is mixed: 44% have names that do not say what they are, 5% are convenience
-    stores, 4% school and bath-house kiosks; by name 2,973 neighbourhood supermarkets, 262 chain ones, 50 large marts. Also mixed (45 names read each):
-    general hospital, swimming pool, home appliances; clean: pharmacy, clinic, dentist, cafe, hair salon, gym, petrol. Suwon, June 2012, asked in the shops,
-    901 people (https://koreascience.kr/article/JAKO201421260096956.pdf): on foot 84.5% chain supermarket / 72.9% market / 29.8% large mart, by car 10.2 / 4.3 /
-    46.2%; distance mean 1.26 / 2.42 / 4.85 km, on foot 0.46 / 0.66 / 0.91 km; visits a week. Always the nearest shop gives a straight-line mean of 1.05 km
-    (survey 1.52). Work: dong drawn by workers times a weight per 10-minute class so that the times follow the 2023 survey gives a straight-line mean of
-    8.2 km, median 7.0; not used for fitting: 8.5 km in the capital area 2025 (https://www.segye.com/newsView/20261224509535).
-    Not covered by the shop file: traditional markets, cinemas, banks, post offices, churches (department stores and large marts can be read from building names).
+31. Places (done 2026-12-28, notes section 12: every person has their own home and places from Seoul open data). Left: small parks of Nowon-gu;
+    markets, banks, post offices, cinemas, churches only partly found; student numbers of the campuses; how far people go to a neighbourhood
+    supermarket, a cafe or a restaurant (nearest one now); subway stations and bus stops (walking times are the same for all).
+32. Once a year (test_office 2026-06-12 23:48:50) the lamp goes off in the same second as the sleep begins (check_order M8).
 
 ## Person behaviour
 
@@ -121,7 +90,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     ends or changes, nothing looks at the time, the place, the distance and why the person is there to choose what comes next.
     Seen as: test_retiree walked 132 min to the market (walk or bus drawn 50:50, distance not looked at), missed the minute of the
     way home and stood there until the next day, 34 nights a year; 063 walks 139 min from campus to the library; TV off and on
-    again after 11 s; heating switched on just before leaving. The profile rules and checks of 2026-12-28 (way home after the
+    again after 11 s; heating switched on just before leaving; subway to a cafe 100 m away (rides of under 1 km: 063 129 of 625 a year,
+    test_retiree 70 of 70), because the mode of travel is written in the rule. The profile rules and checks of 2026-12-28 (way home after the
     arrival, later bedtime, check_trips, NIGHT, OUT) are a stopgap, not the solution. Next: compare ways to build the deciding and
     agree on one before any code. No more single rules for single symptoms.
 29. `pipeline/structured_examples.json` ex3 uses a living-room speaker, a device the simulator no longer has: the validator rejects it.

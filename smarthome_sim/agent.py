@@ -245,7 +245,7 @@ class AgentRunner:
         y0, m0, d0 = (int(x) for x in profile["simulation"]["startDate"].split("-"))
         self.T0 = local_ms(y0, m0 - 1, d0)
         self.TEND = local_ms(y0, m0 - 1, d0 + self.days)
-        self.sim = Simulator(profile["variant"], self.T0, seed=self.seed * 7919 + 1)  # the simulator's own noise
+        self.sim = Simulator(profile["variant"], self.T0, seed=self.seed * 7919 + 1, places=(profile.get("places") or {}).get("at"))  # the simulator's own noise
         self.sim.set_window_sensors((profile.get("windowSensors") or {}).get("rooms"))
         self.sim.jump_to(self.T0)
         self.phone = self.sim.phone

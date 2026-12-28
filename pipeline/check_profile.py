@@ -80,11 +80,18 @@ def places_of(b):
     return None
 
 
+SAME_FOR_ALL = ("airport", "station", "stadium")  # one real place each
+
+
 def check_trips(prof):
     """does the person always get home again, and to bed? (2026-12-28: test_retiree walked 132 min to the market, came there after the
     drawn minute of the way home, and stood there until the next day, 34 times a year)"""
-    from smarthome_sim.phone import PLACES, TRAVEL_MODES, ROAD_FACTOR, km_between
+    from smarthome_sim.phone import PLACES as SHARED, TRAVEL_MODES, ROAD_FACTOR, km_between
     out, beh = [], prof["behaviours"]
+    own = (prof.get("places") or {}).get("at")
+    PLACES = {k: dict(v, lat=own[k][0], lng=own[k][1]) if own and k in own else v for k, v in SHARED.items()}
+    if not own:
+        out.append(("WARN", "-", "no places: home and every place at the coordinates shared by all; run pipeline/sample_places.py"))
 
     def ride(frm, to, mode):
         M, a, b = TRAVEL_MODES.get(mode), PLACES.get(frm), PLACES.get(to)
@@ -105,6 +112,9 @@ def check_trips(prof):
                 yield b
 
     for b, t in travels:
+        for to in {x for a in t for x in options(a["args"]["to"])} if own else ():
+            if to not in own and to not in SAME_FOR_ALL:
+                out.append(("ERROR", b["id"], f"{to} has no place of the person's own (no data): use another kind of place"))
         last = t[-1]["args"]  # a rule that travels on by itself (there and back) counts from its last trip
         if len(t) > 1 and options(last["to"]) == ["home"]:
             continue

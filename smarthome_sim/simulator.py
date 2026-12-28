@@ -7,7 +7,7 @@ import random
 from .timeutil import DAY_MS, MIN_MS, iso_local, start_of_day, js_round
 from .weather import outdoor_at
 from .house import (House, Neighbours, SPEC, ROOM_PROFILES, DEFAULT_VARIANT, PHYS, SENSOR_ATTRS, round_to, vapor_from_rh, OP_STATE, CYCLE_MINUTES, unit_on)
-from .phone import Phone, PLACES
+from .phone import Phone
 
 # background lines (2026-12-02: 0, was 500 from the browser simulator): N lines a day spread over the sensors, each
 # repeating the sensor's last value even when it did not change (reason "background"). Neither the reconstructed format
@@ -104,7 +104,7 @@ class Clock:
 
 
 class Simulator:
-    def __init__(self, variant=DEFAULT_VARIANT, start_ms=0, seed=0, spec=SPEC, background_per_day=DEFAULT_BACKGROUND_PER_DAY):
+    def __init__(self, variant=DEFAULT_VARIANT, start_ms=0, seed=0, spec=SPEC, background_per_day=DEFAULT_BACKGROUND_PER_DAY, places=None):
         self.spec = spec
         self.rng = random.Random(seed)
         self.log = EventLog()
@@ -118,7 +118,7 @@ class Simulator:
         self.pending = dict(raw=[], actions=[], openDay=None, rangeStart=None)
         self.last_saved, self.last_raw = {}, {}
         self.last_refusal = None
-        self.phone = Phone(self)
+        self.phone = Phone(self, places)
         self.house = House(variant, spec, start_ms)
         self.house.env.neighbours = Neighbours(seed)  # the flats above and below drift with this run's seed
         self.type = ROOM_PROFILES[variant]["houseType"]
@@ -151,7 +151,7 @@ class Simulator:
         if not router:
             return 0
         smart = sum(1 for d in h.devices.values() if d.sensor) - 1
-        ch = router.set("connectedDevices", "connectedDevices", smart + (1 if self.phone.s["wifi"] == PLACES["home"]["wifi"] else 0))
+        ch = router.set("connectedDevices", "connectedDevices", smart + (1 if self.phone.s["wifi"] == self.phone.places["home"]["wifi"] else 0))
         if not ch["changed"] or silent:
             return 0
         self.record(router, ch, "device", None, [], time)
@@ -216,7 +216,7 @@ class Simulator:
         if s["asleep"]:
             return "The person is asleep: wake them first (Phone panel, Wake up)"
         if s["place"] != "home":
-            where = f'on the way ({PLACES[s["place"]]["label"]})' if s["trip"] else f'at {PLACES[s["place"]]["label"]}'
+            where = f'on the way ({self.phone.places[s["place"]]["label"]})' if s["trip"] else f'at {self.phone.places[s["place"]]["label"]}'
             return f'The person is {where}, not at home: use Control from "Phone app", or travel home first'
         ok = s["room"] == d.roomId
         if not ok:
@@ -378,7 +378,7 @@ class Simulator:
             ph = self.phone
             if value == "present":
                 if ph.s["place"] != "home":
-                    self.last_refusal = f'The person is at {PLACES[ph.s["place"]]["label"]}: they have to travel home first (Phone panel)'
+                    self.last_refusal = f'The person is at {ph.places[ph.s["place"]]["label"]}: they have to travel home first (Phone panel)'
                     return 0
                 return ph.move_room(d.roomId)
             if d.roomId == ph.s["room"]:

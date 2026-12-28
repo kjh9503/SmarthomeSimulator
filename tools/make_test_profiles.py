@@ -159,7 +159,7 @@ remote = common({
        travel("r_weekend_out", "Weekend outing.", {"from": "11:00", "to": "15:00"}, "weekends", "home",
               {"choice": ["cafe", "park", "mall", "friend_home", "parents_home"], "weights": [3, 2, 2, 2, 1]}, "subway", 0.6,
               [AWAKE]),
-       travel("r_weekend_back", "Home from the weekend outing.", {"from": "16:30", "to": "21:40"}, "weekends",
+       travel("r_weekend_back", "Home from the weekend outing.", {"from": "16:45", "to": "21:40"}, "weekends",
               ["cafe", "park", "mall", "friend_home", "parents_home"], "home", "subway", 1)]
     + keep("r_arrive_home", "r_arrive_music_off", "r_curtain_close", "r_evening_tv", "r_phone_use")
     + [late_bedtime("23:00"), bedtime({"from": "23:00", "to": "00:30"})]})
@@ -172,7 +172,7 @@ retiree = common({
     "curtainHabits": {"bedroomCloseAt": "dark", "bedroomOpenAt": "wake", "hotDayKeepClosed": False, "balconyGlass": True, "reason": "Draws the curtains at dusk and opens them in the morning; a blind on the balcony glass as many older flats have."},
     "personaId": "test_retiree", "_seed": 903, "houseType": "4room", "variant": "4room-B",
     "roomRoles": {"bedroom": "room1", "study_room": "room2"}, "phoneUseLevel": "light",
-    "notes": "TEST profile (no patterns): retired man in his late 60s living alone, morning walk in the park, market "
+    "notes": "TEST profile (no patterns): retired man in his late 60s living alone, morning walk in the park, food shopping "
              "some days, much TV, early bed. Written by hand to test the engine; no data behind the choices.",
     "windowSensors": {"rooms": ["living_room", "room1"], "reason": "His son fitted sensors on the living-room and bedroom windows."},
     "homeBaseRanges": hb(
@@ -190,13 +190,13 @@ retiree = common({
     + [travel("r_walk", "Morning walk in the park.", {"from": "07:00", "to": "08:00"}, None, "home", "park", "walk", 0.75,
               [AWAKE, {"kind": "weather", "op": "in", "value": ["clear", "cloudy"]}]),
        back_after("r_walk_back", "Home from the walk.", "park", "walk", {"min": 10, "max": 40}),
-       # the market is 10.5 km away (bus); the others are a few minutes on foot. Together about as often as before (0.6)
-       travel("r_market", "To the market by bus some late mornings.", {"from": "10:00", "to": "11:30"}, ["tue", "thu", "sat"], "home",
-              "market", "bus", 0.27, [AWAKE]),
-       back_after("r_market_back", "Home from the market.", "market", "bus", {"min": 30, "max": 80}),
-       travel("r_errand", "Shop, clinic or bank nearby some late mornings.", {"from": "10:00", "to": "11:30"}, ["tue", "thu", "sat"], "home",
-              {"choice": ["grocery_store", "clinic", "bank"], "weights": [3, 1, 1]}, "walk", 0.33, [AWAKE]),
-       back_after("r_errand_back", "Home from the errand.", ["grocery_store", "clinic", "bank"], "walk", {"min": 15, "max": 50}),
+       # shop, clinic and bank are near (places drawn per person). Together about as often as before (0.6)
+       travel("r_shop", "Shopping for food some late mornings.", {"from": "10:00", "to": "11:30"}, ["tue", "thu", "sat"], "home",
+              "grocery_store", "walk", 0.47, [AWAKE]),
+       back_after("r_shop_back", "Home from shopping.", "grocery_store", "walk", {"min": 15, "max": 50}),
+       travel("r_errand", "Clinic or bank nearby some late mornings.", {"from": "10:00", "to": "11:30"}, ["tue", "thu", "sat"], "home",
+              {"choice": ["clinic", "bank"]}, "walk", 0.25, [AWAKE]),
+       back_after("r_errand_back", "Home from the errand.", ["clinic", "bank"], "walk", {"min": 15, "max": 50}),
        travel("r_church", "Sunday service.", {"from": "10:00", "to": "10:30"}, ["sun"], "home", "place_of_worship", "bus", 0.7,
               [AWAKE]),
        back_after("r_church_back", "Home from the service.", "place_of_worship", "bus", {"min": 80, "max": 150}),

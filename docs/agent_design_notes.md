@@ -1092,6 +1092,23 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   outing 121 -> 93 min, outings 351 -> 374, heating 82.7 -> 85.4 kWh/m2 (probably the added nights at home); 0 order errors. The later bedtime
   rule was never needed in that year. test_remote got a later bedtime rule too (log unchanged); 063 and test_office unchanged.
   make_test_profiles.sh had fallen behind the profiles (building and curtain habits missing) and now rebuilds them exactly.
+- A home and places of one's own (2026-12-28, agreed). Until now everybody lived at one coordinate and used one place of each kind
+  (phone.py PLACES), and every log line carries the coordinates. Now `places` in the profile, written by pipeline/sample_places.py from
+  Seoul open data (pipeline/input/seoul_places.csv.gz, made by build_place_data.py; no shop names): home = an apartment complex by its
+  households, completed in the drawn year of the building; office = a dong by its workers times a weight per 10 minutes of travel, so
+  that the times follow the 2023 survey; campus the same without student numbers [assume]; food shop = kind by the 2026 food survey, then
+  the nearest, a large mart by exp(-km / 2.18) (mean of Suwon 2012); friend's and parents' home another flat [assume]; the rest the
+  nearest of its kind [assume]. pipeline/input/person_places.json holds 100 people, one complex each. Without `places` nothing changes.
+  Check, 100 people: under 20 / 20-40 / 40-60 / over 60 min to the office 13 / 49 / 25 / 13% (survey 13.9 / 46.9 / 25.6 / 13.5). Not used
+  for fitting: straight mean home to work 8.2 km in the trial, 8.5 km in the capital area 2025. Weak: Suwon is not Seoul and 14 years old; our
+  subway for the times; building names find only some markets, banks, post offices, cinemas, museums, churches; small parks of Nowon-gu
+  missing. No data, so refused by check_profile.py: subway_station, bus_stop, parking_lot, hiking_trail, river_park.
+  Rules changed to fit: 063 campus to library by subway, home 1-3 h after arriving, run in the park, market -> grocery store;
+  test_remote weekend return from 16:45; test_retiree market by bus -> food shop on foot. [ours, 1 year, before -> after] away from home a day
+  063 8.48 -> 8.16 h, office 9.61 -> 9.93, remote 1.52 -> 1.64, retiree 1.63 -> 0.90; heating 28.6 -> 28.8, 69.8 -> 68.0, 67.5 -> 67.4, 85.4 -> 86.0
+  kWh/m2; p63_a true 21 -> 25 times, followed 16 -> 23 (one seed); no night without sleep; order errors 0 but one same-second case (32).
+  Seen: the mode of travel is still written in the rule, so rides of under 1 km by road happen: 063 129 of 625, office 119 of 659, remote 96
+  of 138, retiree 70 of 70 (open task 30).
 
 ## 13. Open tasks
 

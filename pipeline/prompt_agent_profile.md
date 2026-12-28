@@ -46,7 +46,8 @@ with its own off checks (off_rules.json).
 time (the trip may take longer than you think):
 `{"kind": "event", "event": {"source": "person", "what": "arrive"}, "delayMinutes": {"min": 30, "max": 80}}` with the condition
 `{"kind": "place", "op": "is", "place": "market"}`. A fixed way home (end of work, last class) must be later than the latest arrival.
-Walk only up to about an hour; use bus, subway or car beyond that. Besides the usual bedtime write a later bedtime rule for
+Where the places are is drawn afterwards (sample_places.py); do not use subway_station, bus_stop, parking_lot, hiking_trail or
+river_park as destinations (no data). Walk only up to about an hour; use bus, subway or car beyond that. Besides the usual bedtime write a later bedtime rule for
 coming home after it, starting no later than the end of the usual one. pipeline/check_profile.py checks all of this.
 
 **Group B. Everyone owns these; how often they are used depends on the person.**

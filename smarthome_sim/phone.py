@@ -229,7 +229,9 @@ NEEDS_AWAKE = dict(travel=1, move_room=1, set_activity=1, bt_connect=1, bt_disco
 
 
 class Phone:
-    def __init__(self, sim):
+    def __init__(self, sim, places=None):
+        # one person's own coordinates (profile `places`, pipeline/sample_places.py) over the shared ones
+        self.places = {k: dict(v, lat=places[k][0], lng=places[k][1]) if places and k in places else v for k, v in PLACES.items()}
         self.sim = sim
         self.events = []
         self.times = []
@@ -262,7 +264,7 @@ class Phone:
     def position(self, t):
         s, tr = self.s, self.s["trip"]
         if not tr:
-            p = PLACES[s["place"]]
+            p = self.places[s["place"]]
             return p["lat"], p["lng"]
         f = min(1, max(0, (t - tr["start"]) / ((tr["end"] - tr["start"]) or 1)))
         return (js_round((tr["a"][0] + (tr["b"][0] - tr["a"][0]) * f) * 1e5) / 1e5,
@@ -282,7 +284,7 @@ class Phone:
         if self.timeline and t < self.timeline_t[-1]:
             i = bisect.bisect_right(self.timeline_t, t) - 1
             st = self.timeline[max(0, i)]
-        p = PLACES.get(st["place"], {})
+        p = self.places.get(st["place"], {})
         lat = st["lat"] if st.get("lat") is not None else p.get("lat")
         lng = st["lng"] if st.get("lng") is not None else p.get("lng")
         moving = p.get("lat") is None
@@ -388,9 +390,9 @@ class Phone:
     # ----- the person's actions -----
     def travel(self, dest, mode):
         s = self.s
-        M, to, frm = TRAVEL_MODES.get(mode), PLACES.get(dest), PLACES.get(s["place"])
+        M, to, frm = TRAVEL_MODES.get(mode), self.places.get(dest), self.places.get(s["place"])
         if s["trip"]:
-            self.sim.last_refusal = f"Already travelling to {PLACES[s['trip']['to']]['label']}"
+            self.sim.last_refusal = f"Already travelling to {self.places[s['trip']['to']]['label']}"
             return 0
         if not M or not to or to["lat"] is None or dest == s["place"]:
             return 0
@@ -464,7 +466,7 @@ class Phone:
         s["place"] = dest
         self.mark(t)
         n += self.activity("STILL", t)
-        w = PLACES[dest]["wifi"]
+        w = self.places[dest]["wifi"]
         if w:
             s["wifi"] = w
             self.net("CONNECTED", w, t)
@@ -479,7 +481,7 @@ class Phone:
     def teleport(self, place):
         """setup only: put the person somewhere at once, without a trip"""
         s = self.s
-        if place not in PLACES or PLACES[place]["lat"] is None or place == s["place"] or s["trip"]:
+        if place not in self.places or self.places[place]["lat"] is None or place == s["place"] or s["trip"]:
             return 0
         t = self.now()
         n = self.leave(t)
@@ -849,7 +851,7 @@ class Phone:
         self.s["captureSeq"] += 1
         cid = self.s["captureSeq"]
         name = f"Screenshot_{stamp(t)}.png"
-        p = PLACES[self.s["place"]]
+        p = self.places[self.s["place"]]
         self.emit("MEDIA_CAPTURE", "Screenshots", "Screenshot captured", f"{ocr_text or name} · Text",
                   dict(kind="screenshot", fileName=name, bucket="Screenshots", relativePath="Pictures/Screenshots/", mimeType="image/png", width=1080,
                        height=2340, sizeBytes=800000 + (cid % 89) * 1000, contentAnalyzed=bool(ocr_text), ocrText=ocr_text,
