@@ -42,6 +42,12 @@ Do not add months to these rules: the temperature condition already makes them s
 Do not write rules that turn devices off before sleep, before leaving or in the morning: the engine does that
 with its own off checks (off_rules.json).
 
+**Calendar.** `calendar` lists what stands in the phone's calendar without the person typing it in: {title, start, durationMinutes, `date` or
+`days` (repeating, with optional `from` / `until`), location, calendar ("Work" / default Personal), `arrives` (a date and time: it comes in then, like a
+meeting the office puts in; without it, it was there before the log begins)}. What the person adds is the action phone.calendarAdd with `begin`
+{inDays, at}, {weekday, weeks, at} (weeks 1 = next week) or {date, at}, and optional `repeat` {days, until}. Every calendar condition needs an event with
+its title.
+
 **Trips and bedtime.** Every place the person goes to needs a way onward. Start the way home from the arrival, not from a clock
 time (the trip may take longer than you think):
 `{"kind": "event", "event": {"source": "person", "what": "arrive"}, "delayMinutes": {"min": 30, "max": 80}}` with the condition

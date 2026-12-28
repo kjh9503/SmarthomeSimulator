@@ -56,7 +56,11 @@ rooms that have it.
   using the sensor in the right room (light_sensor illuminanceMeasurement illuminance, temperature_sensor ...).
 - calendar clauses ("a work shift begins at or before 09:00", "pickup begins within 60 minutes", "during
   study blocks", "no evening plans") -> calendar with a short title word in titleContains, and ALWAYS a
-  `calendar` prerequisite that creates such events with that title.
+  `calendar` prerequisite that creates such events with that title. relation: starts_within (minutes), ongoing, today, none_today,
+  starts_before (time), first_tomorrow_before / first_tomorrow_from (time; "the next day's first event"); `negate` turns it round.
+  Details of an event (number of guests, client or internal, video call or in person, kind of booking) have no field in the log: put them in
+  the event's title or location, e.g. "Family dinner (6 guests)", location "Video call", and ask with titleContains (a word or a list),
+  locationContains, numberInTitle {op, value} or lengthMinutes {op, value}. The prerequisite must create events of each kind.
 - something received on the phone ("a rain notification is posted", "a message from X") -> phone_event
   (withinMinutes). Weather itself can also be a weather condition.
 - phone states (screen, charging, music paused, connected to car audio) -> phone_state.

@@ -5,7 +5,7 @@ Ported from smarthome-sim.html (class Phone); all rates are the simulator's choi
 import bisect
 import math
 
-from .timeutil import MIN_MS, fields, hours, local_ms, js_round, parse_iso
+from .timeutil import DAY_MS, MIN_MS, day_index, fields, hours, local_ms, js_round, parse_iso
 from .weather import outdoor_at
 from .house import ROOM_LABEL, DEVICE_LABEL
 
@@ -164,6 +164,12 @@ def _num(v):
     return int(v) if isinstance(v, float) and v.is_integer() else v
 
 
+def repeats_on(repeat, day):
+    """does a repeating event fall on this local day index?"""
+    d, w = repeat["days"], ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[(day + 3) % 7]
+    return d == "all" or (w not in ("sat", "sun") if d == "weekdays" else w in ("sat", "sun") if d == "weekends" else w in d)
+
+
 def km_between(a, b):
     r = lambda x: x * math.pi / 180
     d_la, d_lo = r(b["lat"] - a["lat"]), r(b["lng"] - a["lng"])
@@ -231,6 +237,7 @@ NEEDS_AWAKE = dict(travel=1, move_room=1, set_activity=1, bt_connect=1, bt_disco
 class Phone:
     def __init__(self, sim, places=None):
         # one person's own coordinates (profile `places`, pipeline/sample_places.py) over the shared ones
+        self._cal_days = {}  # calendar_on, emptied when the calendar changes
         self.places = {k: dict(v, lat=places[k][0], lng=places[k][1]) if places and k in places else v for k, v in PLACES.items()}
         self.sim = sim
         self.events = []
@@ -362,12 +369,11 @@ class Phone:
             self.acc = None
         while s["trip"] and t >= s["trip"]["legs"][s["trip"]["i"]]["end"]:
             self.next_leg(t)
-        for ev in s["calendar"].values():
-            if not ev["reminded"] and t - MIN_MS < ev["begin"] <= t:
-                ev["reminded"] = True
-                self.emit("CALENDAR", ev["calendar"], ev["title"], f"Event starting · {hm(ev['begin'])} - {hm(ev['end'])}",
-                          dict(eventId=ev["eventId"], action="REMINDER", title=ev["title"], begin=ev["begin"], end=ev["end"], allDay=False,
-                               location=ev["location"], calendar=ev["calendar"]), f"CALENDAR:REMINDER:{ev['eventId']}:{ev['begin']}", t)
+        for b, e, ev in self.calendar_on(day_index(t)) if s["calendar"] else ():
+            if t - MIN_MS < b <= t:
+                self.emit("CALENDAR", ev["calendar"], ev["title"], f"Event starting · {hm(b)} - {hm(e)}",
+                          dict(eventId=ev["eventId"], action="REMINDER", title=ev["title"], begin=b, end=e, allDay=False,
+                               location=ev["location"], calendar=ev["calendar"]), f"CALENDAR:REMINDER:{ev['eventId']}:{b}", t)
 
     def flush_hour(self):
         a = self.acc
@@ -733,38 +739,102 @@ class Phone:
                   f"MEDIA:com.spotify.music:{state}:{m['title']}:{t}", t)
         return 1
 
-    def calendar_add(self, title, begin, end, location="", calendar="Personal"):
+    # The calendar (2026-12-28). One entry is one event, and like in Android's calendar a repeating one is a single event with one
+    # eventId and many occurrences: it is logged once when added, and every occurrence gives its own REMINDER at its start. The
+    # received format has no field for the repetition or for details (guests, kind of meeting): those stand in the title or location.
+    def occurrences(self, ev, day):
+        """(begin, end) of the event on one local day"""
+        out = [m for m in ev["moved"].values() if day_index(m[0]) == day]
+        b = ev["begin"]
+        if ev["repeat"]:
+            b += (day - day_index(b)) * DAY_MS
+            if b < ev["begin"] or not repeats_on(ev["repeat"], day) or (ev["repeat"].get("until") and day > ev["repeat"]["until"]):
+                return out
+        if day_index(b) == day and b not in ev["moved"] and b not in ev["skipped"]:
+            out.append((b, b + ev["end"] - ev["begin"]))
+        return out
+
+    def calendar_on(self, day):
+        """[(begin, end, event)] of one local day, in order"""
+        if day not in self._cal_days:
+            if len(self._cal_days) > 40:
+                self._cal_days.clear()
+            self._cal_days[day] = sorted(((b, e, ev) for ev in self.s["calendar"].values() for b, e in self.occurrences(ev, day)),
+                                         key=lambda x: (x[0], x[2]["eventId"]))
+        return self._cal_days[day]
+
+    def calendar_going_on(self, t):
+        back = max([ev["end"] - ev["begin"] for ev in self.s["calendar"].values()] or [0]) // DAY_MS + 1
+        return [x for d in range(day_index(t) - back, day_index(t) + 1) for x in self.calendar_on(d) if x[0] <= t < x[1]]
+
+    def calendar_starting(self, t, until):
+        return [x for d in range(day_index(t), day_index(until) + 1) for x in self.calendar_on(d) if t < x[0] <= until]
+
+    def calendar_next(self, ev, t, days=400):
+        """the first occurrence of one event after t"""
+        for d in range(day_index(t), day_index(t) + (days if ev["repeat"] else max(1, day_index(ev["begin"]) - day_index(t) + 1))):
+            for b, e in sorted(self.occurrences(ev, d)):
+                if b > t:
+                    return b, e
+        return None
+
+    def calendar_add(self, title, begin, end, location="", calendar="Personal", repeat=None):
+        """the person puts it in (awake, screen on: see USES_SCREEN). repeat: {days: all / weekdays / weekends / [mon, ...], until: last local
+        day index or None}"""
+        return self.calendar_enter(title, begin, end, location, calendar, repeat)
+
+    def calendar_enter(self, title, begin, end, location="", calendar="Personal", repeat=None, log=True):
+        """it comes into the calendar without the person doing anything; log=False: it was already there when the log begins"""
         s = self.s
         eid = s["nextEventId"]
         s["nextEventId"] += 1
-        ev = dict(eventId=eid, title=title, begin=begin, end=end, location=location, calendar=calendar, reminded=begin <= self.now())
+        if repeat:
+            while not repeats_on(repeat, day_index(begin)):  # the first occurrence is a day it falls on
+                begin, end = begin + DAY_MS, end + DAY_MS
+        ev = dict(eventId=eid, title=title, begin=begin, end=end, location=location, calendar=calendar, repeat=repeat, moved={}, skipped=set())
         s["calendar"][eid] = ev
-        return self.cal("ADD", ev)
+        self._cal_days.clear()
+        return self.cal("ADD", ev) if log else 0
 
-    def calendar_update(self, eid, changes):
+    def calendar_update(self, eid, changes, occurrence=None):
+        """occurrence: the begin of the one occurrence of a repeating event to move; without it the whole event changes"""
         ev = self.s["calendar"].get(eid)
         if not ev:
             return 0
-        previous = dict(begin=ev["begin"], end=ev["end"])
-        ev.update(changes)
-        if changes.get("begin") is not None:
-            ev["reminded"] = ev["begin"] <= self.now()
-        return self.cal("UPDATE", ev, dict(previous=previous))
+        if occurrence is not None:
+            old = next(((k, v) for k, v in ev["moved"].items() if v[0] == occurrence), (occurrence, (occurrence, occurrence + ev["end"] - ev["begin"])))
+            new = ev["moved"][old[0]] = (changes["begin"], changes["end"])
+            old = old[1]
+        else:
+            old = (self.calendar_next(ev, self.now()) if ev["repeat"] else None) or (ev["begin"], ev["end"])
+            shift = changes.get("begin", ev["begin"]) - ev["begin"]
+            length = changes.get("end", ev["end"]) - changes.get("begin", ev["begin"])
+            ev.update(changes)
+            new = (old[0] + shift, old[0] + shift + length)
+        self._cal_days.clear()
+        return self.cal("UPDATE", ev, dict(previous=dict(begin=old[0], end=old[1])), at=new)
 
-    def calendar_delete(self, eid):
-        ev = self.s["calendar"].pop(eid, None)
+    def calendar_delete(self, eid, occurrence=None):
+        ev = self.s["calendar"].get(eid)
         if not ev:
             return 0
-        return self.cal("DELETE", ev)
+        at = (self.calendar_next(ev, self.now()) if ev["repeat"] else None) or (ev["begin"], ev["end"])
+        if occurrence is not None and ev["repeat"]:
+            k, at = next(((k, v) for k, v in ev["moved"].items() if v[0] == occurrence), (occurrence, (occurrence, occurrence + ev["end"] - ev["begin"])))
+            ev["moved"].pop(k, None)
+            ev["skipped"].add(k)
+        else:
+            del self.s["calendar"][eid]
+        self._cal_days.clear()
+        return self.cal("DELETE", ev, at=at)
 
-    def cal(self, action, ev, extra=None, t=None):
-        t = self.now() if t is None else t
+    def cal(self, action, ev, extra=None, at=None):
+        t = self.now()
+        b, e = at or (ev["begin"], ev["end"])
         verb = dict(ADD="Event added", UPDATE="Event changed", DELETE="Event deleted")[action]
-        p = dict(eventId=ev["eventId"], action=action, title=ev["title"], begin=ev["begin"], end=ev["end"], allDay=False, location=ev["location"],
-                 calendar=ev["calendar"])
+        p = dict(eventId=ev["eventId"], action=action, title=ev["title"], begin=b, end=e, allDay=False, location=ev["location"], calendar=ev["calendar"])
         p.update(extra or {})
-        self.emit("CALENDAR", ev["calendar"], ev["title"], f"{verb} · {md(ev['begin'])} {hm(ev['begin'])} - {hm(ev['end'])}", p,
-                  f"CALENDAR:{action}:{ev['eventId']}:{ev['begin']}:{t}", t)
+        self.emit("CALENDAR", ev["calendar"], ev["title"], f"{verb} · {md(b)} {hm(b)} - {hm(e)}", p, f"CALENDAR:{action}:{ev['eventId']}:{b}:{t}", t)
         return 1
 
     def sleep(self):

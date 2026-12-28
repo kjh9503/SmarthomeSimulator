@@ -1864,19 +1864,26 @@
     "title": "free text",
     "begin": "time",
     "durationMinutes": "number",
-    "location": "free text"
-   }
+    "location": "free text",
+    "calendar": "free text (default Personal)",
+    "repeat": "days, until (optional)"
+   },
+   "note": "begin: \"HH:MM\" today, or {at: \"HH:MM\"} with inDays n, date YYYY-MM-DD, or weekday mon..sun and weeks (0 this week, 1 next week). repeat: {days, until}. Details (guests, kind, online) go into the title or location"
   },
   "phone.calendarUpdate": {
    "args": {
     "titleContains": "",
-    "shiftMinutes": "number"
-   }
+    "shiftMinutes": "number",
+    "series": "true = the whole repeating event"
+   },
+   "note": "the next occurrence of the first event that fits"
   },
   "phone.calendarDelete": {
    "args": {
-    "titleContains": ""
-   }
+    "titleContains": "",
+    "series": "true = the whole repeating event"
+   },
+   "note": "the next occurrence of the first event that fits"
   },
   "phone.sleep": {
    "args": {}

@@ -1109,6 +1109,18 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   kWh/m2; p63_a true 21 -> 25 times, followed 16 -> 23 (one seed); no night without sleep; order errors 0 but one same-second case (32).
   Seen: the mode of travel is still written in the rule, so rides of under 1 km by road happen: 063 129 of 625, office 119 of 659, remote 96
   of 138, retiree 70 of 70 (open task 30).
+- The phone's calendar (2026-12-28, agreed). 66 of the 235 patterns need a calendar event, and no log had one: only a clock time of today could
+  be added. Built into phone.py: a repeating event is one event with one eventId and many occurrences, as in Android's calendar provider; it is
+  logged once when added and gives a REMINDER at every start; one occurrence can be moved or deleted (an UPDATE / DELETE line with that
+  occurrence's begin [assume]). An event that comes in by itself (a meeting the office puts in) gives an ADD line without the calendar app and
+  without the screen going on. agent.py: phone.calendarAdd takes a date, "in n days" or "Tuesday next week" (weeks from Monday) and `repeat`;
+  Update / Delete take the next occurrence, with series: true the whole. Conditions: also tomorrow's first event, place, a number in the title,
+  length, several words, negate. Profile key `calendar`: what stands there without being typed in. Guests, kind, online or in person stand in the
+  title or location: the received format has no field for them and is not changed. check_profile.py refuses a calendar condition without an
+  event. Tests: tests/test_calendar.py. [ours] profiles without a calendar: logs identical (063, retiree, 30 days). test_office with five repeating
+  events, 1 year, conditions of real patterns: 001a true 261 times, 002a 104, 013b 52, 017a 33; 0 order errors.
+  Not modelled: public holidays (a weekday event falls on them too), all-day events, a second reminder some minutes before. Which events a
+  person has comes with the personas.
 
 ## 13. Open tasks
 

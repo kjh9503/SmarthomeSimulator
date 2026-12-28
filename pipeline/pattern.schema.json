@@ -764,16 +764,26 @@
           "additionalProperties": false,
           "required": [
             "kind",
-            "titleContains",
             "relation"
           ],
-          "description": "The person's calendar. starts_within: an event starts in the next N minutes; ongoing; today; none_today; starts_before: today's event starts at or before 'time'.",
+          "description": "The person's calendar: is there an event that fits all of titleContains (one word or a list, any of them), locationContains, numberInTitle (the first number in the title, e.g. 'Family dinner (6 guests)') and lengthMinutes, and stands in this relation? starts_within: starts in the next `minutes`; ongoing; today; none_today; starts_before: today's starts at or before `time`; first_tomorrow_before / first_tomorrow_from: tomorrow's first event starts before / at or after `time` (both false when tomorrow is empty). negate turns the answer round.",
           "properties": {
             "kind": {
               "const": "calendar"
             },
             "titleContains": {
-              "type": "string"
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
             },
             "relation": {
               "enum": [
@@ -781,7 +791,9 @@
                 "ongoing",
                 "today",
                 "none_today",
-                "starts_before"
+                "starts_before",
+                "first_tomorrow_before",
+                "first_tomorrow_from"
               ]
             },
             "minutes": {
@@ -789,6 +801,44 @@
             },
             "time": {
               "$ref": "#/$defs/hhmm"
+            },
+            "locationContains": {
+              "type": "string"
+            },
+            "numberInTitle": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "op",
+                "value"
+              ],
+              "properties": {
+                "op": {
+                  "$ref": "#/$defs/op"
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            },
+            "lengthMinutes": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "op",
+                "value"
+              ],
+              "properties": {
+                "op": {
+                  "$ref": "#/$defs/op"
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            },
+            "negate": {
+              "type": "boolean"
             }
           }
         },

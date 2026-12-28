@@ -238,8 +238,12 @@ class Checker:
                 if a["do"] in ("home.command", "home.record") and a["args"].get("channel") != "mobile_app":
                     self.warn(pid, f"actions[{i}]: the person is away but acts on a home device by hand (use channel mobile_app)")
         for c in p["conditions"]:
-            if c.get("kind") == "calendar" and not any(pr["kind"] == "calendar" and c["titleContains"].lower() in pr["spec"].get("title", "").lower() for pr in p.get("prerequisites", [])):
-                self.warn(pid, f"calendar condition '{c['titleContains']}' has no calendar prerequisite that creates such events")
+            if c.get("kind") != "calendar": continue
+            if (c["relation"] == "starts_within") != ("minutes" in c) or (c["relation"] in ("starts_before", "first_tomorrow_before", "first_tomorrow_from")) != ("time" in c):
+                self.err(pid, f"calendar condition {c['relation']}: starts_within needs minutes, starts_before / first_tomorrow_* need time, the others neither")
+            w = c.get("titleContains") or ""
+            if not any(pr["kind"] == "calendar" and any(x.lower() in pr["spec"].get("title", "").lower() for x in (w if isinstance(w, list) else [w])) for pr in p.get("prerequisites", [])):
+                self.warn(pid, f"calendar condition '{w}' has no calendar prerequisite that creates such events")
 
 
 def main():

@@ -170,6 +170,25 @@ def check_trips(prof):
     return out
 
 
+def check_calendar(prof):
+    """can every calendar condition find an event, and do the profile's own entries make sense?"""
+    out, own = [], prof.get("calendar") or []
+    adds = [a["args"] for b in prof["behaviours"] for a in b["actions"] if a["do"] == "phone.calendarAdd"]
+    titles = [x["title"] for x in own] + [str(t) for a in adds for t in options(a.get("title", ""))]
+    for x in own:
+        if x.get("arrives") and x["arrives"][:10] < prof["simulation"]["startDate"]:
+            out.append(("ERROR", x["title"], "arrives before the log begins: leave arrives out"))
+        if x.get("arrives") and x["arrives"] >= (x.get("date") or x.get("from") or "9999") + "T" + x["start"]:
+            out.append(("ERROR", x["title"], "arrives after it has begun"))
+    for b in prof["behaviours"]:
+        for c in b.get("conditions") or []:
+            if c["kind"] == "calendar":
+                w = c.get("titleContains") or ""
+                if not any(str(k).lower() in t.lower() for k in (w if isinstance(w, list) else [w]) for t in titles):
+                    out.append(("ERROR", b["id"], f"no event with {w!r} in the title: neither in `calendar` nor added by a rule"))
+    return out
+
+
 def main():
     path = sys.argv[1]
     prof = json.load(open(path, encoding="utf-8"))
@@ -212,7 +231,9 @@ def main():
     for b in prof["behaviours"]:
         for var in expand({k: b[k] for k in ("trigger", "conditions", "actions")}):
             p = {"patternId": b["id"], "houseType": prof["houseType"], "roomRoles": prof["roomRoles"], "patternType": "temporal_numeric",
-                 "trigger": var["trigger"], "conditions": var["conditions"], "actions": var["actions"], "shift": None, "prerequisites": []}
+                 "trigger": var["trigger"], "conditions": var["conditions"], "actions": var["actions"], "shift": None,
+                 "prerequisites": [{"kind": "calendar", "spec": {"title": str(w)}} for c in var["conditions"] if c["kind"] == "calendar"  # titles: check_calendar
+                                   for w in ([c.get("titleContains") or ""] if not isinstance(c.get("titleContains"), list) else c["titleContains"][:1])]}
             chk.pattern(p)
         if b["kind"] == "pattern" and "pattern" in b:
             chk.pattern(b["pattern"])
@@ -235,6 +256,7 @@ def main():
                 out.append(("WARN", b["id"], f"actions[{i}] switches on {a['args']['device']} right before leaving or sleep: "
                                              "add \"keepOn\": true if it is meant to stay on, else the engine skips it"))
     out += check_trips(prof)
+    out += check_calendar(prof)
     ws = prof.get("windowSensors")
     if ws is None:
         out.append(("WARN", "-", "no windowSensors: every window gets a sensor (choose the rooms for the persona)"))

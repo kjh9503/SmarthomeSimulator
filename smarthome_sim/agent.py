@@ -7,12 +7,13 @@ import json
 import math
 import os
 import random
+import re
 import time as _time
 
 from .simulator import Simulator, RESERVE_OFF
 from .phone import ST_ALERTS
 from .incoming import Incoming, load_settings
-from .timeutil import (DAY_MS, MIN_MS, fields, local_ms, start_of_day, iso_local, js_round)
+from .timeutil import (DAY_MS, MIN_MS, OFFSET_MS, day_index, fields, local_ms, start_of_day, iso_local, js_round)
 from .weather import outdoor_at
 from .formats import compact
 from .house import PHYS, building_envelope, unit_on
@@ -20,6 +21,7 @@ from .house import PHYS, building_envelope, unit_on
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 DOW = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+WEEK = DOW[1:] + DOW[:1]
 BODY_DO = {"person.travel", "person.moveRoom", "home.record", "person.shower"}
 # glances at the lock screen: Hintze et al. 2014 (1,960 Android phones): locked sessions median 56 s, mean 88 s
 # -> lognormal sigma = sqrt(2 ln(88/56)) = 0.95; median 22 glances a day, spread over about 16 waking hours
@@ -159,6 +161,16 @@ def minute_of_day(t):
 def day_key(t):
     f = fields(t)
     return f"{f[0]:04d}-{f[1] + 1:02d}-{f[2]:02d}"
+
+
+def day_ms(day):
+    """0:00 of a local day index"""
+    return day * DAY_MS - OFFSET_MS
+
+
+def date_day(s):
+    """local day index of "YYYY-MM-DD"""
+    return day_index(local_ms(int(s[:4]), int(s[5:7]) - 1, int(s[8:10])))
 
 
 def day_ok(days, t):
@@ -333,6 +345,7 @@ class AgentRunner:
         self.inc_late, self.inc_calls, self.inc_call = [], [], None  # events seen from the next minute on; calls due; the call going on
         self.inc_stats = dict(notifications={}, sms=0, calls=dict(rang=0, answered=0, notAnswered={}, lineBusy=0), talkMinutes=0.0)
         self._hooks()
+        self.calendar_setup()
         self.prev_person = self._snap()
 
     # ----- helpers -----
@@ -495,21 +508,65 @@ class AgentRunner:
             (S["media"]["state"] if S["media"] else "STOPPED")
 
     def calendar_cond(self, c, t):
-        evs = [e for e in self.S["calendar"].values() if c["titleContains"].lower() in str(e["title"]).lower()]
-        ds = start_of_day(t)
-        de = ds + DAY_MS
-        rel = c["relation"]
+        """an event that fits the title, place, number in the title and length asked for, seen from t"""
+        ph, rel = self.phone, c["relation"]
+        words = c.get("titleContains") or ""
+        words = [w.lower() for w in (words if isinstance(words, list) else [words])]
+
+        def fits(x):
+            b, e, ev = x
+            n = re.search(r"\d+", str(ev["title"])) if c.get("numberInTitle") else None
+            return (any(w in str(ev["title"]).lower() for w in words) and str(c.get("locationContains") or "").lower() in str(ev["location"]).lower()
+                    and (not c.get("numberInTitle") or n is not None and cmp(int(n.group()), c["numberInTitle"]["op"], c["numberInTitle"]["value"]))
+                    and (not c.get("lengthMinutes") or cmp((e - b) / MIN_MS, c["lengthMinutes"]["op"], c["lengthMinutes"]["value"])))
+
+        day = day_index(t)
         if rel == "starts_within":
-            return any(t < e["begin"] <= t + (c.get("minutes") or 0) * MIN_MS for e in evs)
-        if rel == "ongoing":
-            return any(e["begin"] <= t < e["end"] for e in evs)
-        if rel == "today":
-            return any(ds <= e["begin"] < de for e in evs)
-        if rel == "none_today":
-            return not any(ds <= e["begin"] < de for e in evs)
-        if rel == "starts_before":
-            return any(ds <= e["begin"] < de and minute_of_day(e["begin"]) <= hhmm(c["time"]) for e in evs)
-        return False
+            hit = any(map(fits, ph.calendar_starting(t, t + int((c.get("minutes") or 0) * MIN_MS))))
+        elif rel == "ongoing":
+            hit = any(map(fits, ph.calendar_going_on(t)))
+        elif rel == "today":
+            hit = any(map(fits, ph.calendar_on(day)))
+        elif rel == "none_today":
+            hit = not any(map(fits, ph.calendar_on(day)))
+        elif rel == "starts_before":
+            hit = any(fits(x) and minute_of_day(x[0]) <= hhmm(c["time"]) for x in ph.calendar_on(day))
+        elif rel in ("first_tomorrow_before", "first_tomorrow_from"):  # false both ways on a day without events
+            first = next((x for x in ph.calendar_on(day + 1) if fits(x)), None)
+            hit = first is not None and (minute_of_day(first[0]) < hhmm(c["time"])) == (rel == "first_tomorrow_before")
+        else:
+            raise ValueError("unknown calendar relation " + rel)
+        return hit != bool(c.get("negate"))
+
+    def event_time(self, w, t):
+        """when a calendar event begins: "HH:MM" today, or {at: "HH:MM"} with date "YYYY-MM-DD", inDays n, or weekday "tue" and weeks
+        (0 this week, 1 next week, ...; a week begins on Monday)"""
+        if w is None or isinstance(w, (int, float)):
+            return int(w or t)
+        if isinstance(w, str):
+            return start_of_day(t) + hhmm(w) * MIN_MS
+        day = day_index(t)
+        if "date" in w:
+            day = date_day(w["date"])
+        elif "weekday" in w:
+            day += WEEK.index(w["weekday"]) - (day + 3) % 7 + 7 * int(w.get("weeks") or 0)
+        else:
+            day += round(self.num(w.get("inDays") or 0))
+        return day_ms(day) + hhmm(w["at"]) * MIN_MS
+
+    def calendar_setup(self):
+        """the profile's `calendar`: what is in the calendar without the person typing it in during the log. Entries with `arrives`
+        come in at that time (a meeting the office puts in: an ADD line, no app); the others were there before the log begins"""
+        self.cal_arrives = []
+        for x in self.P.get("calendar") or []:
+            rep = dict(days=x["days"], until=date_day(x["until"]) if x.get("until") else None) if "days" in x else None
+            b = day_ms(date_day(x["date"] if "date" in x else x.get("from") or self.P["simulation"]["startDate"])) + hhmm(x["start"]) * MIN_MS
+            a = (x["title"], b, b + int(x["durationMinutes"]) * MIN_MS, x.get("location") or "", x.get("calendar") or "Personal", rep)
+            if x.get("arrives"):
+                self.cal_arrives.append((day_ms(date_day(x["arrives"][:10])) + hhmm(x["arrives"][11:]) * MIN_MS, a))
+            else:
+                self.phone.calendar_enter(*a, log=False)
+        self.cal_arrives.sort(key=lambda k: k[0], reverse=True)
 
     @staticmethod
     def match_phone_event(e, c):
@@ -796,21 +853,30 @@ class AgentRunner:
         elif do == "phone.calendarAdd":
             out = awake()
             if not out:
-                b = args.get("begin")
-                if isinstance(b, str) and len(b) == 5 and b[2] == ":":
-                    b = start_of_day(t) + hhmm(b) * MIN_MS
+                b, rep = self.event_time(args.get("begin"), t), args.get("repeat")
+                if isinstance(args.get("begin"), dict) and b <= t:
+                    out = refused("the event would begin in the past")
                 else:
-                    b = int(b) if b else t
-                out = done(ph.calendar_add(args["title"], b, b + int(self.num(args.get("durationMinutes") or 60)) * MIN_MS, args.get("location") or ""))
+                    if rep:
+                        rep = dict(days=rep["days"], until=date_day(rep["until"]) if rep.get("until") else None)
+                    out = done(ph.calendar_add(args["title"], b, b + int(self.num(args.get("durationMinutes") or 60)) * MIN_MS, args.get("location") or "",
+                                               args.get("calendar") or "Personal", rep))
         elif do in ("phone.calendarUpdate", "phone.calendarDelete"):
-            evs = [e for e in S["calendar"].values() if str(args.get("titleContains")).lower() in str(e["title"]).lower()]
+            # the next occurrence of the first event that fits, or with series: true the whole repeating event
+            word = str(args.get("titleContains")).lower()
+            evs = sorted((n[0], ev["eventId"], n[1], ev) for ev in S["calendar"].values() if word in str(ev["title"]).lower()
+                         for n in [ph.calendar_next(ev, t)] if n)
             if not evs:
                 out = dict(result="no_change")
-            elif do == "phone.calendarUpdate":
-                sh = int(self.num(args.get("shiftMinutes") or 0) * MIN_MS)
-                out = done(sum(ph.calendar_update(e["eventId"], dict(begin=e["begin"] + sh, end=e["end"] + sh)) for e in evs))
             else:
-                out = done(sum(ph.calendar_delete(e["eventId"]) for e in evs))
+                b, eid, e, ev = evs[0]
+                one = b if ev["repeat"] and not args.get("series") else None
+                if do == "phone.calendarDelete":
+                    out = done(ph.calendar_delete(eid, one))
+                else:
+                    sh = int(self.num(args.get("shiftMinutes") or 0) * MIN_MS)
+                    x, y = (b, e) if one is not None else (ev["begin"], ev["end"])
+                    out = done(ph.calendar_update(eid, dict(begin=x + sh, end=y + sh), one))
         elif do == "phone.sleep":
             if self.act:
                 self.end_act()
@@ -2629,6 +2695,8 @@ class AgentRunner:
             if w != last_w:
                 self.happenings.append(("weather", dict(frm=last_w, to=w, **{"from": last_w})))
                 last_w = w
+            while self.cal_arrives and self.cal_arrives[-1][0] <= t:
+                self.phone.calendar_enter(*self.cal_arrives.pop()[1])
             if self.inc:
                 self.incoming_minute(t)
             self.process_happenings()
