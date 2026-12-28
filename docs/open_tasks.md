@@ -40,9 +40,10 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     supermarket, a cafe or a restaurant (nearest one now); subway stations and bus stops (walking times are the same for all).
 32. Once a year (test_office 2026-06-12 23:48:50) the lamp goes off in the same second as the sleep begins (check_order M8).
 
-33. Days off besides public holidays (done 2026-12-28): no days of leave for workers, no vacation for students (063 goes to campus 225 days a year).
-
 ## Person behaviour
+
+33. AGENT STAGE (user, 2026-12-28): students' vacation. 063, a student, goes to campus 225 days a year, public holidays left out, because nothing
+    says when the terms are. The agent has to live a vacation differently from a term. In the same way workers take no days of leave.
 
 10. Laundry happens about half as often as drawn (063: 2 a week drawn, 57 washes a year): a wash slot (weekend morning,
     weekday evening) is skipped when the person is not home, not moved to another day.
