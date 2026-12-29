@@ -81,15 +81,12 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 24. Air purifier: strength done 2026-12-29 (rated CADR as it is, checked against two Korean flats, notes section 12). Left: the size for each person
     (all have 8.4 m3/min = 65 m2; data stage, with 23); which percent a real device reports for its steps; with the purifier off our dust falls faster (24-31% in 20
     minutes, doors shut) than in a flat of 2018 (about 10%), cause not looked for.
-21. Left of the sun (done 2026-12-27): no shade from the wall round windows without a balcony (summer noon 1,041 lux in the office
-    living room). Top and first floor and the heating water: done 2026-12-29 (notes section 12); left there: sun on the roof of a top floor, which
-    homes have a boiler of their own and its water temperature.
+21. Left of the sun (roof of a top floor and shade of the wall round a window: done 2026-12-29, notes section 12): is about 1,000 lux at summer noon
+    in the living room of a flat without a balcony too bright? The shade was not the reason (-6%); a measured flat of that kind is needed. Which homes
+    have a boiler of their own and its water temperature; roofs with green paint.
 
-26. p63_a is true 22 / 22 / 28 / 16 / 17 times a year (5 seeds, mean 21.0, 2026-12-29 after the heating; 18.8 and 19.6 in the two runs before): around the agreed
-    limit of 20, some years under it. Decide when the patterns are structured.
-25. Agent: once a year (test_remote 2026-01-09 13:02:53) SmartThings goes to the background in the same second it was opened and the
-    command follows with the app closed (check_order F2).
-
+26. p63_a is true 20 / 18 / 27 / 18 / 17 times a year (5 seeds, mean 20.0, 2026-12-29; 18.8 to 21.0 in the runs before): at the agreed limit of 20,
+    three of five years under it. Decide when the patterns are structured.
 22. Missing habits (agreed 2026-12-24): layer 1, tools/check_habits.py, is built. Next: layer 2, a common "is it still
     needed, does the room need something?" rule (dark rooms); then layer 3, an LLM
     reading sampled days.
@@ -100,8 +97,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     Seen as: test_retiree walked 132 min to the market (walk or bus drawn 50:50, distance not looked at), missed the minute of the
     way home and stood there until the next day, 34 nights a year; 063 walks 139 min from campus to the library; TV off and on
     again after 11 s; heating switched on just before leaving; subway to a cafe 100 m away (rides of under 1 km: 063 129 of 625 a year,
-    test_retiree 70 of 70), because the mode of travel is written in the rule; two rules at once: watching YouTube
-    ends while the person types an event into the calendar, and its end closes the calendar (test_office, 2026-01-14 12:31:17; 25 looks like the same). The profile rules and checks of 2026-12-28 (way home after the
+    test_retiree 70 of 70), because the mode of travel is written in the rule; two things at once: a phone use begins
+    while the person plays a game or types into the calendar (closing the wrong app by this, 35-299 times a year, was the phone's flaw and is fixed, 2026-12-29). The profile rules and checks of 2026-12-28 (way home after the
     arrival, later bedtime, check_trips, NIGHT, OUT) are a stopgap, not the solution. Next: compare ways to build the deciding and
     agree on one before any code. No more single rules for single symptoms.
 29. `pipeline/structured_examples.json` ex3 uses a living-room speaker, a device the simulator no longer has: the validator rejects it.
@@ -132,6 +129,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 
 ## Closed since the last rewrite (2026-11-21 -> 2026-12-23; details in the notes, section 12)
 
+- Phone: one app in front, things done in an app only there, only that app closed (2026-12-29; was 25).
+- Top floor: roof instead of a neighbour, sun and sky on it; first floor: basement; heating water by the outdoor temperature; shade of the wall round a window (2026-12-29).
 - Water held by walls, furniture, bedding and clothes: 3.6 times the room air, 2 h, from a measured room (2026-12-28).
 - Air conditioner: `switch` + `airConditionerMode` as real units report; off reservations of air conditioner, purifier, TV (2026-12-28).
 - Humidifier: auto / low / medium / high as in SmartThings, 100 / 200 / 300 mL/h (2026-12-28).

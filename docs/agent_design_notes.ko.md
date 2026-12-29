@@ -472,6 +472,24 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
   나머지는 물 온도만 바뀜: 겨울 거실 22.5 → 22.9 / 20.4 → 20.0 / 21.9 → 21.6도. p63_a 참, 시드 5개, 24 / 16 / 19 / 19 / 20 → 22 / 22 / 28 / 16 / 17(평균 19.6 → 21.0, 경향으로 읽을 수 없음). 순서 검사 0. tests/test_floors.py.
   뽑아 둔 100채 중 1층 4채, 꼭대기 층 2채.
   남음: 지붕의 햇볕(여름 꼭대기 층은 우리보다 더울 것)과 밤하늘로 나가는 열; 어느 집이 개별 보일러이고 몇 도로 쓰는지.
+- 화면에 뜬 앱은 하나 (2026-12-29; 사용자가 짚음: agent만이 아니라 휴대폰의 결함). 전: 어떤 앱이 떠 있든 달력 입력, 문자 보내기, 사진, 전화 걸기, SmartThings 조작을 받아들였고, "앱 닫기"는 떠 있는 앱을 무조건 닫았다.
+  그래서 한 휴대폰 사용이 끝나면서 다른 활동의 앱을 닫았다: 1년에 299 / 100 / 235 / 35번(063 / office / remote / retiree, 닫기의 0.5–1.5%), 대부분 게임과 영상. test_office 2026-01-14의 달력도 그중 하나. 지금(phone.py):
+  - `IN_APP`: 이 동작들은 그 앱(`APP_FOR`)이 떠 있지 않으면 거절된다. 저절로 오는 것(받는 문자·전화, 상대가 끊는 것, 초대)은 앱이 필요 없다. 휴대폰 앱에서 거는 꺼짐 예약도 휴대폰을 거친다(`reserve_home`).
+  - `close_app(package)`는 그 앱만, 떠 있을 때만 닫는다. `phone.closeApp`에 `package`를 쓸 수 있고, 없으면 그 규칙이 연 앱이다.
+  - agent(`app_went_back`): 앱을 연 뒤 일을 하기 전에 다른 앱이 앞으로 왔으면 먼저 그 앱으로 돌아간다(2–5초). 1년 실행 8번(네 사람, 두 판)에서 한 번 필요했다(test_remote, open_tasks 25의 경우).
+  확인 [측정, 1년]: 순서 검사 0, 새 검사 F5(문자 보내기와 전화 걸기는 그 앱에서만) 포함. 화면 켜짐 하루 8.41 → 8.25 / 6.30 → 6.10 / 6.12 → 5.90 / 4.56 → 4.52시간, 앱이 떠 있는 시간 7.40 → 7.57 / 5.37 → 5.43 / 4.90 → 4.97시간: 앱을 이미
+  떠난 뒤에 앱 없이 화면만 켜져 있던 시간이 줄었다. tests/test_apps.py; 달력 테스트는 다시 달력이 떠 있을 것을 요구한다.
+  agent에 남음(open_tasks 30): 여전히 두 가지를 동시에 시작한다(게임 중에 다른 휴대폰 사용이 시작됨).
+- 꼭대기 층 지붕의 햇볕, 창 둘레 벽의 그늘 (2026-12-29, 합의). 지금(house.py):
+  - `roof_air`: 지붕이 느끼는 온도 = 바깥 공기 + 0.04 x (0.7 x 수평면 일사 - 4.5 x 11 K), ISO 13790 11.3: 햇볕에서는 덥고 밤에는 2도 낮다. 0.7: 비바람을 맞은 회색 콘크리트의 반사율 0.23–0.36(Levinson & Akbari 2001, 표를 검색 발췌로 읽음);
+    모든 지붕을 맨 콘크리트로 둠 [가정; 녹색 방수 페인트는 0.11, 국내 학위논문]. 더운 날 지붕 표면 55도(바깥 36도); 실측 콘크리트 53도(바깥 35도, 2023년 7월 30일).
+    시험 [측정, 7월, 창 닫음, 빈집] 꼭대기 층 거실과 중간층의 차이: -0.1 → +0.2도(1995년), +0.5 → +0.8도(2023년); 녹색 페인트면 +0.4 / +0.9. 창을 열면 차이는 0.1도쯤. 창을 닫고 잰 값 +1.2–2.2도(최동호 2004, 초록만; 날과 집은 모름).
+    우리가 작지만 맞추지 않았다.
+  - `revealM` 0.10: 유리가 외벽 면에서 0.10 m 들어가 있다 [가정; 벽 150–200 mm, 그 위에 창틀 100–150 mm]. 위와 옆의 벽이 가장자리의 직사광과 하늘을 가리고(`recess_view`, 평행한 두 사각형), 옆면이 0.3을 돌려준다. 베란다의 바깥 유리 [가정]와 그 뒤의
+    거실 창에는 없다. office 거실 한낮 6월 -6%, 1월 -4%(0.20 m면 -11 / -8%). 그러므로 office의 여름이 밝은 까닭은 open_tasks 21의 짐작과 달리 이 그늘이 아니었다. 1,000룩스가 너무 밝은 것인지도 아직 모른다: 비교한 집들이 모두 베란다가
+    있는 집일 수 있다.
+  확인 [측정, 1년, 휴대폰 수정 → 햇볕과 그늘까지]: test_remote(꼭대기 층, 1995년) 5–9월 평균 거실과 침실 둘 다 +0.4도(시간 가중, 한 번씩 돌린 값이라 우연이 섞임; 같은 집을 비워 둔 7월: 지붕 +0.35, 창 그늘 -0.1도; 기록 줄의 중앙값에는 안 보임, 시간이 아니라 바뀐 횟수를 세기 때문). 난방, 세 수정 전 → 후: 2,511 → 2,549 / 3,738 → 3,742 / 7,660 → 7,557 / 8,551 → 8,563 kWh. p63_a 참, 시드 5개: 22 / 22 / 28 / 16 / 17 → 20 / 18 / 27 / 18 / 17(평균 21.0 → 20.0, 우연의 범위). 순서 검사 0.
+  tests/test_sun.py.
 
 ## 13. 남은 과제
 
@@ -539,6 +557,12 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
 | KDHC water | https://www.hapt.co.kr/news/articleView.html?idxno=159841 | 바깥 온도별 공급수 온도 | 뉴스 |
 | U history | https://ecoehouse.or.kr/introduce/introduce_6.jsp | 지붕·바닥·벽·창 기준 1979–2013 | 웹 요약 |
 | KIEAE 2025 | KIEAE J. 25(6), 2025. https://www.kieae.kr/_common/do.php?a=current&b=11&bidx=4179&aidx=46162 | 겨울 지하주차장 온도 | 웹 요약 |
+| Choi 2004 | Choi D.-H. Top-floor indoor climate in summer with the openings shut. J. Korean Solar Energy Society 24(4), 45-53, 2004. https://www.kci.go.kr/kciportal/landing/journalArticleList.kci?vol_isse_id=VOL000000013&sere_id=000882 | 꼭대기 층과 중간층, 여름 | 초록 |
+| Levinson 2001 | Levinson R., Akbari H. Effects of composition and exposure on the solar reflectance of Portland cement concrete. LBNL-48334, 2001. https://www.osti.gov/biblio/820773 | 비바람 맞은 콘크리트의 반사율 | 표의 검색 발췌 |
+| ISO 13790 | ISO/FDIS 13790, 11.3 and 11.3.5. https://www.sysecol2.ethz.ch/OptiControl/LiteratureOC/ISO_07_FDIS_13790_ApprovalDraft.pdf | 불투명 부위의 일사, 하늘 복사 | 검색 발췌 |
+| Roof surface 2024 | KAIS spring conference 2024, poster 304. https://www.kais99.org/jkais/springNfall/spring2024/poster/2024_spring_304.pdf | 콘크리트 표면 온도 실측 | 검색 발췌 |
+| Green roof paint | Doctoral or master's thesis, cool roofs. https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=DIKO0014071371 | 녹색 방수 페인트 반사율 0.112 | 초록 |
+| Window frame | Designjig column on window fitting in flats. https://www.designjig.com/columns | 벽 두께와 그 위의 창틀 | 웹 요약 |
 | Gallup 2023 | 한국갤럽, 마켓70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | 세탁기, 건조기 35%, 로봇청소기 15%, TV 99%, AI 스피커 18% | 웹 페이지 |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | 관련 연구: 생성 데이터를 실제 활동 인식 데이터로 검증 | 초록 |
 | Tian 2021 | Tian Y., Zhou K., Pelleg D. What and How long: Prediction of Mobile App Engagement. ACM TOIS, 2021. https://arxiv.org/abs/2106.01490 | 누르기 작업 시간: 날씨 앱 사용 시간 33% / 67% 분위수 6초 / 23초 (3.3절) | 웹 요약 (앞 10만 자) |

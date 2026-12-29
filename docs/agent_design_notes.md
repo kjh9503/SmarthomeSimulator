@@ -1173,6 +1173,27 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   20.3 -> 19.2 C, heating switched on 1,499 -> 2,040 times. The others change by the water alone: winter living room 22.5 -> 22.9 / 20.4 -> 20.0 / 21.9 -> 21.6 C. p63_a true, 5 seeds, 24 / 16 / 19 / 19 / 20 ->
   22 / 22 / 28 / 16 / 17 (mean 19.6 -> 21.0, no trend to be read). Order checks 0. tests/test_floors.py. Of the 100 drawn homes 4 are on the first and 2 on the top floor.
   Not done: sun on the roof (a top floor in summer is likely hotter than ours) and the night sky; which homes have a boiler of their own and what they set it to.
+- One app in front (2026-12-29; found by the user: a flaw of the phone, not only of the agent). Before: the phone took a calendar event, a sent text, a photo, a call or a SmartThings command whatever
+  app was in front, and "close the app" closed whichever app that was. So the end of one phone use closed the app of another: 299 / 100 / 235 / 35 times a year (063 / office / remote / retiree, 0.5-1.5% of the
+  closings), a game or a film for the most part; the calendar case of test_office 2026-01-14 was one of them. Now (phone.py):
+  - `IN_APP`: these actions are refused unless their app (`APP_FOR`) is in front. What comes by itself (texts and calls received, the other side hanging up, invitations) needs no app. Setting a device's off time in
+    the phone app goes through the phone too (`reserve_home`).
+  - `close_app(package)` closes only that app, and only if it is in front. `phone.closeApp` has an optional `package`; without it, the app the rule itself opened.
+  - Agent (`app_went_back`): if another app came to the front between opening an app and doing the task in it, the person goes back to it first (2-5 s). In eight runs of a year (two versions of the four people) it was needed once (test_remote, the case of open_tasks 25).
+  Check [ours, 1 year]: order checks 0, with a new one, F5 (texts sent and calls made only in their app). Screen on 8.41 -> 8.25 / 6.30 -> 6.10 / 6.12 -> 5.90 / 4.56 -> 4.52 h a day, apps in front 7.40 -> 7.57 / 5.37 -> 5.43 /
+  4.90 -> 4.97 h: the screen no longer stays on with no app after a phone use whose app had already been left. tests/test_apps.py; the calendar test asks for the calendar in front again.
+  Left for the agent (open_tasks 30): it still starts two things at once (a phone use begins during a game).
+- Sun on the roof of a top floor and shade of the wall round a window (2026-12-29, agreed). Now (house.py):
+  - `roof_air`: the roof feels the outdoor air + 0.04 x (0.7 x horizontal sun - 4.5 x 11 K), ISO 13790 11.3: warmer in the sun, 2 C colder at night. 0.7: weathered grey concrete reflects 0.23-0.36 (Levinson & Akbari 2001,
+    table read in a search excerpt); all roofs bare concrete [assume; green waterproof paint reflects 0.11, a Korean thesis]. Roof surface on our hot days 55 C at 36 C outdoors; measured concrete 53 C at 35 C (Korea, 30 July 2023).
+    Trial [ours, July, windows shut, nobody home], living room of the top floor against a middle floor: -0.1 -> +0.2 C (1995), +0.5 -> +0.8 C (2023); with green paint +0.4 / +0.9; windows open about 0.1 C less apart. Measured with the
+    openings shut: +1.2 to +2.2 C (Choi 2004, abstract only; days and homes not known). Ours is smaller; not tuned.
+  - `revealM` 0.10: the glass stands 0.10 m behind the face of the wall [assume; walls 150-200 mm with 100-150 mm of the frame on them]. The wall above and beside it cuts the direct sun at the edges and the view of the sky
+    (`recess_view`, two parallel rectangles), its sides give back 0.3. Not for the glass front of a balcony [assume] nor the living room window behind it. Office living room at noon -6% in June, -4% in January (0.20 m: -11 / -8%).
+    So the missing shade was NOT why the office is bright in summer, as open_tasks 21 supposed; whether 1,000 lux is too bright is open: the simulated flats it was compared with may all have balconies.
+  Check [ours, 1 year, phone change -> with sun and shade]: test_remote (top floor, 1995) mean of May - September +0.4 C in the living room and both bedrooms (time-weighted, one run each, so chance is in it; the same flat empty in July: roof +0.35, window shade -0.1 C; the median of log lines shows nothing, it counts changes,
+  not time). Heating before the three changes -> after: 2,511 -> 2,549 / 3,738 -> 3,742 / 7,660 -> 7,557 / 8,551 -> 8,563 kWh. p63_a true, 5 seeds: 22 / 22 / 28 / 16 / 17 -> 20 / 18 / 27 / 18 / 17 (mean 21.0 -> 20.0, within chance). Order checks 0.
+  tests/test_sun.py.
 
 ## 13. Open tasks
 
@@ -1270,6 +1291,12 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | KDHC water | https://www.hapt.co.kr/news/articleView.html?idxno=159841 | supply water by outdoor temperature | news |
 | U history | https://ecoehouse.or.kr/introduce/introduce_6.jsp | roof, floor, wall and window standards 1979-2013 | web summary |
 | KIEAE 2025 | KIEAE J. 25(6), 2025. https://www.kieae.kr/_common/do.php?a=current&b=11&bidx=4179&aidx=46162 | winter temperature of car parks | web summary |
+| Choi 2004 | Choi D.-H. Top-floor indoor climate in summer with the openings shut. J. Korean Solar Energy Society 24(4), 45-53, 2004. https://www.kci.go.kr/kciportal/landing/journalArticleList.kci?vol_isse_id=VOL000000013&sere_id=000882 | top floor against middle floor, summer | abstract |
+| Levinson 2001 | Levinson R., Akbari H. Effects of composition and exposure on the solar reflectance of Portland cement concrete. LBNL-48334, 2001. https://www.osti.gov/biblio/820773 | reflectance of weathered concrete | search excerpt of a table |
+| ISO 13790 | ISO/FDIS 13790, 11.3 and 11.3.5. https://www.sysecol2.ethz.ch/OptiControl/LiteratureOC/ISO_07_FDIS_13790_ApprovalDraft.pdf | sun on opaque parts, radiation to the sky | search excerpt |
+| Roof surface 2024 | KAIS spring conference 2024, poster 304. https://www.kais99.org/jkais/springNfall/spring2024/poster/2024_spring_304.pdf | measured concrete surface temperature | search excerpt |
+| Green roof paint | Doctoral or master's thesis, cool roofs. https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=DIKO0014071371 | reflectance of green waterproof paint 0.112 | abstract |
+| Window frame | Designjig column on window fitting in flats. https://www.designjig.com/columns | wall thickness and frame on it | web summary |
 | Gallup 2023 | Gallup Korea, Market70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | washers, dryer 35%, robot vacuum 15%, TV 99%, AI speaker 18% | web page |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | related work: synthetic data validated on real HAR data | abstract |
 | Tian 2021 | Tian Y., Zhou K., Pelleg D. What and How long: Prediction of Mobile App Engagement. ACM TOIS, 2021. https://arxiv.org/abs/2106.01490 | tap task time: weather-app use 33% / 67% quantiles 6 s / 23 s (section 3.3) | web summary (first 100k chars) |

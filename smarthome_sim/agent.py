@@ -11,7 +11,7 @@ import re
 import time as _time
 
 from .simulator import Simulator, RESERVE_OFF
-from .phone import ST_ALERTS
+from .phone import APP_FOR, ST_ALERTS
 from .incoming import Incoming, load_settings
 from .timeutil import (DAY_MS, MIN_MS, OFFSET_MS, day_index, fields, local_ms, start_of_day, iso_local, js_round)
 from .weather import outdoor_at
@@ -29,9 +29,7 @@ GLANCE = dict(median=56, sigma=0.95)
 # minimum minutes a person means to keep a device on: switching on / opening is skipped if a planned departure or
 # sleep comes sooner (assumption, agreed 2026-10-29). Lights, lamps, stove: not limited (short use is normal).
 PLAN_MIN = dict(window_contact=10, door_contact=10, heating_cooling_unit=30, floor_heating=30, tv=20, air_purifier=20, humidifier=20)
-# apps a task is done in; the person opens it, does the task and closes it (agreed 2026-11-03)
-APP_FOR = dict(home="com.samsung.android.oneconnect", calendar="com.samsung.android.calendar", sms="com.samsung.android.messaging",
-               camera="com.sec.android.app.camera", call="com.samsung.android.dialer")
+# apps a task is done in (phone.py, APP_FOR); the person opens it, does the task and closes it (agreed 2026-11-03)
 INPUT_APPS = {"com.samsung.android.app.notes", "com.samsung.android.app.reminder", "com.samsung.android.calendar",
               "com.samsung.android.messaging", "com.kakao.talk"}
 # seconds an app stays in front for one task (lognormal). No direct measurement found:
@@ -803,7 +801,8 @@ class AgentRunner:
             else:
                 if args.get("channel") != "mobile_app":
                     self.go_to(d.roomId)
-                out = done(sim.reserve_off(did, self.num(args["minutes"]), args.get("channel") or "physical"))
+                out = done(ph.reserve_home(did, self.num(args["minutes"])) if args.get("channel") == "mobile_app" else
+                           sim.reserve_off(did, self.num(args["minutes"]), args.get("channel") or "physical"))
         elif do == "home.record":
             did = self.dev_id(args["device"])
             d = sim.house.device(did)
@@ -844,11 +843,12 @@ class AgentRunner:
             out = done(ph.screen(args.get("on") in (True, "true")))
         elif do == "phone.openApp":
             out = done(ph.open_app(args["package"]))
-        elif do == "phone.closeApp" and self.inc_call is not None and self.inc_call.get("resume") and S["foreground"] == APP_FOR["call"]:
+        elif do == "phone.closeApp" and self.inc_call is not None and args.get("package") and self.inc_call.get("resume") == args["package"] \
+                and S["foreground"] == APP_FOR["call"]:
             self.inc_call["resume"] = None  # on the phone: the app used before the call is not taken up again
             out = dict(result="done")
         elif do == "phone.closeApp":
-            out = done(ph.close_app())
+            out = done(ph.close_app(args.get("package")))
         elif do == "phone.install":
             out = done(ph.install(args["package"], args.get("label")))
         elif do == "phone.uninstall":
@@ -926,7 +926,7 @@ class AgentRunner:
             else:
                 plan = self.app_chain(args)
                 ev = [[0 if i == 0 else int(plan[i - 1][1] * 1000), "open", p] for i, (p, _) in enumerate(plan)]
-                out = dict(result="done", block=dict(chain=ev + [[int(plan[-1][1] * 1000), "close", None]])) if plan else dict(result="no_change")
+                out = dict(result="done", block=dict(chain=ev + [[int(plan[-1][1] * 1000), "closeIf", plan[-1][0]]])) if plan else dict(result="no_change")
         elif do == "wait":
             out = dict(result="done", block=dict(until=t + js_round(self.num(args["minutes"])) * MIN_MS))
         elif do == "person.shower":  # engine-made (showerHabits): water vapour in the bathroom while it runs, no line of its own
@@ -1441,8 +1441,9 @@ class AgentRunner:
                 ["Daily Mix 1", "Chill Vibes", "K-Pop Hits", "Acoustic Morning", "Focus Flow"]), "artist": "Various"}})
             a["endActs"].append({"do": "phone.media", "args": {"state": "PAUSED"}})
         if P.get("app") and H.get("apps"):
-            self.exec({"do": "phone.openApp", "args": {"package": self.wpick(H["apps"])}})
-            a["endActs"].append({"do": "phone.closeApp", "args": {}})
+            app = dict(package=self.wpick(H["apps"]))
+            self.exec({"do": "phone.openApp", "args": app})
+            a["endActs"].append({"do": "phone.closeApp", "args": app})
         if act == "call":
             self.exec({"do": "phone.call", "args": {"state": "OFFHOOK"}})
             a["endActs"].append({"do": "phone.call", "args": {"state": "IDLE"}})
@@ -1907,7 +1908,7 @@ class AgentRunner:
 
     def run_chain(self, task):
         """run the timed events of a phone chain (phone.useApps, an app task) that fall inside this minute, at their own
-        seconds. events: [[ms after the previous event, kind, payload]], kind open / do / close / closeIf"""
+        seconds. events: [[ms after the previous event, kind, payload]], kind open / do / closeIf"""
         c = task["chain"]
         end = self.minute_ms + MIN_MS
         last = self.chain_events(c, end, task)
@@ -1933,6 +1934,11 @@ class AgentRunner:
             _, kind, p = ev[c["i"]]
             if kind == "ring":
                 self.ring(c)  # what follows is decided now: the rest of the call's events are added
+            if kind == "do" and self.app_went_back(p) and c.get("back") != c["i"]:
+                # another app came to the front since the person opened this one: back to it first, then the task (2026-12-29)
+                c["back"] = c["i"] + 1
+                ev[c["i"]:c["i"] + 1] = [[0, "open", self.task_app(p)[0]], [int((2 + 3 * self.rnd.random()) * 1000), "do", p]]
+                kind, p = "open", ev[c["i"]][2]
             final = c["i"] == len(ev) - 1
             if final and not c.get("released"):
                 ph.chains -= 1
@@ -1948,8 +1954,8 @@ class AgentRunner:
                     self.gt_step(None, p, r["result"])
             elif kind in ("answer", "callEnd", "callAway"):
                 getattr(self, dict(answer="call_answer", callEnd="call_end", callAway="call_away")[kind])(c, p)
-            elif kind == "close" or (kind == "closeIf" and self.S["foreground"] == p):
-                ph.close_app()
+            elif kind == "closeIf" and self.S["foreground"] == p:
+                ph.close_app(p)
             elif kind == "closeIf" and final and self.S["screenOn"] and not self.S["foreground"]:
                 ph.end_use(c["at"])  # the app went back earlier (another app, by hand): the use ends now that the chain does
             c["i"] += 1
@@ -2078,7 +2084,7 @@ class AgentRunner:
             if c.get("resume") and c["resume"] != APP_FOR["call"]:
                 ph.open_app(c["resume"])
             else:
-                ph.close_app()
+                ph.close_app(APP_FOR["call"])
         elif S["screenOn"] and not S["foreground"]:
             ph.end_use(c["at"])
 
@@ -2124,6 +2130,12 @@ class AgentRunner:
             return p, args.get("task") or ("input" if p in INPUT_APPS else "tap")
         return None
 
+    def app_went_back(self, a):
+        """the phone takes this action only in an app that is not in front now, though the person could open it"""
+        spec, S = self.task_app(a), self.S
+        return bool(spec) and spec[0] in APP_FOR.values() and a["do"] != "phone.appNotice" and spec[1] != "hangup" and S["foreground"] != spec[0] \
+            and not S["asleep"] and not self.phone.driving and spec[0] in S["installed"]
+
     def app_events(self, a):
         """the timed events of one app task, or None if the action needs no app (or cannot have one now)"""
         ev = self.app_events_of(a)
@@ -2154,7 +2166,7 @@ class AgentRunner:
         d = TASK_SECONDS[kind]
         dwell = max(d["min"], min(600, d["median"] * math.exp(d["sigma"] * self.gauss())))
         delay = min(dwell - 1, 2 + 3 * self.rnd.random()) if kind == "tap" else max(1, dwell - (1 + 2 * self.rnd.random()))
-        pending = [c for c in self.loose_chains if any(e[1] in ("close", "closeIf") and e[2] == pkg for e in c["events"][c["i"]:])]
+        pending = [c for c in self.loose_chains if any(e[1] == "closeIf" and e[2] == pkg for e in c["events"][c["i"]:])]
         if S["foreground"] == pkg and pending:
             # still in the app from a check or habit whose close is due later: the person stays in it for this task
             # and closes it after this one (else the close, run first in time order, leaves the task without the app)
@@ -2438,7 +2450,11 @@ class AgentRunner:
                 s["skippedPlan"] = s.get("skippedPlan", 0) + 1
                 task["steps"].append([a["do"], "skipped_plan"])
                 continue
+            if a["do"] == "phone.closeApp" and not (a.get("args") or {}).get("package"):
+                a = dict(a, args=dict(package=task.get("app")))  # the app this rule opened
             r = self.exec(a, in_task=True)
+            if a["do"] == "phone.openApp" and r["result"] in ("done", "no_change"):
+                task["app"] = a["args"]["package"]
             if a["do"] == "person.moveRoom" and r["result"] in ("done", "no_change"):
                 task["room"] = self.S["room"]
             blk = r.get("block") or {}

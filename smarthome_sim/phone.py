@@ -233,8 +233,18 @@ def bssid_for(ssid):
 # 1 = always needs the person awake, a function = depends on the arguments.
 NEEDS_AWAKE = dict(travel=1, move_room=1, set_activity=1, bt_connect=1, bt_disconnect=1, power=1, open_app=1, close_app=1, install=1,
                    uninstall=1, media=1, calendar_add=1, calendar_update=1, calendar_delete=1, exercise_start=1, exercise_end=1,
-                   measure=1, photo=1, screenshot=1, copy_clipboard=1, control_home=1,
+                   measure=1, photo=1, screenshot=1, copy_clipboard=1, control_home=1, reserve_home=1,
                    screen=lambda on, *a: on is True, call=lambda state, *a: state == "OFFHOOK", sms=lambda d="INCOMING", *a: d == "OUTGOING")
+
+
+# The app a thing is done in (2026-12-29): on a real phone a person types an event only in the calendar, sends a text only in the messages
+# app and so on, so the phone takes these only while that app is in front. A string = always, a function = depends on the arguments. A call
+# that ends (IDLE) needs no app: the other side can hang up.
+APP_FOR = dict(home="com.samsung.android.oneconnect", calendar="com.samsung.android.calendar", sms="com.samsung.android.messaging",
+               camera="com.sec.android.app.camera", call="com.samsung.android.dialer")
+IN_APP = dict(control_home="home", reserve_home="home", calendar_add="calendar", calendar_update="calendar", calendar_delete="calendar",
+              photo="camera", call=lambda state, *a: "call" if state == "OFFHOOK" else None,
+              sms=lambda d="INCOMING", *a: "sms" if d == "OUTGOING" else None)
 
 
 class Phone:
@@ -667,9 +677,10 @@ class Phone:
         s["foreground"] = pkg
         return n + self.usage(pkg, "FOREGROUND", t)
 
-    def close_app(self):
+    def close_app(self, pkg):
+        """the person leaves pkg; an app that is not in front cannot be left (2026-12-29; before, whatever was in front was closed)"""
         s = self.s
-        if not s["foreground"]:
+        if s["foreground"] != pkg or not pkg:
             return 0
         p = s["foreground"]
         s["foreground"] = None
@@ -787,7 +798,7 @@ class Phone:
         return None
 
     def calendar_add(self, title, begin, end, location="", calendar="Personal", repeat=None):
-        """the person puts it in (awake, screen on: see USES_SCREEN). repeat: {days: all / weekdays / weekends / [mon, ...], until: last local
+        """the person puts it in (awake, with the calendar app in front: see IN_APP). repeat: {days: all / weekdays / weekends / [mon, ...], until: last local
         day index or None}"""
         return self.calendar_enter(title, begin, end, location, calendar, repeat)
 
@@ -945,6 +956,10 @@ class Phone:
         """a home device from the phone app: the home line says channel "mobile_app" """
         return self.sim.run(device_id, cap, cmd, args, "mobile_app")
 
+    def reserve_home(self, device_id, minutes):
+        """a device set in the phone app to switch itself off (Simulator.reserve_off)"""
+        return self.sim.reserve_off(device_id, minutes, "mobile_app")
+
     # ----- SMARTTHINGS copies of saved home lines -----
     def copy_home(self, entries):
         if not entries:
@@ -1044,9 +1059,8 @@ def _txt(v):
 
 # Phone actions the person does on the screen: the screen comes on first, and the use ends after them
 # (unless an app stays in front). 1 = always, a function = depends on the arguments.
-USES_SCREEN = dict(control_home=1, calendar_add=1, calendar_update=1, calendar_delete=1, measure=1, photo=1, screenshot=1,
-                   copy_clipboard=1, install=1, uninstall=1,
-                   call=lambda state, *a: state == "OFFHOOK", sms=lambda d="INCOMING", *a: d == "OUTGOING")
+# What is done in an app of its own (IN_APP) is not here: with an app in front the screen is on already.
+USES_SCREEN = dict(measure=1, screenshot=1, copy_clipboard=1, install=1, uninstall=1)
 
 
 def _uses_screen(name, rule):
@@ -1067,6 +1081,24 @@ def _uses_screen(name, rule):
 
 for _n, _r in USES_SCREEN.items():  # inside the awake check below: a refused action does not touch the screen
     _uses_screen(_n, _r)
+
+
+def _in_app(name, app):
+    f = getattr(Phone, name)
+
+    def wrapped(self, *args, **kw):
+        k = app(*args) if callable(app) else app
+        if k and self.s["foreground"] != APP_FOR[k]:
+            self.sim.last_refusal = f"{name} is done in {APP_FOR[k]}, which is not in front (open it first)"
+            return 0
+        return f(self, *args, **kw)
+
+    wrapped.__name__ = name
+    setattr(Phone, name, wrapped)
+
+
+for _n, _r in IN_APP.items():  # inside the awake check below, which clears the last refusal
+    _in_app(_n, _r)
 
 
 def _needs_awake(name, rule):

@@ -55,7 +55,10 @@
    }
   },
   "phone.closeApp": {
-   "args": {}
+   "args": {
+    "package": "app package (optional; default = the app this rule opened)"
+   },
+   "note": "only an app in front can be closed"
   },
   "phone.useApps": {
    "args": {

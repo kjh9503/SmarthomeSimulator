@@ -1,6 +1,7 @@
 """Devices, the house layout and each room's true indoor conditions (temperature, humidity, PM2.5, CO2, light).
 No noise sensor and no indoor sound level since 2026-12-17 (user's choice): SmartThings has no common noise sensor.
 Ported from smarthome-sim.html; constants and their sources are the same."""
+import functools
 import json
 import math
 import os
@@ -238,7 +239,14 @@ PHYS = dict(
     # (KIEAE J. 17(6), SeoulTech, abstract); ours +17% on a south window, November-March, mean of the floors. outlook: a flat without a drawn
     # floor, half way up, distance = height. innerWindowM: living room window behind the balcony. slant: incidence modifier 1 -
     # 0.1 (1 / cos - 1) of glass (Duffie & Beckman), diffuse as beam at 60 degrees 0.9. surface: reflectance of slabs and facades [assume].
-    sun=dict(cover=0.67, outlook=dict(pos=0.5, spacing=1.0), innerWindowM=2.1, slant=0.1, diffuseSlant=0.9, surface=0.3),
+    # revealM (2026-12-29): how far the glass stands back from the outer face of the wall [assume]; outer walls of Korean flats are 150-200
+    # mm thick, with 100-150 mm of the window frame on them (a window fitter's column).
+    sun=dict(cover=0.67, outlook=dict(pos=0.5, spacing=1.0), innerWindowM=2.1, slant=0.1, diffuseSlant=0.9, surface=0.3, revealM=0.10),
+    # sun and sky on the roof of a top floor (2026-12-29): its outside is warmer than the air by rse (absorb x horizontal sun - hr x skyK),
+    # ISO 13790 11.3 (outer surface resistance 0.04 m2K/W, hr 5 x emissivity 0.9 [assume], sky 11 K below the air in the intermediate
+    # zone). absorb: weathered grey concrete reflects 0.23-0.36 (Levinson & Akbari 2001); every roof is taken as bare concrete [assume],
+    # green waterproof paint would reflect 0.11. Hot days: 55-58 C at 36-38 C outdoors; measured concrete 53 C at 35 C (Korea, July 2023).
+    roof=dict(absorb=0.7, rse=0.04, hr=4.5, skyK=11.0),
     curtain=dict(closed=.15, partially_open=.6, opening=.6, closing=.6, open=1, unknown=.6),
 )
 SENSOR_ATTRS = dict(
@@ -387,12 +395,29 @@ def window_sun(profile, out):
     return 0.35 + 0.65 * max(0, math.cos((out["sunAz"] - AZIMUTH[profile["window"]]) * math.pi / 180))
 
 
-def sun_on_window(window, ms, outlook=None, behind_balcony=False):
+@functools.lru_cache(maxsize=None)
+def recess_view(w, h, d):
+    """share of the light from in front that reaches a w x h pane standing d behind the face of the wall (view factor of two equal
+    parallel rectangles)"""
+    x, y = w / d, h / d
+    a, b = math.sqrt(1 + x * x), math.sqrt(1 + y * y)
+    return 2 / (math.pi * x * y) * (math.log(a * b / math.sqrt(1 + x * x + y * y)) + x * b * math.atan(x / b) + y * a * math.atan(y / a)
+                                    - x * math.atan(x) - y * math.atan(y))
+
+
+def roof_air(ms, t_out):
+    """the outdoor temperature a roof feels: the air's, warmer in the sun, colder under the open sky"""
+    R = PHYS["roof"]
+    return t_out + R["rse"] * (R["absorb"] * solar_at(ms)["ghi"] - R["hr"] * R["skyK"])
+
+
+def sun_on_window(window, ms, outlook=None, behind_balcony=False, pane=None):
     """W/m2 of sun on a window facing `window` that its glass can pass (SHGC and daylight factors are for sun straight on the
     glass, so slanting beam counts less). 2026-12-27; before, the whole vertical irradiance of a flat in an open field.
     - the opposite block: outlook = dict(pos=height of the flat as a share of the building, spacing=distance / building height). It
       hides the sun while the sun is below its roof, over SUN["cover"] of the horizon (blocks have gaps between them).
-    - behind_balcony: the balcony's own ceiling (the slab above) hides the high sun and the upper sky from the living room window"""
+    - behind_balcony: the balcony's own ceiling (the slab above) hides the high sun and the upper sky from the living room window
+    - pane: (width, height) of a window set back in the outer wall: the wall above and beside it shades its edges"""
     s = solar_at(ms)
     if s["ghi"] <= 0:
         return 0.0
@@ -411,17 +436,22 @@ def sun_on_window(window, ms, outlook=None, behind_balcony=False):
             lit = max(0.0, min(1.0, (B["glassHeightM"] - B["depthM"] * slope) / S["innerWindowM"]))
             floor_refl = S["surface"] * 0.5 * beam * (1 - lit)  # the sun on the balcony floor, reflected
         beam *= lit * max(0.0, 1 - S["slant"] * (1 / cos_inc - 1))
+        if pane:
+            beam *= max(0.0, 1 - S["revealM"] * slope / pane[1]) * max(0.0, 1 - S["revealM"] * abs(math.tan(d)) / pane[0])
     if behind_balcony:
         top = math.sin(math.atan((B["glassHeightM"] - S["innerWindowM"] / 2) / B["depthM"]))  # upper edge of the visible sky
     sky = max(0.0, top - hidden) + S["surface"] * (hidden + 1 - top)  # slabs and blocks give back a part of what they hide
     diffuse = s["dhi"] * 0.5 * sky + s["ghi"] * SOLAR["albedo"] * 0.5 * (1 - 0.5 * hidden) + floor_refl
+    if pane:
+        seen = recess_view(*pane, S["revealM"])
+        diffuse *= seen + S["surface"] * (1 - seen)  # the sides of the opening give back a part
     return beam + diffuse * S["diffuseSlant"]
 
 
-def window_light(window, ms, outlook=None, behind_balcony=False):
+def window_light(window, ms, outlook=None, behind_balcony=False, pane=None):
     """lux of the light on a window facing `window` ("S", "NE", ...), as the horizontal light of an overcast sky that would put
     the same light on it: daylight factors can be applied to it under any sky and sun height"""
-    return sun_on_window(window, ms, outlook, behind_balcony) / PHYS["sun"]["diffuseSlant"] * SOLAR["luxPerW"] / PHYS["overcastWindow"]
+    return sun_on_window(window, ms, outlook, behind_balcony, pane) / PHYS["sun"]["diffuseSlant"] * SOLAR["luxPerW"] / PHYS["overcastWindow"]
 
 
 def free_indoor_temp(out, profile=NO_PROFILE):
@@ -695,7 +725,7 @@ class Neighbours:
 # unheated basement below: heat to outdoors at uRoof, and at uGround x GROUND_SHARE. The standard's maxima for the central region by permit
 # (ecoehouse.or.kr table, 2016 and 2018 the standards themselves), roof facing outdoors, floor-heated lowest floor not facing outdoors directly;
 # 0.7 is the standard's own factor for such parts: 6.6 C below at 0 C outdoors and 22 C inside; car parks measured in winter 8.4 C (ramp) and
-# -1.2 C (open pilotis) (KIEAE J. 25(6), 2025). No sun on the roof and no night sky.
+# -1.2 C (open pilotis) (KIEAE J. 25(6), 2025). Sun and sky on the roof: PHYS["roof"], roof_air().
 PERMIT_LAG_Y = 3
 WATER_C = [(-10.0, 60.0), (0.0, 50.0), (20.0, 40.0)]  # outdoor C, supply water C; flat beyond the ends
 GROUND_SHARE = 0.7
@@ -772,6 +802,16 @@ class Environment:
             vapor = min(sat_vapor(t), vapor_from_rh(out["humidity"], out["temperature"]))
             e.update(temperature=t, mass=t, vapor=vapor, humidity=rh_from_vapor(vapor, t), pm25=out["pm25"], co2=out["co2"])
             e.pop("storeRH", None)  # starts level with the room's air
+
+    def pane(self, r):
+        """(width, height) of a room's window in the outer wall; None: no window, or one that has no wall round it outside (the glass front of
+        a balcony [assume], the living room window behind it)"""
+        p, E = self.house.room_profile(r), PHYS["envelope"]
+        if r == "balcony" or (r == "living_room" and self.real_balcony) or not p.get("window") or p["windowSize"] not in E["windowHeightM"]:
+            return None
+        area = p.get("glassM2") or E["windowShare"][p["windowSize"]] * p["areaM2"]
+        h = E["windowHeightM"][p["windowSize"]]
+        return (area / h, h) if area and h else None
 
     def exchange(self, dt):
         """air between joined rooms: each pair swaps Q m3 a minute each way, carrying heat, moisture, PM2.5 and CO2.
@@ -934,7 +974,7 @@ class Environment:
             # quarter of the measured horizontal irradiation and ignored the sun height
             # 2026-12-27: what the blocks opposite and the balcony's ceiling leave of it (sun_on_window)
             behind = bool(RB) and r == "living_room"
-            irr = sun_on_window(p["window"], ms, self.outlook, behind) if a_win else 0.0
+            irr = sun_on_window(p["window"], ms, self.outlook, behind, self.pane(r)) if a_win else 0.0
             phi_sol = E["shgc"] * a_win * irr * shade
             # a curtain on the balcony's outer glass (curtainHabits.balconyGlass, 2026-12-10) is drawn with the living room's
             outer = 1.0
@@ -1005,7 +1045,7 @@ class Environment:
             # neighbours (with the 600 W dryer up to 41-48 C)
             phi_nb = 0.0
             if r not in ("balcony", "utility_room"):
-                phi_nb = E["uRoof"] * af * (t_out - tm) if self.top_floor else E["uPartyFloor"] * af * (nb_above - tm)
+                phi_nb = E["uRoof"] * af * (roof_air(ms, t_out) - tm) if self.top_floor else E["uPartyFloor"] * af * (nb_above - tm)
                 phi_nb += E["uGround"] * GROUND_SHARE * af * (t_out - tm) if self.ground_floor else E["uPartyFloor"] * af * (nb_below - tm)
             e["mass"] = tm + (h_ms * (ts - tm) + h_em * (t_side - tm) + phi_m + phi_nb) * sec / c_m
             if e.get("vapor") is None:
@@ -1144,7 +1184,8 @@ class Environment:
             # a room without a window gets its little light from the other rooms: the living room's window
             via_living = not p.get("window")
             behind = bool(RB) and (r == "living_room" or via_living)
-            lux = window_light(p.get("window") or H.room_profile("living_room").get("window") or "S", ms, self.outlook, behind)
+            lux = window_light(p.get("window") or H.room_profile("living_room").get("window") or "S", ms, self.outlook, behind,
+                               self.pane("living_room" if via_living else r))
             lux *= E["balcony"]["luxShare"] if r == "balcony" else PHYS["windowLight"][p["windowSize"]] * self.envelope()["visible"]
             if behind:
                 lux *= E["balcony"]["tauLight"]

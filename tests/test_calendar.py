@@ -19,6 +19,7 @@ def phone(day=5):
     s = Simulator("2room-A", D(day), seed=1)
     log = []
     s.phone.on_emit = lambda e: log.append(e) if e["type"] == "CALENDAR" else None
+    s.phone.open_app("com.samsung.android.calendar")
     return s, s.phone, log
 
 
@@ -129,14 +130,13 @@ class Agent(unittest.TestCase):
         self.assertEqual(of("REMINDER", "Hair"), ["01-13T19:30"])
 
     def test_who_added_it(self):
-        """a typed event has the calendar app opened for it just before, one that comes in by itself has not. (Which app is in front at
-        the very second is not asked here: another rule's phone use can close the app under the person's hands, open task 30.)"""
-        opened, seen = None, {}
+        """a typed event is added with the calendar app in front, one that comes in by itself without it"""
+        front, seen = None, {}
         for e in self.log:
-            if e["type"] == "APP_USAGE" and e["source"] == "com.samsung.android.calendar" and e["text"] == "FOREGROUND":
-                opened = e["timestamp"]
+            if e["type"] == "APP_USAGE":
+                front = e["source"] if e["text"] == "FOREGROUND" else None
             if e["type"] == "CALENDAR" and e["payload"]["action"] == "ADD":
-                seen.setdefault(e["title"], set()).add(opened is not None and e["timestamp"] - opened < 10 * 60000)
+                seen.setdefault(e["title"], set()).add(front == "com.samsung.android.calendar")
                 if e["title"] == "Client meeting":
                     self.assertEqual(iso_local(e["timestamp"])[5:16], "01-08T11:20")
         self.assertEqual(seen, {"Client meeting": {False}, "Hair salon": {True}})
