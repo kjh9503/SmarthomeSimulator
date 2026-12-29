@@ -804,6 +804,11 @@ class AgentRunner:
                     self.go_to(d.roomId)
                 out = done(ph.reserve_home(did, self.num(args["minutes"])) if args.get("channel") == "mobile_app" else
                            sim.reserve_off(did, self.num(args["minutes"]), args.get("channel") or "physical"))
+        elif do in ("home.schedule", "home.changeSchedule", "home.cancelSchedule"):  # in the SmartThings app (schedules.py); who
+            did = self.dev_id(args["device"])  # sets one and when: the agent stage (open_tasks 28)
+            how = {k: args[k] for k in ("at", "turn", "days", "settings", "enabled") if k in args}
+            out = done(1 if (ph.schedule_home(did, **how) if do == "home.schedule" else ph.reschedule_home(did, args["id"], **how) if do == "home.changeSchedule"
+                             else ph.unschedule_home(did, args["id"])) else 0)
         elif do == "home.record":
             did = self.dev_id(args["device"])
             d = sim.house.device(did)
@@ -2124,6 +2129,8 @@ class AgentRunner:
         do, args = a["do"], a.get("args") or {}
         if do in ("home.command", "home.reserveOff") and args.get("channel") == "mobile_app":
             return APP_FOR["home"], "tap"
+        if do in ("home.schedule", "home.changeSchedule", "home.cancelSchedule"):
+            return APP_FOR["home"], "input"
         if do in ("phone.calendarAdd", "phone.calendarUpdate", "phone.calendarDelete"):
             return APP_FOR["calendar"], "input"
         if do == "phone.sms" and (args.get("direction") or "OUTGOING") == "OUTGOING":

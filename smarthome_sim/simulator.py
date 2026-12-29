@@ -8,6 +8,7 @@ from .timeutil import DAY_MS, MIN_MS, iso_local, start_of_day, js_round
 from .weather import outdoor_at
 from .house import (House, Neighbours, SPEC, ROOM_PROFILES, DEFAULT_VARIANT, PHYS, SENSOR_ATTRS, round_to, vapor_from_rh, OP_STATE, CYCLE_MINUTES, unit_on)
 from .phone import Phone
+from .schedules import Schedules
 
 # background lines (2026-12-02: 0, was 500 from the browser simulator): N lines a day spread over the sensors, each
 # repeating the sensor's last value even when it did not change (reason "background"). Neither the reconstructed format
@@ -64,13 +65,10 @@ def _locale_key(s):
     return ([_ORDER.get(ch, 10 + ord(ch) - 48 if ch.isdigit() else 100 + ord(ch.lower())) for ch in s], s.swapcase())
 
 
-# off reservations (agreed 2026-12-28): the person sets a running device to switch itself off. The air conditioner writes the
-# reservation as SmartThings has it: attribute and limit of 10 from the records of two Samsung wall units (models 2021, 2025;
-# pysmartthings issue 871); one entry as in the public definition of the system units (samsungce.systemAirConditionerReservation),
-# the wall units' own not seen [assume: the same]. Purifier, TV and humidifier: no attribute for it in the device records read, so only the
-# switch-off is written. TV: sleep timer, set on the TV, up to 180 min (samsungsvc.co.kr/solution/4000967); a day for the others [assume].
+# off reservations (agreed 2026-12-28): the person sets a running device to switch itself off. The air conditioner keeps it in its list of
+# schedules (schedules.py). Purifier, TV and humidifier: no attribute for it in the device records read, so only the switch-off is
+# written. TV: sleep timer, set on the TV, up to 180 min (samsungsvc.co.kr/solution/4000967); a day for the others [assume].
 # Humidifier (2026-12-29): 1, 4 or 8 h, the timer of Miro humidifiers (an unofficial SmartThings driver for them; LG U+ page).
-AC_RESERVATION = "samsungce.airConditionerReservation"
 RESERVE_OFF = dict(heating_cooling_unit=dict(off=("switch", "switch", "off"), maxMin=1440, app=True),
                    air_purifier=dict(off=("fanSpeedPercent", "percent", 0), maxMin=1440, app=True),
                    tv=dict(off=("switch", "switch", "off"), maxMin=180, app=False),
@@ -122,6 +120,7 @@ class Simulator:
         self.last_refusal = None
         self.phone = Phone(self, places)
         self.house = House(variant, spec, start_ms)
+        self.schedules = Schedules(self)
         self.house.env.neighbours = Neighbours(seed)  # the flats above and below drift with this run's seed
         self.type = ROOM_PROFILES[variant]["houseType"]
         self.sync_router(True)
@@ -260,6 +259,10 @@ class Simulator:
             if why:
                 self.last_refusal = why
                 return 0
+        return self.apply(d, cap, cmd, args, "command", None, channel)
+
+    def apply(self, d, cap, cmd, args, source, time=None, channel=None, reason=None):
+        """what a command does to the device, given by a person (source command) or by a schedule (source device); lines written"""
         changes = [ch for ch in (d.set(c, a, v) for c, a, v in d.effects(cap, cmd, args)) if ch["changed"]]
         if d.type in OP_STATE and cmd == "setMachineState" and any(ch["attribute"] == "machineState" for ch in changes):
             st = args[0] if args else None
@@ -270,7 +273,7 @@ class Simulator:
             elif st == "stop":
                 d.aux["remain"] = None
         for ch in changes:
-            self.record(d, ch, "command", cmd, args, None, channel)
+            self.record(d, ch, source, cmd if source == "command" else None, args if source == "command" else [], time, channel, reason)
         if d.type in ("heating_cooling_unit", "floor_heating"):
             on_off = [ch for ch in changes if ch["attribute"] in ("switch", "thermostatMode")]
             if on_off:
@@ -292,7 +295,7 @@ class Simulator:
 
     def reserve_off(self, device_id, minutes, channel="physical"):
         """the person sets a running device to switch itself off, counted from this minute; a new one replaces the last
-        [assume]. The air conditioner writes its list of reservations (command unknown: null); 1 = set, 0 = refused"""
+        [assume]. The air conditioner writes its list of schedules; 1 = set, 0 = refused"""
         d = self.house.device(device_id)
         R, minutes = RESERVE_OFF.get(d.type), int(minutes)
         self.last_refusal = None
@@ -312,11 +315,9 @@ class Simulator:
             return 0
         d.aux["offAt"] = self.clock.now() // MIN_MS * MIN_MS + minutes * MIN_MS
         if d.type == "heating_cooling_unit":
-            d.aux["reservations"] = d.aux.get("reservations", 0) + 1
-            cap, _, off = R["off"]
-            entry = dict(id=str(d.aux["reservations"]), startTime=iso_local(d.aux["offAt"]), operations=[dict(commands=[
-                dict(component="main", capability=cap, command=off, arguments=[])])], enabled=True, oneTimeSchedule=True)
-            self.record(d, d.set(AC_RESERVATION, "reservations", [entry]), "command", None, [], None, channel)
+            if not self.schedules.set_timer(d, d.aux["offAt"], channel):  # its list is full
+                d.aux["offAt"] = None
+                return 0
         else:
             self.note_action(d)
         return 1
@@ -341,21 +342,17 @@ class Simulator:
                 self.record(d, d.set("switch", "switch", "off"), "device", None, [], t, None, "no_water")
 
     def step_reservations(self, t):
-        """off reservations due: the device switches itself off (actor device, reason reservation as the floor heating's); a
-        one-time reservation then leaves the air conditioner's list [assume]"""
+        """off reservations due: the device switches itself off (actor device, reason reservation as the floor heating's). The air
+        conditioner's are in its list of schedules"""
         for d in self._reservable:
             at = d.aux.get("offAt")
-            if at is None or t < at:
+            if at is None or t < at or d.type == "heating_cooling_unit":
                 continue
             d.aux["offAt"] = None
-            if d.type == "heating_cooling_unit":
-                self.record(d, d.set(AC_RESERVATION, "reservations", []), "device", None, [], t, None, "reservation")
             if self.is_off(d):
                 continue
             d.aux["offFired"] = at
             self.record(d, d.set(*RESERVE_OFF[d.type]["off"]), "device", None, [], t, None, "reservation")
-            if d.type == "heating_cooling_unit":
-                self.door_after_mode(d, True)
 
     def door_after_mode(self, d, was_on):
         """door rule (agreed 2026-11-04): a room's heating / cooling switched on at home closes its door; switched on from
@@ -604,6 +601,7 @@ class Simulator:
     def step_devices(self, t):
         self.step_floor_heating(t)
         self.step_reservations(t)
+        self.schedules.step(t)
         self.step_humidifiers(t)
         for d in self._auto_off:
             c, at, off_v = ("switch", "switch", "off") if d.type == "stove" else ("mode", "mode", "off")

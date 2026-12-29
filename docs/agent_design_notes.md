@@ -1051,12 +1051,12 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
 - Off reservations (2026-12-28, agreed): the person sets a running device to switch itself off after some minutes; `Simulator.reserve_off`, person action
   `home.reserveOff`, or `byDevice: true` in the `revert` of a switch-on (set 3-8 s later in the same visit to the app, or by hand as the next action).
   Air conditioner: writes `samsungce.airConditionerReservation.reservations`; name, empty list and limit of 10 as in the two records; the entry (id,
-  startTime, operations = switch off, enabled, oneTimeSchedule) as in the public definition of the system units (`samsungce.systemAirConditionerReservation`, status
+  startTime, operations = switch off, enabled, oneTimeSchedule; REPLACED 2026-12-29 by the form of a real wall unit, see Schedules below) as in the public definition of the system units (`samsungce.systemAirConditionerReservation`, status
   proposed) [assume: wall units the same; startTime = when it runs; a one-time entry leaves the list when it has run]. Its command name is not public: `command` null.
   Purifier and TV: no such attribute in the records read (two purifiers, one TV of 2017), so setting it writes nothing. TV: on the TV itself, up to 180 min (Samsung support).
   All three: at the minute a line `switch` off (purifier `percent` 0) by actor `device`; `reason` "reservation" is our addition to the format, as for floor heating.
-  Switched off by hand before: the timer of TV and purifier ends, the air conditioner's entry stays until its time [assume]. One reservation a device; on-reservations and
-  weekly ones are not built (no pattern needs them). Whoever has set one does not switch the device off at bedtime or because a room is unused;
+  Switched off by hand before: the timer of TV and purifier ends, the air conditioner's entry stays until its time [assume]. One off time counted from now a device; on-reservations and
+  weekly ones: built 2026-12-29, see Schedules below. Whoever has set one does not switch the device off at bedtime or because a room is unused;
   at leaving home it is checked as usual. A switch-on with byDevice is allowed just before sleep but not just before leaving, unless keepOn is given too.
   Check [ours]: tests/test_port.py TestReservation; 063 with a bedtime rule "bedroom 25 C or more -> 23 C for 40 minutes", 14 days in July: on by hand, reservation 3-10 s later,
   off after 40 min 6 of 6 times, 4 of them asleep; ground truth `done_by_device`. No profile uses it yet: when a person takes the timer instead of switching off (cooling at bedtime, TV on the
@@ -1213,6 +1213,19 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
     nobody may own a humidifier in a profile: it would stay empty after 13 h (open_tasks 2).
   - `home.reserveOff` for the humidifier: 60, 240 or 480 minutes (Miro's timer, as in an unofficial SmartThings driver for it), by hand or in the app. The five humidifier patterns run 25-40 min, so there the person switches it off.
   The physics reference changed for this reason: its script runs a humidifier on high for longer than the tank lasts.
+- Schedules (2026-12-29, agreed): a device switches itself on or off at a set time, once or every week on chosen days (`smarthome_sim/schedules.py`). Air conditioner,
+  floor heating, purifier, humidifier, light, lamp and TV: on and off; robot vacuum: start. An "on" may bring settings (setpoint, fan speed ...). Set, changed, paused
+  or deleted only in the SmartThings app (`Phone.schedule_home`, `reschedule_home`, `unschedule_home`; engine actions `home.schedule`, `home.changeSchedule`, `home.cancelSchedule`).
+  When due, nobody has to be home or awake; it also runs on public holidays (a device knows the weekday only) [assume]. A device already in that state writes nothing.
+  - In the log: the device's own line, actor `device`, `reason` "reservation", in home log and phone log, the same as off reservations. The mark is OUR choice (user, 2026-12-29:
+    not to be asked of Samsung Research now): event-formats-v3.json has none, and what a real log shows when a SmartThings routine switches a device is not known to us.
+  - Air conditioner: the list `reservations` is now written as a real wall unit has it. Source: a record of two schedules made in the SmartThings app, in the test of an open
+    program (fursonek/smooth, pull request 1546): `id` from "0", `enabled`, `operations` [`triggerTime` in UTC, `commands` in the order switch, mode, fan, setpoint], no
+    `startTime`, no `oneTimeSchedule` (what we had guessed from the system units on 2026-12-28 was wrong). Weekly: `daysOfWeek` ["Mon", ...] and the commands `addReservation`,
+    `updateReservation`, `deleteReservations`, `enableReservations`, `disableReservations` are from that program's code, not from the record. Up to 10; the off time counted from now is one
+    of them. [assume: a one-time entry leaves the list when it has run; a free id is used again.] We have no fan mode, so none is written.
+  - Other devices: SmartThings keeps the schedule, the device has no attribute for it, so setting one writes no line. "Heat in n hours" (`sim.heatingTimer`) stays as it was.
+  Check [ours]: tests/test_schedules.py; nobody uses one yet, and four profiles, 45 days from January 1 and from July 1 each, give the same phone log (384,263 lines) and ground truth as before, byte for byte. Who sets one, for what and how many people do: the agent stage (open_tasks 28); not in the vocabulary until then.
 
 ## 13. Open tasks
 
@@ -1320,6 +1333,7 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | LH Sejong | Evaluation of effects of the humidity level-based auto-controlled centralized exhaust fan systems, Sustainability. https://pdfs.semanticscholar.org/a6ef/7a2debc69ade967fe1af687f7ddf42365b5a.pdf | shower with and without exhaust in an LH test flat | web summary of the full text |
 | Newell | A Report on Moisture Control in Homes, part 1. https://buildequinox.com/files/HandlingHumidity_Part1.pdf | water left on walls, floor, towel | web summary |
 | KCA 2025-18 | Korea Consumer Agency, humidifiers, 2025-18 (consumer.go.kr) | tank sizes, stop without water | search excerpt |
+| smooth PR 1546 | fursonek/smooth, pull request 1546, crates/core/src/ac.rs (github.com/fursonek/smooth/pull/1546, commit 540180b, 2026-12-29) | record of two schedules of a real wall unit; names of days and commands | the code file read; the page itself could not be opened |
 | Miro manuals | https://gomiro3.dothome.co.kr/pdf/MPH5000.pdf , https://gomiro3.dothome.co.kr/pdf/nr08_manual.pdf | what it does without water | search excerpt |
 | Miro driver | Unofficial SmartThings Edge driver. https://github.com/adminkcs/miro-aeb-driver | switch, mode, timer 1 / 4 / 8 h | search excerpt |
 | ST devices | https://partners.smartthings.com/supported-devices | humidifier: Miro SmartHome | search excerpt |

@@ -130,8 +130,8 @@ class TestReservation(unittest.TestCase):
         self.assertEqual(s.reserve_off(ac, 40), 0)  # it is off
         s.run(ac, "switch", "on")
         self.assertEqual(s.reserve_off(ac, 40), 1)
-        entry = dict(id="1", startTime="2026-07-14T20:40:00+09:00", operations=[dict(commands=[
-            dict(component="main", capability="switch", command="off", arguments=[])])], enabled=True, oneTimeSchedule=True)
+        entry = dict(id="0", enabled=True, operations=[dict(triggerTime="2026-07-14T11:40:00Z", commands=[
+            dict(component="main", capability="switch", command="off")])])
         self.assertEqual(self.lines(ac), [("switch", "on", "user"), ("reservations", [entry], "user")])
         self.wait(39)
         self.assertEqual(self.lines(ac), [])

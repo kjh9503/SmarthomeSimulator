@@ -30,9 +30,10 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
    water left after a shower: done 2026-12-29 (notes section 12); left there: why our bathroom dries slower than the LH test flat with a fan,
    how people leave the bathroom door. The rest of winter humidity went to the persona list (14).
 7. "Cooling at 100% RH" seen once: not reproduced (85-90% at 16 C on three older commits). Deferred by the user.
-8. Off reservations of the air conditioner, purifier and TV: done 2026-12-28 (notes section 12). Left: what one entry of a wall unit really
-   holds (a record of a unit with a reservation set would show it); on-reservations and weekly ones; routines (event-formats-v3.json
-   has no mark for them).
+8. Off reservations of the air conditioner, purifier and TV: done 2026-12-28 (notes section 12). On-reservations and
+   weekly ones for eight kinds of device, and the entry of a real wall unit: done 2026-12-29 (notes section 12, Schedules). Left: what a real
+   log shows when a SmartThings routine switches a device (we write actor device, reason reservation, our own choice); the weekly form of an
+   entry seen only in a program's code; routines with other conditions than a time.
 9. Wifi router `connectedDevices` is our own attribute name: to be marked in the docs (agreed, not done).
 
 31. Places (done 2026-12-28, notes section 12: every person has their own home and places from Seoul open data). Left: small parks of Nowon-gu;
@@ -93,7 +94,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     needed, does the room need something?" rule (dark rooms); then layer 3, an LLM
     reading sampled days.
 28. When a person sets a device to switch itself off instead of switching it off (cooling at bedtime, TV on the sofa): the function is
-    there (8), nobody uses it; share of people and nights to look for.
+    there (8), nobody uses it; share of people and nights to look for. The same for schedules at a set time, once or weekly (2026-12-29): who has
+    one, for which device and when; then add `home.schedule` to the vocabulary and validator.
 30. FIRST TASK OF THE AGENT STAGE (user, 2026-12-28). The agent does not decide: it runs separate rules at drawn times. When something
     ends or changes, nothing looks at the time, the place, the distance and why the person is there to choose what comes next.
     Seen as: test_retiree walked 132 min to the market (walk or bus drawn 50:50, distance not looked at), missed the minute of the
@@ -134,6 +136,7 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 - Phone: one app in front, things done in an app only there, only that app closed (2026-12-29; was 25).
 - Top floor: roof instead of a neighbour, sun and sky on it; first floor: basement; heating water by the outdoor temperature; shade of the wall round a window (2026-12-29).
 - Water held by walls, furniture, bedding and clothes: 3.6 times the room air, 2 h, from a measured room (2026-12-28).
+- Schedules: on or off at a set time, once or on chosen weekdays; the air conditioner's list as on a real wall unit (2026-12-29).
 - Air conditioner: `switch` + `airConditionerMode` as real units report; off reservations of air conditioner, purifier, TV (2026-12-28).
 - Humidifier: auto / low / medium / high as in SmartThings, 100 / 200 / 300 mL/h (2026-12-28).
 - Balcony: single outer glass before 2000, checked against 189 measured flats (2026-12-28).

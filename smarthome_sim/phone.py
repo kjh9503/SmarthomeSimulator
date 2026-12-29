@@ -233,7 +233,7 @@ def bssid_for(ssid):
 # 1 = always needs the person awake, a function = depends on the arguments.
 NEEDS_AWAKE = dict(travel=1, move_room=1, set_activity=1, bt_connect=1, bt_disconnect=1, power=1, open_app=1, close_app=1, install=1,
                    uninstall=1, media=1, calendar_add=1, calendar_update=1, calendar_delete=1, exercise_start=1, exercise_end=1,
-                   measure=1, photo=1, screenshot=1, copy_clipboard=1, control_home=1, reserve_home=1,
+                   measure=1, photo=1, screenshot=1, copy_clipboard=1, control_home=1, reserve_home=1, schedule_home=1, reschedule_home=1, unschedule_home=1,
                    screen=lambda on, *a: on is True, call=lambda state, *a: state == "OFFHOOK", sms=lambda d="INCOMING", *a: d == "OUTGOING")
 
 
@@ -242,7 +242,8 @@ NEEDS_AWAKE = dict(travel=1, move_room=1, set_activity=1, bt_connect=1, bt_disco
 # that ends (IDLE) needs no app: the other side can hang up.
 APP_FOR = dict(home="com.samsung.android.oneconnect", calendar="com.samsung.android.calendar", sms="com.samsung.android.messaging",
                camera="com.sec.android.app.camera", call="com.samsung.android.dialer")
-IN_APP = dict(control_home="home", reserve_home="home", calendar_add="calendar", calendar_update="calendar", calendar_delete="calendar",
+IN_APP = dict(control_home="home", reserve_home="home", schedule_home="home", reschedule_home="home", unschedule_home="home",
+              calendar_add="calendar", calendar_update="calendar", calendar_delete="calendar",
               photo="camera", call=lambda state, *a: "call" if state == "OFFHOOK" else None,
               sms=lambda d="INCOMING", *a: "sms" if d == "OUTGOING" else None)
 
@@ -959,6 +960,17 @@ class Phone:
     def reserve_home(self, device_id, minutes):
         """a device set in the phone app to switch itself off (Simulator.reserve_off)"""
         return self.sim.reserve_off(device_id, minutes, "mobile_app")
+
+    def schedule_home(self, device_id, at, turn="on", days=None, settings=()):
+        """a device set in the phone app to switch on or off at a time, once or every week (schedules.py); its id, 0 = refused"""
+        return self.sim.schedules.add(device_id, at, turn, days, settings)
+
+    def reschedule_home(self, device_id, id, **changes):
+        """at, days, settings or enabled of a schedule changed"""
+        return self.sim.schedules.change(device_id, id, **changes)
+
+    def unschedule_home(self, device_id, id):
+        return self.sim.schedules.cancel(device_id, id)
 
     # ----- SMARTTHINGS copies of saved home lines -----
     def copy_home(self, entries):

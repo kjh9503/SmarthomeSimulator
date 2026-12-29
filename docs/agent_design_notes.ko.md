@@ -378,10 +378,10 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
   가습기 없는 1년, 전 → 후, 063 / office / remote / retiree: 겨울 거실 중앙값 24 → 25 / 27 → 28 / 19 → 20 / 18 → 19%, 난방 +0 / −1 / +0 / −0%, 습도 로그 17,742 → 12,114 / 19,646 → 12,143 / 19,278 → 13,426 / 21,510 → 14,906줄; p63_a 참 19, 따름 16 그대로. 에어컨 켠 횟수 28 → 32(office), 71 → 79(retiree): 한 번씩 돌린 값이라 우연과 구분 못 함. 1월 09–24시 하루 습도 변동폭의 중앙값(거실) 10.6 → 5.3 / 13.7 → 6.3 / 4.5 → 2.3 / 7.0 → 4.8%p; 063의 7월 11.5 → 6.3, 최고 100 → 90%. 실측: 원룸 10곳 9.4–36.2, 중앙값 15.8(학생, 19–33 m², 하루씩; koreascience JAKO201031559292283). 원룸은 요리·샤워·빨래의 수분이 우리 집의 3분의 1에서 절반쯤 되는 공기에 들어가므로 [해석] 직접 비교는 안 됨.
 - 에어컨 기록을 SmartThings 형식으로 (2026-12-28, 합의). 실제 삼성 벽걸이 기기 기록 둘(2021·2025년형, pysmartthings issue 871의 첨부, 사용자가 줌)은 켜짐/꺼짐 `switch`와 `airConditionerMode`를 따로 적음: 꺼져 있어도 모드는 cool. 전에는 우리 에어컨이 `thermostatMode` off / cool 하나였음. 이제 `switch` + `airConditionerMode`(cool만: 시뮬레이션하는 유일한 모드; 바뀌지 않으니 따로 줄이 없고 각 줄의 `status`에 있음) + `thermostatCoolingSetpoint`. 기기 이름은 우리 이름 `heating_cooling_unit` 그대로. 바닥 난방은 `thermostatMode` 그대로(온도조절기). 프롬프트·예시·끄기 규칙·도구도 고침. 확인 [측정]: 네 프로필 1년씩, 휴대폰 로그 1,527,027줄: 에어컨 237줄(office 73, retiree 164)만 이름이 바뀌고 나머지 줄과 정답 기록은 완전히 같음; 순서 검사 0.
 - 꺼짐 예약 (2026-12-28, 합의): 사람이 켜져 있는 기기가 몇 분 뒤 스스로 꺼지게 함. `Simulator.reserve_off`, 사람 행동 `home.reserveOff`, 또는 켜는 단계의 `revert`에 `byDevice: true`(앱이면 같은 앱 화면에서 3–8초 뒤, 손으로면 바로 다음 행동).
-  에어컨: `samsungce.airConditionerReservation.reservations`를 적음. 이름, 빈 목록, 최대 10개는 두 기록 그대로. 예약 한 건(id, startTime, operations = 끄기, enabled, oneTimeSchedule)은 시스템에어컨의 공개 정의(`samsungce.systemAirConditionerReservation`, proposed)대로 [가정: 벽걸이도 같음; startTime = 실행 시각; 한 번짜리는 실행 뒤 목록에서 빠짐]. 명령 이름은 공개되지 않아 `command`는 null.
+  에어컨: `samsungce.airConditionerReservation.reservations`를 적음. 이름, 빈 목록, 최대 10개는 두 기록 그대로. 예약 한 건(id, startTime, operations = 끄기, enabled, oneTimeSchedule; 2026-12-29에 실제 벽걸이의 형식으로 바꿈, 아래 "켜짐 예약과 요일 반복")은 시스템에어컨의 공개 정의(`samsungce.systemAirConditionerReservation`, proposed)대로 [가정: 벽걸이도 같음; startTime = 실행 시각; 한 번짜리는 실행 뒤 목록에서 빠짐]. 명령 이름은 공개되지 않아 `command`는 null.
   공기청정기·TV: 읽은 기록(공기청정기 둘, 2017년형 TV 하나)에 그런 항목이 없어 예약을 걸 때는 아무것도 적지 않음. TV는 TV에서만, 최대 180분(삼성전자서비스).
   셋 다: 그 시각에 `switch` off(공기청정기 `percent` 0)를 actor `device`로 적음. `reason` "reservation"은 바닥 난방처럼 우리가 형식에 더한 것.
-  그 전에 손으로 끄면 TV·공기청정기는 예약이 없어지고, 에어컨은 그 시각까지 목록에 남음 [가정]. 기기마다 예약 하나. 켜짐 예약과 요일 반복은 만들지 않음(필요한 패턴 없음). 예약을 건 사람은 잠들 때나 안 쓰는 방이라고 그 기기를 끄지 않음; 외출할 때는 평소처럼 확인함. byDevice로 켜기는 잠들기 직전엔 되고 외출 직전엔 안 됨(keepOn도 있으면 됨).
+  그 전에 손으로 끄면 TV·공기청정기는 예약이 없어지고, 에어컨은 그 시각까지 목록에 남음 [가정]. 기기마다 예약 하나. 켜짐 예약과 요일 반복은 2026-12-29에 만듦(아래). 예약을 건 사람은 잠들 때나 안 쓰는 방이라고 그 기기를 끄지 않음; 외출할 때는 평소처럼 확인함. byDevice로 켜기는 잠들기 직전엔 되고 외출 직전엔 안 됨(keepOn도 있으면 됨).
   확인 [측정]: tests/test_port.py TestReservation; 063에 "침실 25도 이상이면 23도로 40분" 취침 규칙을 넣은 7월 14일: 손으로 켜고 3–10초 뒤 예약, 6번 모두 40분 뒤 꺼짐, 그중 4번은 자는 중; 정답 기록 `done_by_device`. 아직 쓰는 프로필 없음: 언제 직접 끄지 않고 예약을 거는지(취침 냉방, 소파의 TV)는 agent의 일(open_tasks 28). p63_a는 그대로 사람이 끔.
 
 - 외출·취침 직전에 켜기: 습관이 정함 (2026-12-28, 사용자 질문으로 찾음). 최소 사용 시간 규칙(난방 30분)이, 나가거나 잘 때 난방을 켜 두는
@@ -508,6 +508,13 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
     (open_tasks 2).
   - 가습기의 `home.reserveOff`: 60, 240, 480분(미로의 타이머, 비공식 SmartThings 드라이버에도 있음), 손이나 앱으로. 가습기 패턴 5개는 25–40분이라 사람이 끈다.
   물리 기준 파일은 이 때문에 바뀌었다: 그 시나리오는 가습기를 물통이 버티는 것보다 오래 강으로 켜 둔다.
+- 켜짐 예약과 요일 반복 (2026-12-29, 합의): 기기가 정한 시각에 스스로 켜지거나 꺼짐. 한 번만 또는 고른 요일마다 (`smarthome_sim/schedules.py`). 에어컨, 바닥 난방, 공기청정기, 가습기, 조명, 스탠드, TV는 켜기·끄기, 로봇청소기는 시작만.
+  켤 때 설정(온도, 풍량 등)을 함께 줄 수 있음. 걸기·바꾸기·멈추기·지우기는 SmartThings 앱에서만(`Phone.schedule_home`, `reschedule_home`, `unschedule_home`; 엔진 행동 `home.schedule`, `home.changeSchedule`, `home.cancelSchedule`).
+  그 시각에 사람이 집에 없거나 자도 됨. 공휴일에도 돎(기기는 요일만 앎) [가정]. 이미 그 상태면 아무것도 적지 않음.
+  - 로그: 기기 자신의 줄, actor `device`, `reason` "reservation". 집 로그와 휴대폰 로그 모두 꺼짐 예약과 같음. 이 표시는 우리가 정한 것(사용자, 2026-12-29: 지금 삼성리서치에 묻지 않음): event-formats-v3.json에는 없고, SmartThings 루틴이 기기를 켰을 때 실제 로그에 무엇이 남는지는 모름.
+  - 에어컨: `reservations` 목록을 실제 벽걸이의 형식으로 바꿈. 출처: SmartThings 앱에서 만든 예약 두 건의 기록(공개 프로그램 fursonek/smooth의 pull request 1546에 있는 시험 자료): `id`는 "0"부터, `enabled`, `operations` [`triggerTime`(UTC), `commands`(전원, 모드, 풍량, 온도 순)]. `startTime`과 `oneTimeSchedule`은 없음(2026-12-28에 시스템에어컨을 보고 추정한 것이 틀렸음). 요일 `daysOfWeek` ["Mon", ...]와 명령 이름 다섯(`addReservation` 등)은 기록이 아니라 그 프로그램의 코드에서 옴. 최대 10개이고, "몇 분 뒤 끄기"도 그중 하나. [가정: 한 번짜리는 실행 뒤 목록에서 빠짐; 빈 id는 다시 씀.]
+  - 다른 기기: 예약은 SmartThings가 갖고 있고 기기에는 그런 항목이 없어, 걸 때는 아무것도 적지 않음. "몇 시간 뒤에 난방 켜기"(`sim.heatingTimer`)는 그대로.
+  확인 [측정]: tests/test_schedules.py; 아직 아무도 쓰지 않아서, 네 프로필을 1월 1일과 7월 1일부터 45일씩 돌린 휴대폰 로그(384,263줄)와 정답 기록이 전과 한 글자도 다르지 않음. 누가 무엇에 쓰는지, 몇 명이 쓰는지는 agent 단계(open_tasks 28)이고, 그때까지 vocabulary에는 없음.
 
 ## 13. 남은 과제
 
@@ -585,6 +592,7 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
 | LH Sejong | Evaluation of effects of the humidity level-based auto-controlled centralized exhaust fan systems, Sustainability. https://pdfs.semanticscholar.org/a6ef/7a2debc69ade967fe1af687f7ddf42365b5a.pdf | LH 시험 세대의 샤워, 환풍기 유무 | 전문의 웹 요약 |
 | Newell | A Report on Moisture Control in Homes, part 1. https://buildequinox.com/files/HandlingHumidity_Part1.pdf | 벽·바닥·수건에 남는 물 | 웹 요약 |
 | KCA 2025-18 | Korea Consumer Agency, humidifiers, 2025-18 (consumer.go.kr) | 물통 용량, 물 없을 때 멈춤 | 검색 발췌 |
+| smooth PR 1546 | fursonek/smooth, pull request 1546, crates/core/src/ac.rs (github.com/fursonek/smooth/pull/1546, commit 540180b, 2026-12-29) | 실제 벽걸이의 예약 두 건 기록; 요일과 명령 이름 | 코드 파일을 읽음; 페이지 자체는 열리지 않음 |
 | Miro manuals | https://gomiro3.dothome.co.kr/pdf/MPH5000.pdf , https://gomiro3.dothome.co.kr/pdf/nr08_manual.pdf | 물이 없을 때의 동작 | 검색 발췌 |
 | Miro driver | Unofficial SmartThings Edge driver. https://github.com/adminkcs/miro-aeb-driver | 전원, 모드, 타이머 1 / 4 / 8시간 | 검색 발췌 |
 | ST devices | https://partners.smartthings.com/supported-devices | 가습기: 미로 | 검색 발췌 |
