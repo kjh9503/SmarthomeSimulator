@@ -151,7 +151,7 @@ PHYS = dict(
     # (2026-11-27; was 300 [assume]): a heat-pump dryer vents nothing, so its electricity ends up as room heat; Korea
     # Consumer Agency 2019, seven 9-10 kg heat-pump dryers, standard course full load 1.576-2.442 kWh in 2 h 59 min - 3 h
     # 33 min -> 0.53-0.69 kW, middle taken.
-    # Neighbours (2026-11-05): the flat is a middle floor; its floor and ceiling slabs (each the room's floor area) pass heat to
+    # Neighbours (2026-11-05): unless it is on the top or first floor (ROOF_FLOOR), its floor and ceiling slabs (each the room's floor area) pass heat to
     # the flats below and above at uPartyFloor (0.624 since 2026-12-23; was 0.810, the design standard maximum), into the mass node;
     # side neighbours are left out (about 1% of the heat, Lee, Koo & Hong 2016). Their temperature: NEIGHBOUR (measured, all year;
     # until 2026-11-26 22 C below a 15 C outdoor daily mean [our assumption], otherwise no heat flow).
@@ -164,17 +164,18 @@ PHYS = dict(
                   cFurniturePerFloor=24964,
                   # floor heating (ondol, 2026-11-05): heat into the slab (mass node) at 52 W/m2 of floor for 40 C supply water and a
                   # 22 C room, wood finish (Jang, Yu & Cho 2007, SAREK winter conference: wood 52.0, vinyl 70.7, tile 79.3 W/m2),
-                  # in proportion to (supply - air); supply water 40 C and the thermostat's +-0.5 K band are our own assumptions
+                  # in proportion to (supply - air); supply water: heating_water(); the thermostat's +-0.5 K band is our own assumption
                   # The heat goes through a floor layer of its own (2026-11-05): the 40 mm finishing mortar, the "ondol heat-storage
                   # layer" over 70 mm foamed concrete (Mun et al. 2016, KSNVE 26(2)); mortar 2000 kg/m3 x 1000 J/kgK [our
                   # assumption] -> 80 kJ/m2K. Floor to room 11.1 W/m2K (EN 1264, Danfoss guide); pipe to floor 4.72 W/m2K and the
                   # downward share 0.21 so that 40 C supply and a 22 C room give 52 W/m2 up and 10.8 down at a 26.7 C floor
                   # (Jang et al. 2007: wood 52.0 up, 10.8 down, mean surface 26.8 C). Downward heat goes to the flat below.
-                  floor=dict(supplyC=40.0, bandK=0.5, cPerM2=80000, hUp=11.1, kPipe=4.72, downShare=10.8 / 52.0),
+                  floor=dict(bandK=0.5, cPerM2=80000, hUp=11.1, kPipe=4.72, downShare=10.8 / 52.0),
                   # floor between flats (agreed 2026-12-23): 0.624 W/m2K, the MOLIT energy-saving plan guide 2017 (p.135) worked
                   # standard floor (mortar 40 mm, foamed concrete 40, EPS 30, concrete 210). Before: 0.810, the design
                   # standard's maximum for a floor-heated floor between storeys (notice 2025-738)
                   uPartyFloor=0.624,
+                  uRoof=0.15, uGround=0.24,  # the roof and the ground floor of the 2018 standard (ROOF_FLOOR)
                   gains=dict(person=65, lightPerM2=10, tv=100, oven=2000, dryer=600, washer=150, dishwasher=300),
                   # stove (2026-11-21): one large burner at full flame while the stove is on [assume], 4.07 kW of gas
                   # (Rinnai RBR-S3000, city gas; seller's table); of a gas range's energy 30% heats the room air and 20%
@@ -687,11 +688,19 @@ class Neighbours:
 # Leakage: mean ACH50 of measured apartments by completion, before 2000 13.3, 2000-2010 3.5, after 2010 2.5 (JKIAEBS,
 # public rental airtightness study), / LEAK_N (12 flats in the capital area: 18.1 in 1993, 3.8 in 2020, Energy & Buildings 2022). Kept the same for every age [assume]:
 # floor between flats, all windows as facing outdoors.
-# Floor heating supply water: 60 C where the windows are U 2.1 or worse (2026-12-24): 50-60 C is the usual circulating
-# temperature of a wet floor (JAKO200911764895634), district heating supplies flats at 60 C (KDHC, in a Chungnam Univ.
-# thesis). Flats insulated better keep the 40 C of PHYS [assume]: at 40 C the old ones stayed 2-3 K under the setpoint.
+# Floor heating supply water (2026-12-29): by the outdoor temperature, as the district heating company KDHC advises for the water sent to
+# the flats: -10 C 60, 0 C 50, 20 C 40 (Korea Apartment News 2023; a builder's controls: -10 C 55, 10 C 45). The same for flats with their
+# own boiler [assume; the energy agency's advice there is about 55]. Before: always 60 C up to permits of 2015, 40 C after.
+# Roof and ground floor (2026-12-29): the flat on the top floor has the roof above it instead of a neighbour, the flat on the first floor an
+# unheated basement below: heat to outdoors at uRoof, and at uGround x GROUND_SHARE. The standard's maxima for the central region by permit
+# (ecoehouse.or.kr table, 2016 and 2018 the standards themselves), roof facing outdoors, floor-heated lowest floor not facing outdoors directly;
+# 0.7 is the standard's own factor for such parts: 6.6 C below at 0 C outdoors and 22 C inside; car parks measured in winter 8.4 C (ramp) and
+# -1.2 C (open pilotis) (KIEAE J. 25(6), 2025). No sun on the roof and no night sky.
 PERMIT_LAG_Y = 3
-OLD_SUPPLY_C = 60.0
+WATER_C = [(-10.0, 60.0), (0.0, 50.0), (20.0, 40.0)]  # outdoor C, supply water C; flat beyond the ends
+GROUND_SHARE = 0.7
+ROOF_FLOOR = [(0, 1.05, 1.74), (1981, 0.58, 1.16), (1984, 0.58, 0.58), (1987, 0.41, 0.58), (2001, 0.29, 0.52), (2010, 0.20, 0.43),
+              (2013, 0.18, 0.35), (2016, 0.15, 0.26), (2018, 0.15, 0.24)]  # permit year from, uRoof, uGround
 INSULATION = [(0, 0.58, 3.49), (1987, 0.58, 3.37), (2001, 0.47, 3.84), (2008, 0.47, 3.00), (2010, 0.36, 2.10),
               (2013, 0.27, 1.50), (2016, 0.21, 1.00), (2018, 0.17, 1.00)]
 # Sun through the windows by their U (2026-12-27): (from U, SHGC of glass and frame, daylight against clear double glazing).
@@ -711,15 +720,23 @@ ACH50 = [(0, 13.3), (2000, 3.5), (2010, 2.5)]
 
 
 def building_envelope(completed_year):
-    """uWall, uWindow, ach and floor heating of a flat completed in completed_year"""
+    """uWall, uWindow, uRoof, uGround, ach and glass of a flat completed in completed_year"""
     permit = completed_year - PERMIT_LAG_Y
     _, wall, window = [x for x in INSULATION if x[0] <= permit][-1]
-    floor = dict(PHYS["envelope"]["floor"])
-    if window >= 2.1:
-        floor["supplyC"] = OLD_SUPPLY_C
+    _, roof, ground = [x for x in ROOF_FLOOR if x[0] <= permit][-1]
     _, shgc, visible = [x for x in WINDOW_SUN if window >= x[0]][0]
     balcony = dict(PHYS["envelope"]["balcony"], **[x for x in BALCONY_GLASS if x[0] <= completed_year][-1][1])
-    return dict(uWall=wall, uWindow=window, shgc=shgc, visible=visible, balcony=balcony, ach=[x for x in ACH50 if x[0] <= completed_year][-1][1] / LEAK_N, floor=floor)
+    return dict(uWall=wall, uWindow=window, shgc=shgc, visible=visible, balcony=balcony, ach=[x for x in ACH50 if x[0] <= completed_year][-1][1] / LEAK_N, uRoof=roof, uGround=ground)
+
+
+def heating_water(t_out):
+    """supply water of the floor heating (C) at the outdoor temperature t_out (WATER_C)"""
+    if t_out <= WATER_C[0][0]:
+        return WATER_C[0][1]
+    for (a, wa), (b, wb) in zip(WATER_C, WATER_C[1:]):
+        if t_out <= b:
+            return wa + (wb - wa) * (t_out - a) / (b - a)
+    return WATER_C[-1][1]
 
 
 class Environment:
@@ -741,6 +758,7 @@ class Environment:
         self.outlook = None  # height of the flat and distance of the block opposite (building.floor, storeys, spacing)
         self.balcony_curtain = False  # a curtain on the balcony's outer glass (agent: profile curtainHabits.balconyGlass)
         self.real_balcony = "balcony" in house.room_ids  # only plans with a real balcony have one (House.room_ids)
+        self.top_floor = self.ground_floor = False  # no flat above / below (agent: building.floor, storeys)
         self.neighbours = Neighbours(0)  # the flats above and below; the Simulator gives it its seed
         self.ac_hold = {}  # room -> compressor state of its air conditioner below the setpoint (dict(on, offAt))
         for r in house.room_ids:
@@ -949,7 +967,7 @@ class Environment:
                 F = E["floor"]
                 if e.get("floor") is None:
                     e["floor"] = e["temperature"]
-                pipe = F["kPipe"] * af * (F["supplyC"] - e["floor"]) if fh.state.get("thermostatOperatingState.thermostatOperatingState") == "heating" else 0.0
+                pipe = F["kPipe"] * af * max(0.0, heating_water(out["temperature"]) - e["floor"]) if fh.state.get("thermostatOperatingState.thermostatOperatingState") == "heating" else 0.0
                 phi_floor_up = F["hUp"] * af * (e["floor"] - e["temperature"])
                 phi_floor_down = F["downShare"] * max(0.0, phi_floor_up)
                 e["floor"] += (pipe - phi_floor_up - phi_floor_down) * dt * 60 / (F["cPerM2"] * af)
@@ -985,7 +1003,10 @@ class Environment:
             # [assume, not checked against plans]: window on the kitchen's side, glass sqrt(area) x 1.5 m (room_profiles.json
             # glassM2), U and SHGC of the room windows; before: windowless, one insulated outer wall, slabs to heated
             # neighbours (with the 600 W dryer up to 41-48 C)
-            phi_nb = E["uPartyFloor"] * af * ((nb_above - tm) + (nb_below - tm)) if r not in ("balcony", "utility_room") else 0.0
+            phi_nb = 0.0
+            if r not in ("balcony", "utility_room"):
+                phi_nb = E["uRoof"] * af * (t_out - tm) if self.top_floor else E["uPartyFloor"] * af * (nb_above - tm)
+                phi_nb += E["uGround"] * GROUND_SHARE * af * (t_out - tm) if self.ground_floor else E["uPartyFloor"] * af * (nb_below - tm)
             e["mass"] = tm + (h_ms * (ts - tm) + h_em * (t_side - tm) + phi_m + phi_nb) * sec / c_m
             if e.get("vapor") is None:
                 e["vapor"] = vapor_from_rh(e["humidity"], e["temperature"])

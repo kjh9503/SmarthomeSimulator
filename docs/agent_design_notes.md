@@ -988,7 +988,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   44 -> 28 (office), 102 -> 58 (retiree); lights switched on by day (9-17 h) 484 -> 454 / 288 -> 328 / 1,129 -> 1,426 / 1,140 -> 1,500; p63_a true 23 -> 22,
   followed 17 -> 18; log lines -3 to -9%; order checks 0 but one F2 in remote (open_tasks 25, not from the sun).
   Not done: office without a balcony still 1,041 lux in summer (no reveal of the wall round the window); balcony hotter, up to 43 C in summer
-  and 28 C in winter, since less of its sun goes on into the living room (open_tasks 4); ground and top floor lose no extra heat.
+  and 28 C in winter, since less of its sun goes on into the living room (open_tasks 4); ground and top floor lose no extra heat (done 2026-12-29).
 - Balcony against measured Korean balconies (2026-12-28). Found: 189 flats, 48 h each, 27 January - 5 March 2003 (CODIL
   OTKNRK011175): the front balcony stands at 0.33 (night, sd 0.12) and 0.38 (day, 0.17) of the way from outdoors to indoors, mean 9.8 C, 62%
   RH. Ours in the same weeks [ours, 063 / remote / retiree]: 0.53 / 0.74 / 0.70 at night, mean 12.2 / 16.0 / 15.9 C: too warm, because the
@@ -1159,6 +1159,20 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   100 -> 79, in the office living room 59 -> 51; winter median of the living rooms the same within 1%; heating 2,404 -> 2,379 / 3,803 -> 3,875 / 5,667 -> 5,695 / 8,570 -> 8,582 kWh.
   p63_a true, 5 seeds: 21 / 20 / 23 / 14 / 16 -> 24 / 16 / 19 / 19 / 20 (mean 18.8 -> 19.6): the person's days take another course, no trend. 0 order errors. tests/test_drying.py.
   Assumed: one load size for everyone; no effect of sun, fan or how the laundry is hung; in damp air laundry really stops short of dry (the cloth holds more water), not modelled.
+- Top floor, first floor and the water of the floor heating (2026-12-29, agreed). Before: every flat had a warm neighbour above and below, whatever its floor; the water was always 60 C
+  in flats permitted up to 2015 and 40 C after. Now (house.py):
+  - Top floor (`building.floor` = `storeys`): the roof instead of the flat above, at the standard's maximum U for the year of the permit (`ROOF_FLOOR`; 1987 0.41, 2001 0.29, 2016 0.15). First floor: the
+    basement instead of the flat below, floor U of the standard for parts not facing outdoors directly (1987 0.58, 2001 0.52, 2018 0.24) x 0.7, the standard's factor for them: 6.6 C below at
+    0 C outdoors. Car parks under Korean flats in winter: 8.4 C (ramp type, 61% of 149 estates), -1.2 C (open pilotis, 18%) (KIEAE J. 25(6), 2025).
+  - Water by the outdoor temperature: -10 C 60, 0 C 50, 20 C 40 (`WATER_C`, what KDHC advises; a builder -10 C 55, 10 C 45). For flats with their own boiler too [assume; the energy agency's advice about 55].
+  Check [ours, January - March, the same four people put on a middle, top and first floor, trial of the same equations] more heating than on a middle floor: top +22 / +22 / +35 / +30%, first +27 / +28 / +34 /
+  +29% (2023 / 2007 / 1995 / 1992). Others' calculations: top +15 and +6%, first +47 and +29%. Metered in one estate, two winters: middle 50 and 41 kWh/m2, first 96 and 68, top
+  103 and 75 (Kim & Park 2022, search excerpt only, the page did not open): +66 to +106%. 71 Seoul flats: middle 5,521 kWh a year less than the first floor, 4,399 less than the top (regression, Lee et al. 2019). Ours is
+  smaller than the meters; not tuned, they hold each home's habits too.
+  [ours, 1 year, before -> after, 063 / office / remote / retiree] heating 2,379 -> 2,511 / 3,875 -> 3,738 / 5,695 -> 7,660 / 8,582 -> 8,551 kWh. test_remote lives on 16 of 16 (1995): +35%, winter living room
+  20.3 -> 19.2 C, heating switched on 1,499 -> 2,040 times. The others change by the water alone: winter living room 22.5 -> 22.9 / 20.4 -> 20.0 / 21.9 -> 21.6 C. p63_a true, 5 seeds, 24 / 16 / 19 / 19 / 20 ->
+  22 / 22 / 28 / 16 / 17 (mean 19.6 -> 21.0, no trend to be read). Order checks 0. tests/test_floors.py. Of the 100 drawn homes 4 are on the first and 2 on the top floor.
+  Not done: sun on the roof (a top floor in summer is likely hotter than ours) and the night sky; which homes have a boiler of their own and what they set it to.
 
 ## 13. Open tasks
 
@@ -1250,6 +1264,12 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Porteous 2012 | Porteous C. D. A. et al. Domestic laundering: Environmental audit in Glasgow. https://radar.gsa.ac.uk/2646/1/MEARU_EPSRC_paper_0513p1v9.pdf | 285 g/h over 7 h from 3.76 kg | web summary |
 | Baker | Research into the thermal performance of traditional windows (Historic Scotland). https://filetransfer.nashville.gov/portals/0/sitecontent/MHZC/docs/Sustainability%20and%20Preservation/Research%20into%20the%20thermal%20performance%20of%20windows.pdf | water collected from a single pane | web summary |
 | KCA 2020 | Korea Consumer Agency, drum washers, as reported by YTN 2020-12-07. https://www.ytn.co.kr/_ln/0102_202012072112076690 | usual load 3.6 kg | news |
+| Kim & Park 2022 | Kim S.-J., Park D.-Y. Study on the Variation in Heating Energy Based on Energy Consumption from the District Heating System, Simulations and Pattern Analysis. Energies 15(11), 3909, 2022. https://doi.org/10.3390/en15113909 | metered heating by floor | search excerpt |
+| Lee 2019 | Lee S.-J. et al. Residential End-Use Energy Estimation Models in Korean Apartment Units through Multiple Regression Analysis. Energies 12(12), 2327, 2019. https://www.mdpi.com/1996-1073/12/12/2327 | heating by floor, regression, 71 flats | web summary |
+| Hong 2003 | https://www.hapt.co.kr/news/articleView.html?idxno=1469 | heating by floor, calculated (Kyung Hee University) | news |
+| KDHC water | https://www.hapt.co.kr/news/articleView.html?idxno=159841 | supply water by outdoor temperature | news |
+| U history | https://ecoehouse.or.kr/introduce/introduce_6.jsp | roof, floor, wall and window standards 1979-2013 | web summary |
+| KIEAE 2025 | KIEAE J. 25(6), 2025. https://www.kieae.kr/_common/do.php?a=current&b=11&bidx=4179&aidx=46162 | winter temperature of car parks | web summary |
 | Gallup 2023 | Gallup Korea, Market70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | washers, dryer 35%, robot vacuum 15%, TV 99%, AI speaker 18% | web page |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | related work: synthetic data validated on real HAR data | abstract |
 | Tian 2021 | Tian Y., Zhou K., Pelleg D. What and How long: Prediction of Mobile App Engagement. ACM TOIS, 2021. https://arxiv.org/abs/2106.01490 | tap task time: weather-app use 33% / 67% quantiles 6 s / 23 s (section 3.3) | web summary (first 100k chars) |

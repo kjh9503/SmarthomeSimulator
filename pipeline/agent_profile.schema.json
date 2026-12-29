@@ -450,7 +450,7 @@
     },
     "building": {
       "type": "object",
-      "description": "Written by pipeline/sample_building.py (year the flat was completed, storeys, floor, spacing to the block opposite); read by the engine for insulation, glass, air leakage and shade. Absent: the 2018 standard, half way up, spacing 1.0."
+      "description": "Written by pipeline/sample_building.py (year the flat was completed, storeys, floor, spacing to the block opposite); read by the engine for insulation, glass, air leakage, shade and the roof or basement of a top or first floor. Absent: the 2018 standard, half way up, spacing 1.0."
     },
     "places": {
       "type": "object",

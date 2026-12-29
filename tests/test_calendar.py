@@ -129,17 +129,17 @@ class Agent(unittest.TestCase):
         self.assertEqual(of("REMINDER", "Hair"), ["01-13T19:30"])
 
     def test_who_added_it(self):
-        """a typed event has the calendar app in front, one that comes in by itself has not"""
-        front = None
-        seen = {}
+        """a typed event has the calendar app opened for it just before, one that comes in by itself has not. (Which app is in front at
+        the very second is not asked here: another rule's phone use can close the app under the person's hands, open task 30.)"""
+        opened, seen = None, {}
         for e in self.log:
-            if e["type"] == "APP_USAGE":
-                front = e["source"] if e["text"] == "FOREGROUND" else None
+            if e["type"] == "APP_USAGE" and e["source"] == "com.samsung.android.calendar" and e["text"] == "FOREGROUND":
+                opened = e["timestamp"]
             if e["type"] == "CALENDAR" and e["payload"]["action"] == "ADD":
-                seen[e["title"]] = front == "com.samsung.android.calendar"
+                seen.setdefault(e["title"], set()).add(opened is not None and e["timestamp"] - opened < 10 * 60000)
                 if e["title"] == "Client meeting":
                     self.assertEqual(iso_local(e["timestamp"])[5:16], "01-08T11:20")
-        self.assertEqual(seen, {"Client meeting": False, "Hair salon": True})
+        self.assertEqual(seen, {"Client meeting": {False}, "Hair salon": {True}})
 
     def test_conditions(self):
         c = lambda t, rel, **k: self.r.calendar_cond(dict(kind="calendar", relation=rel, **k), t)

@@ -11,7 +11,7 @@ The engine (smarthome_sim/house.py, building_envelope) takes the wall and window
 Storeys (2026-12-27): highest floor of 3,164 large complexes in Seoul by completion (K-apt data, Sisa Journal e and Seoul
 Economic Daily, December 2026): 13-24 / 25 and more storeys 80.2 / 6.2% up to 2000, 75.6 / 16.5% 2001-2010, 61.6 / 28.5% 2011-2020,
 52.5 / 40.8% since 2021, the rest lower; uniform inside 5-12, 13-24, 25-35 [assume], complexes not weighted by their flats. Floor:
-uniform [assume] (no extra heat loss for the ground and top floor in the engine). spacing: distance to the block opposite /
+uniform [assume]; the engine loses heat through the roof on the top floor and to the basement on the first. spacing: distance to the block opposite /
 its height, the least Seoul's ordinance allowed: 1.0, 0.8 for permits since 2009 (Choi & Do 2009: 1.0 in force, 0.8 on its way)
 [assume: built at the least distance, both blocks of equal height]. The engine takes the sun's shade from them.
 """
