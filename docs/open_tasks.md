@@ -14,7 +14,8 @@ the range measured in Korean homes, and the missing device functions built. Orde
 humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2026-12-27; purifier done 2026-12-29), sun and glass (done 2026-12-27), balcony (done 2026-12-28); (3) humidifier modes and water stored in walls and textiles (done 2026-12-28),
 reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
 
-2. Humidifier: steps done 2026-12-28. Left: nobody owns or uses one (23); the tank never runs empty.
+2. Humidifier: steps done 2026-12-28. Tank and timer 2026-12-29. Left: nobody owns or uses one (23); BEFORE a profile gets one, the agent must fill the tank
+   (`person.fillHumidifier`: fresh water every day or on seeing it stopped, per person), else it stays off after 13 h on high.
 27. Humidity: water on cold window glass, heat and speed of drying laundry done 2026-12-29 (notes section 12). Left: window frames (they get wet before
     the glass); laundry that never gets quite dry in damp air; the size of a load by person; more store in a closet full of clothes.
 3. How wide people open windows: we open half the glass every time. Habitual openings measured 0.8-3 air changes an
@@ -26,8 +27,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
    while heating or cooling. Glass and winter temperature checked 2026-12-28 (notes). Left: outer windows replaced in old
    flats, area from sqrt(living area), 35% daylight at its sensor, summer without a Korean measurement.
 6. Moisture sources without measured data: hand dishwashing, floor mopping, plants (BS 5250 values only);
-   re-evaporation from bathroom surfaces after a shower (the air's excess is deleted, 404-464 g/day; adding it all back
-   is about +1-3 %p by interpolation, not run). The rest of winter humidity went to the persona list (14).
+   water left after a shower: done 2026-12-29 (notes section 12); left there: why our bathroom dries slower than the LH test flat with a fan,
+   how people leave the bathroom door. The rest of winter humidity went to the persona list (14).
 7. "Cooling at 100% RH" seen once: not reproduced (85-90% at 16 C on three older commits). Deferred by the user.
 8. Off reservations of the air conditioner, purifier and TV: done 2026-12-28 (notes section 12). Left: what one entry of a wall unit really
    holds (a record of a unit with a reservation set would show it); on-reservations and weekly ones; routines (event-formats-v3.json
@@ -56,7 +57,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 
 ## Making the data (LLM steps)
 
-14. Persona list: none yet (`pipeline/personas.csv` notes are empty). Items moved there to be set per persona: cooking
+14. Persona list: none yet (`pipeline/personas.csv` notes are empty). Items moved there to be set per persona: the bathroom door after a shower
+    (`showerRanges.doorAfter`); cooking
     times (0.7-0.8 a day vs three meals; 871 g a day, Choi et al. 2020); dryer share 55-85%, so racks 0.14-0.32 kg/day
     (indoor drying 1.22 kg/day a person, Zemitis et al. 2016); home size per person: our four live alone in 54-101 m2, so their air is
     drier than measured family flats (2026-12-27); combinations of
@@ -85,8 +87,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     in the living room of a flat without a balcony too bright? The shade was not the reason (-6%); a measured flat of that kind is needed. Which homes
     have a boiler of their own and its water temperature; roofs with green paint.
 
-26. p63_a is true 20 / 18 / 27 / 18 / 17 times a year (5 seeds, mean 20.0, 2026-12-29; 18.8 to 21.0 in the runs before): at the agreed limit of 20,
-    three of five years under it. Decide when the patterns are structured.
+26. p63_a is true 21 / 17 / 26 / 22 / 16 times a year (5 seeds, mean 20.4, 2026-12-29; 18.8 to 21.0 in the runs before): around the agreed limit of 20,
+    2 of five years under it. Decide when the patterns are structured.
 22. Missing habits (agreed 2026-12-24): layer 1, tools/check_habits.py, is built. Next: layer 2, a common "is it still
     needed, does the room need something?" rule (dark rooms); then layer 3, an LLM
     reading sampled days.

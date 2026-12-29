@@ -92,7 +92,7 @@ rooms that have it.
   (bedtime cooling "for 40 minutes") and the device is an air conditioner, air purifier or TV: `"byDevice": true` with
   exactly the stated minutes; the person then sets the device to switch itself off right after switching it on.
 - Setting a device that already runs to switch itself off (a sleep timer): `home.reserveOff` with `minutes` (those three device
-  types; the TV by hand only, up to 180).
+  types and the humidifier; the TV by hand only, up to 180; the humidifier only 60, 240 or 480).
 - Use `wait` for pauses between steps, and `probability` on a step that only sometimes happens.
 - Respect the simulator's limits: no phone use while driving (car, motorcycle), no actions while asleep,
   no hand actions on a home device unless the person is in its room, no IN_VEHICLE activity at home.

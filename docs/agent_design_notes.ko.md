@@ -490,6 +490,24 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
     있는 집일 수 있다.
   확인 [측정, 1년, 휴대폰 수정 → 햇볕과 그늘까지]: test_remote(꼭대기 층, 1995년) 5–9월 평균 거실과 침실 둘 다 +0.4도(시간 가중, 한 번씩 돌린 값이라 우연이 섞임; 같은 집을 비워 둔 7월: 지붕 +0.35, 창 그늘 -0.1도; 기록 줄의 중앙값에는 안 보임, 시간이 아니라 바뀐 횟수를 세기 때문). 난방, 세 수정 전 → 후: 2,511 → 2,549 / 3,738 → 3,742 / 7,660 → 7,557 / 8,551 → 8,563 kWh. p63_a 참, 시드 5개: 22 / 22 / 28 / 16 / 17 → 20 / 18 / 27 / 18 / 17(평균 21.0 → 20.0, 우연의 범위). 순서 검사 0.
   tests/test_sun.py.
+- 샤워 뒤 욕실에 남는 물과 욕실 문 (2026-12-29, 합의). 전: 공기가 머금지 못한 수증기는 사라졌고 타일에 남는 물이 없었으며 욕실 문은 늘 닫혀 있었다: 샤워 뒤 90%가 15분 만에 31%(1월). 노르웨이의 한 학위논문도 자기 모델에서 같은 잘못을 찾았다:
+  모델은 40분, 실제 샤워는 2–2.5시간 뒤에 안정(NTNU 2018, 초록). 지금(`PHYS["bathWater"]`):
+  - 샤워마다 385 g이 남는다: 벽 3.7 m2와 바닥 2.3 m2에 310 g, 수건에 75 g(Newell; 재는 방법은 안 적힘; 모든 욕실에 같게 [가정]; 영국의 한 습기 안내는 200 + 100 g). 빨래처럼 마른다: 3 W/m2K / cp x 넓이 x 공기가 더 머금을 수 있는 양 x 아직 젖은 몫;
+    열은 타일에서 나온다.
+  - 문은 샤워 중에 닫히고 그 뒤에는 사람이 둔 대로다: `showerHabits.doorAfter` closed / ajar(5 cm) / open, `showerRanges.doorAfter`의 가중치(선택)로 뽑음. 없으면 ajar: 환풍기 회사와 신문이 권하는 것이 2–10 cm; 실제로 어떻게 하는지는 찾지 못함 [가정].
+  시험 [측정, 1월, 빈집, 샤워 11분, 환풍기 15분 더] 욕실이 샤워 전 습도의 5%p 안으로 돌아오는 시간, 063 / office: 전 1.7 / 0.8; 닫음 14 / 14, 5 cm 7 / 11, 활짝 2.6 / 4.8시간. 물의 양보다 문이 더 크다(310 g, 5 cm: 5.7 / 8.1). 세종 LH 시험 세대(욕실 2.85 m2,
+  뜨거운 물 15분, 뒤에 문을 엶; 환풍기 없이 3시간 넘게, 70% 위에서 도는 환풍기로 45분 안에 회복; 침실 최고 80%)를 침실 크기와 환기량을 가정해 따라 함: 환풍기 없음 침실 최고 물이 있으면 81–96%, 없으면 66–69%: 물이 필요하다. 환풍기 있음 물이 있으면
+  166–219분, 없으면 26–43분: 여기서는 우리가 너무 느리고 까닭은 모른다; 맞추지 않음.
+  확인 [측정, 1년, 전 → 후, 063 / office / remote / retiree]: 욕실 겨울 평균 30 → 39 / 33 → 46 / 33 → 39 / 26 → 32%, 겨울에 70% 이상인 시간 1 → 7 / 1 → 12 / 1 → 7 / 1 → 2%; 거실 겨울 평균 23.9 → 26.6 / 28.4 → 34.9 / 20.9 → 21.8 / 18.2 → 18.8%
+  (국내 아파트 실측 35%, 가족); 난방 2,549 → 2,578 / 3,742 → 3,689 / 7,557 → 7,582 / 8,563 → 8,596 kWh. 7시 30분 전에 욕실이 70% 이상이 된 날(p59_a의 조건) 43 → 54 / 223 → 228 / 15 → 17 / 365 → 365: 샤워 자체로 이미 넘었다. p63_a 참, 시드 5개:
+  20 / 18 / 27 / 18 / 17 → 21 / 17 / 26 / 22 / 16(평균 20.0 → 20.4). 순서 검사 0. tests/test_bathroom.py.
+- 가습기 물통과 타이머 (2026-12-29, 합의). SmartThings에 가습기가 있다: 지원 기기 목록에 미로(Miro SmartHome)가 있고, 삼성닷컴이 그중 하나(4.5 L)를 판다.
+  - 물통 4 L(한국소비자원이 시험한 초음파식 4개 3.8–4.4 L; 13개 모두 물이 없으면 멈춤): 강으로 13시간. 비면 저절로 꺼지고(미로 설명서 MPH5000: 30분 뒤 전원 꺼짐; 여기서는 바로) 기록에는 `off`, source device, reason `no_water`
+    [가정: 빈 물통 자체의 줄은 없음; SmartThings의 것은 찾지 못했고 미로 자체 앱은 보여 줌]. 빈 채로 켜면 1분 안에 다시 꺼진다.
+  - 채우기: `person.fillHumidifier`, 가습기 앞에서, 기록 없음. 아직 아무도 부르지 않는다: 언제 채울지(질병관리청 권고대로 매일 새 물, 또는 같은 방에서 멈춘 것을 보고)는 agent의 일. 그때까지는 어느 프로필도 가습기를 가지면 안 된다: 13시간 뒤 빈 채로 남는다
+    (open_tasks 2).
+  - 가습기의 `home.reserveOff`: 60, 240, 480분(미로의 타이머, 비공식 SmartThings 드라이버에도 있음), 손이나 앱으로. 가습기 패턴 5개는 25–40분이라 사람이 끈다.
+  물리 기준 파일은 이 때문에 바뀌었다: 그 시나리오는 가습기를 물통이 버티는 것보다 오래 강으로 켜 둔다.
 
 ## 13. 남은 과제
 
@@ -563,6 +581,13 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
 | Roof surface 2024 | KAIS spring conference 2024, poster 304. https://www.kais99.org/jkais/springNfall/spring2024/poster/2024_spring_304.pdf | 콘크리트 표면 온도 실측 | 검색 발췌 |
 | Green roof paint | Doctoral or master's thesis, cool roofs. https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=DIKO0014071371 | 녹색 방수 페인트 반사율 0.112 | 초록 |
 | Window frame | Designjig column on window fitting in flats. https://www.designjig.com/columns | 벽 두께와 그 위의 창틀 | 웹 요약 |
+| NTNU 2018 | Moisture production in buildings, master thesis, NTNU. https://ntnuopen.ntnu.no/ntnu-xmlui/handle/11250/2572905 | 샤워 뒤 습도, 모델과 실험 | 초록 |
+| LH Sejong | Evaluation of effects of the humidity level-based auto-controlled centralized exhaust fan systems, Sustainability. https://pdfs.semanticscholar.org/a6ef/7a2debc69ade967fe1af687f7ddf42365b5a.pdf | LH 시험 세대의 샤워, 환풍기 유무 | 전문의 웹 요약 |
+| Newell | A Report on Moisture Control in Homes, part 1. https://buildequinox.com/files/HandlingHumidity_Part1.pdf | 벽·바닥·수건에 남는 물 | 웹 요약 |
+| KCA 2025-18 | Korea Consumer Agency, humidifiers, 2025-18 (consumer.go.kr) | 물통 용량, 물 없을 때 멈춤 | 검색 발췌 |
+| Miro manuals | https://gomiro3.dothome.co.kr/pdf/MPH5000.pdf , https://gomiro3.dothome.co.kr/pdf/nr08_manual.pdf | 물이 없을 때의 동작 | 검색 발췌 |
+| Miro driver | Unofficial SmartThings Edge driver. https://github.com/adminkcs/miro-aeb-driver | 전원, 모드, 타이머 1 / 4 / 8시간 | 검색 발췌 |
+| ST devices | https://partners.smartthings.com/supported-devices | 가습기: 미로 | 검색 발췌 |
 | Gallup 2023 | 한국갤럽, 마켓70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | 세탁기, 건조기 35%, 로봇청소기 15%, TV 99%, AI 스피커 18% | 웹 페이지 |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | 관련 연구: 생성 데이터를 실제 활동 인식 데이터로 검증 | 초록 |
 | Tian 2021 | Tian Y., Zhou K., Pelleg D. What and How long: Prediction of Mobile App Engagement. ACM TOIS, 2021. https://arxiv.org/abs/2106.01490 | 누르기 작업 시간: 날씨 앱 사용 시간 33% / 67% 분위수 6초 / 23초 (3.3절) | 웹 요약 (앞 10만 자) |

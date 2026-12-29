@@ -870,6 +870,25 @@
               "minimum": 0
             }
           }
+        },
+        "doorAfter": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Optional (2026-12-29): weights for how the person leaves the bathroom door after a shower (ajar = 5 cm); without it the engine uses ajar.",
+          "properties": {
+            "closed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ajar": {
+              "type": "number",
+              "minimum": 0
+            },
+            "open": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
         }
       }
     },

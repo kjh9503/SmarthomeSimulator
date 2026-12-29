@@ -74,6 +74,12 @@ PHYS = dict(
     # dryer condenses the water inside and drains it (was 0.035, no source).
     # A person since 2026-12-27: 40 g/h asleep, 70 awake (BS 5250 table: asleep 40, seated 70, housework 90); before 52 always.
     moisture=dict(personGh=dict(asleep=40, awake=70), showerGMin=48, dryer=0.0, washer=0.007),
+    # Water left in a bathroom after a shower (2026-12-29; before: none, 90% RH fell to 31% in 15 min): 310 g on 3.7 m2 of wall and
+    # 2.3 m2 of floor and 75 g in the towel (Newell, buildequinox.com; how it was measured is not said; every bathroom the same
+    # [assume]). It dries as laundry does: hc / cp (3 W/m2K, Lewis, as glassWater) x area x lack of the air x share still wet;
+    # its heat comes from the tiles (mass node). doorM: how wide the bathroom door stands after a shower, showerHabits.doorAfter.
+    # Measured: 2-2.5 h until the humidity is steady (NTNU 2018), with the door open over 3 h without and 45 min with a fan (LH test flat).
+    bathWater=dict(leftG=385, areaM2=6.0, hc=3.0, doorM=dict(closed=0.0, ajar=0.05, open=0.9)),
     # Laundry on a rack (2026-12-29; before: 2.2-2.9 kg of water spread evenly over 8-12 h until the air was saturated, no heat):
     # water leaves at rate x dryKg x (what the air holds at 100% - what it holds, g/kg) x (share of the water still there), g/h.
     # Form and rate from drying tests in Osaka (AIJ Kinki 2010, kidsdesign.jp 08: still air 3.99e-3 g/(m2 s (g/kg)) x 1.28 m2 per kg
@@ -98,9 +104,11 @@ PHYS = dict(
     # another one 126 / 160 / 190 (Airmade AMH-7000 manual); highest step of 13 products 182-606 (Korea Consumer Agency
     # 2025). auto: stops at 50% RH (factory setting of LG HydroTower and Philips HU5710; Airmade 60%), high while more
     # than 10 points below it, medium up to it (Levoit 6000S manual). The evaporating water takes its heat from the room
-    # air (2450 J/g: 204 W at 300 mL/h; the unit's own 20-35 W left out). The tank never runs empty [assume].
+    # air (2450 J/g: 204 W at 300 mL/h; the unit's own 20-35 W left out). Tank 4 L (2026-12-29): 3.8-4.4 L in the four ultrasonic ones
+    # of the same test, all 13 stop without water; empty: the unit switches itself off (Simulator.step_humidifiers), full again when a
+    # person fills it (Simulator.fill_humidifier).
     # Before: a target humidity in % (humiditySetpoint, no SmartThings definition found) and 41 g/h in a 10 m2 room, no source.
-    humidifier=dict(gPerH=dict(low=100, medium=200, high=300), autoRH=50, autoHighBelow=10),
+    humidifier=dict(gPerH=dict(low=100, medium=200, high=300), autoRH=50, autoHighBelow=10, tankG=4000),
     # th (2026-12-04): temperature 0.5 C, humidity 5% (user's choice: the 0.1 C / 1% defaults gave 12,529-19,213 lines a
     # day, docs 2026-12-04). Before, sensor reports (2026-12-02): temperature 0.1 C and humidity 1%, SmartThings' Zigbee defaults (reportable change; min
     # interval 30 s, our step is a minute); before 0.5 C and 2% [assume]. Illuminance, PM2.5, CO2: no published
@@ -780,6 +788,8 @@ class Environment:
         self.asleep = False  # the person asleep (set by the agent every minute; breath and moisture)
         self.cook_mg = 0.06  # PM2.5 of the cooking going on, mg/min (set by the agent for each cooking)
         self.hood = False  # the kitchen range hood running (set by the agent from hoodHabits; no device)
+        self.bath_door = {}  # bathroom -> how wide its door stands (m) from its last shower on; not in it: closed
+        self.now = 0  # ms of the step being computed
         self.shower = None  # (room, until ms): a shower running (agent action person.shower)
         self.bath_fan = {}  # room -> until ms: the bathroom's exhaust fan running (agent: during a shower and after it)
         self.racks = []  # laundry drying indoors: dict(room, start, totalG, leftG) (agent, after a wash not dried in the dryer)
@@ -827,6 +837,8 @@ class Environment:
             elif kind == "room" and not H.door_closed.get(b):
                 D = PHYS["door"]
                 q = opening_flow(D["widthM"], D["heightM"], ea["temperature"] - eb["temperature"], (ea["temperature"] + eb["temperature"]) / 2)
+            elif self.bath_door.get(b) and not (self.shower and self.shower[0] == b and self.now < self.shower[1]):
+                q = opening_flow(self.bath_door[b], PHYS["door"]["heightM"], ea["temperature"] - eb["temperature"], (ea["temperature"] + eb["temperature"]) / 2)
             else:
                 q = closed_door_flow(ea["temperature"] - eb["temperature"], (ea["temperature"] + eb["temperature"]) / 2)
             self._swap(a, b, q, dt)
@@ -885,6 +897,7 @@ class Environment:
             e = self.rooms[r]
             if e.get("vapor") is None:
                 e["vapor"] = vapor_from_rh(e["humidity"], e["temperature"])
+        self.now = ms
         self.exchange(dt)
         nb_above, nb_below = self.neighbours.temps(ms)
         RB = self.real_balcony
@@ -1116,7 +1129,8 @@ class Environment:
                     room_g = max(0.0, (vapor_from_rh(HU["autoRH"], e["temperature"]) - e["vapor"]) * vol / 1.36)
                     rh = rh_from_vapor(e["vapor"], e["temperature"])
                     mode = "high" if rh < HU["autoRH"] - HU["autoHighBelow"] else "medium"
-                give = min(HU["gPerH"][mode] / 60 * dt, room_g)
+                give = min(HU["gPerH"][mode] / 60 * dt, room_g, hum.aux.setdefault("waterG", HU["tankG"]))
+                hum.aux["waterG"] -= give
                 e["vapor"] += g_to_hpa(give, vol)
             self.humidifier_w[r] = give / dt * 2450 / 60  # heat its water takes from the air, used in the next step (W)
             ap = devs.get("air_purifier")
@@ -1140,6 +1154,16 @@ class Environment:
                 e["co2"] += st["burnerKW"] / 60 * PHYS["co2"]["gasLPerKWh"] * 1000 / vol * dt * stay
             if self.shower and self.shower[0] == r and ms < self.shower[1]:
                 e["vapor"] += g_to_hpa(PHYS["moisture"]["showerGMin"] * dt, vol)
+                e["wetG"] = PHYS["bathWater"]["leftG"]
+            elif e.get("wetG"):
+                BW = PHYS["bathWater"]
+                sat = sat_vapor(e["temperature"])
+                lack = max(0.0, gkg_from_hpa(sat) - gkg_from_hpa(e["vapor"]))
+                out_g = min(BW["hc"] / 1006 * 3600 / 60 * dt * BW["areaM2"] * lack * e["wetG"] / BW["leftG"], e["wetG"],
+                            max(0.0, (sat - e["vapor"]) * vol / 1.36))
+                e["vapor"] += g_to_hpa(out_g, vol)
+                e["mass"] -= out_g * 2450 / (E["cMassPerFloor"] * p["areaM2"])
+                e["wetG"] = e["wetG"] - out_g if e["wetG"] - out_g > 1 else 0.0  # the last gram is dropped
             dried = 0.0
             for rk in self.racks:
                 # laundry dries the faster the more water the air can still take and the more is left in it (PHYS laundry);

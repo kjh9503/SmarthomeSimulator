@@ -760,7 +760,19 @@
      ]
     }
    ],
-   "note": "auto: high more than 10 points below 50% RH, medium up to it, off at it; low / medium / high: 100 / 200 / 300 mL an hour whatever the humidity. The mode is kept while the switch is off."
+   "note": "auto: high more than 10 points below 50% RH, medium up to it, off at it; low / medium / high: 100 / 200 / 300 mL an hour whatever the humidity. The mode is kept while the switch is off. The tank holds 4 L (13 hours on high); empty, the humidifier switches itself off.",
+   "reserveOff": {
+    "maxMinutes": 480,
+    "onlyMinutes": [
+     60,
+     240,
+     480
+    ],
+    "channels": [
+     "physical",
+     "mobile_app"
+    ]
+   }
   },
   "air_purifier": {
    "label": "Air purifier",
@@ -1765,7 +1777,7 @@
     "minutes": "whole minutes from now",
     "channel": "physical | mobile_app"
    },
-   "note": "the person sets a running device to switch itself off after that time, e.g. before falling asleep. Only device types with reserveOff in deviceTypes (air conditioner, air purifier, TV; the TV on the TV itself, up to 180 minutes). When it is switched on for a stated time, put byDevice in that step's revert instead."
+   "note": "the person sets a running device to switch itself off after that time, e.g. before falling asleep. Only device types with reserveOff in deviceTypes (air conditioner, air purifier, TV, humidifier; the TV on the TV itself, up to 180 minutes; the humidifier only 60, 240 or 480 minutes). When it is switched on for a stated time, put byDevice in that step's revert instead."
   },
   "home.record": {
    "args": {

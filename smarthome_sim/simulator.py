@@ -67,12 +67,14 @@ def _locale_key(s):
 # off reservations (agreed 2026-12-28): the person sets a running device to switch itself off. The air conditioner writes the
 # reservation as SmartThings has it: attribute and limit of 10 from the records of two Samsung wall units (models 2021, 2025;
 # pysmartthings issue 871); one entry as in the public definition of the system units (samsungce.systemAirConditionerReservation),
-# the wall units' own not seen [assume: the same]. Purifier and TV: no attribute for it in the device records read, so only the
+# the wall units' own not seen [assume: the same]. Purifier, TV and humidifier: no attribute for it in the device records read, so only the
 # switch-off is written. TV: sleep timer, set on the TV, up to 180 min (samsungsvc.co.kr/solution/4000967); a day for the others [assume].
+# Humidifier (2026-12-29): 1, 4 or 8 h, the timer of Miro humidifiers (an unofficial SmartThings driver for them; LG U+ page).
 AC_RESERVATION = "samsungce.airConditionerReservation"
 RESERVE_OFF = dict(heating_cooling_unit=dict(off=("switch", "switch", "off"), maxMin=1440, app=True),
                    air_purifier=dict(off=("fanSpeedPercent", "percent", 0), maxMin=1440, app=True),
-                   tv=dict(off=("switch", "switch", "off"), maxMin=180, app=False))
+                   tv=dict(off=("switch", "switch", "off"), maxMin=180, app=False),
+                   humidifier=dict(off=("switch", "switch", "off"), maxMin=480, app=True, only=(60, 240, 480)))
 
 
 class EventLog:
@@ -130,6 +132,7 @@ class Simulator:
         self._robot = [d for d in devs if d.type == "robot_vacuum"]
         self._oven = [d for d in devs if d.type == "oven"]
         self._floor = [d for d in devs if d.type == "floor_heating"]
+        self._humidifiers = [d for d in devs if d.type == "humidifier"]
         self._reservable = [d for d in devs if d.type in RESERVE_OFF]
         self._sensors = [(d, cap, attr, ek, f"{d.id}|{cap}.{attr}") for d in devs for cap, attr, ek in SENSOR_ATTRS.get(d.type, ())]
         self._sensor_keys = sorted(self._sensors, key=lambda s: _locale_key(s[4]))
@@ -299,6 +302,8 @@ class Simulator:
             self.last_refusal = f"the off time of the {d.type} is set on the device itself"
         elif not 1 <= minutes <= R["maxMin"]:
             self.last_refusal = f"{d.type}: 1 to {R['maxMin']} minutes"
+        elif minutes not in R.get("only", (minutes,)):
+            self.last_refusal = f"{d.type}: only {', '.join(map(str, R['only']))} minutes"
         elif channel == "physical":
             self.last_refusal = self.where_refusal(d)
         if not self.last_refusal and self.is_off(d):
@@ -315,6 +320,25 @@ class Simulator:
         else:
             self.note_action(d)
         return 1
+
+    def fill_humidifier(self, device_id):
+        """the person fills the tank, at the humidifier; no SmartThings line. 1 = done, 0 = refused"""
+        d = self.house.device(device_id)
+        self.last_refusal = self.where_refusal(d)
+        if d.type != "humidifier":
+            self.last_refusal = f"{d.type} has no water tank"
+        if self.last_refusal:
+            return 0
+        d.aux["waterG"] = PHYS["humidifier"]["tankG"]
+        return 1
+
+    def step_humidifiers(self, t):
+        """out of water: the humidifier switches itself off (Miro: mist stops, then the power goes off by itself); only that
+        shows in SmartThings [assume: no line of its own for the empty tank, none found]"""
+        for d in self._humidifiers:
+            if d.get("switch", "switch") == "on" and d.aux.get("waterG", 1) <= 0:
+                d.aux["offAt"] = None
+                self.record(d, d.set("switch", "switch", "off"), "device", None, [], t, None, "no_water")
 
     def step_reservations(self, t):
         """off reservations due: the device switches itself off (actor device, reason reservation as the floor heating's); a
@@ -580,6 +604,7 @@ class Simulator:
     def step_devices(self, t):
         self.step_floor_heating(t)
         self.step_reservations(t)
+        self.step_humidifiers(t)
         for d in self._auto_off:
             c, at, off_v = ("switch", "switch", "off") if d.type == "stove" else ("mode", "mode", "off")
             on = d.get(c, at) != off_v

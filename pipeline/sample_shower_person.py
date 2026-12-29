@@ -10,6 +10,8 @@ The LLM writes `showerRanges` from the persona (agreed 2026-11-21):
     "minutes": {"min": 8, "max": 15},          the person's usual length (drawn in whole minutes, then +-2 each time)
     "fanMinutesAfter": {"min": 10, "max": 30}  optional (2026-12-01): minutes the bathroom fan keeps running after the
                                                shower (whole minutes); without it the engine uses 15
+    "doorAfter": {"closed": 2, "ajar": 3, "open": 3}  optional (2026-12-29): how the person leaves the bathroom door after a
+                                               shower (ajar = 5 cm); without it the engine uses ajar
   }
 No Korean data on shower counts, times or lengths was found: the LLM's choice, recorded in showerPerson. The engine makes
 routines from the habit (smarthome_sim/agent.py shower_behaviours): to the bathroom, light on, shower (0.24 kg of water
@@ -45,6 +47,8 @@ def main():
     if "fanMinutesAfter" in R:
         f = R["fanMinutesAfter"]
         prof["showerHabits"]["fanMinutesAfter"] = f["min"] + int(rnd.random() * (f["max"] - f["min"] + 1))
+    if "doorAfter" in R:
+        prof["showerHabits"]["doorAfter"] = pick(rnd, R["doorAfter"])
     prof["showerPerson"] = dict(seed=seed, ranges=R, source="weights chosen by the LLM for this persona (no Korean data found)")
     json.dump(prof, open(o.out or o.profile, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     open(o.out or o.profile, "a", encoding="utf-8").write("\n")

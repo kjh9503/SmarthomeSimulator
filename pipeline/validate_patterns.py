@@ -89,6 +89,8 @@ class Checker:
         lo, hi = (minutes.get("min"), minutes.get("max")) if isinstance(minutes, dict) else (minutes, minutes)
         if not all(isinstance(m, (int, float)) and 1 <= m <= r["maxMinutes"] for m in (lo, hi)):
             self.err(pid, f"{where}: {t}: 1 to {r['maxMinutes']} minutes, got {minutes}")
+        elif "onlyMinutes" in r and (lo != hi or lo not in r["onlyMinutes"]):
+            self.err(pid, f"{where}: {t}: only {', '.join(map(str, r['onlyMinutes']))} minutes, got {minutes}")
         if channel not in r["channels"]:
             self.err(pid, f"{where}: {t}: channel must be {' or '.join(r['channels'])}")
 

@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 DOW = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
 WEEK = DOW[1:] + DOW[:1]
-BODY_DO = {"person.travel", "person.moveRoom", "home.record", "person.shower"}
+BODY_DO = {"person.travel", "person.moveRoom", "home.record", "person.shower", "person.fillHumidifier"}
 # glances at the lock screen: Hintze et al. 2014 (1,960 Android phones): locked sessions median 56 s, mean 88 s
 # -> lognormal sigma = sqrt(2 ln(88/56)) = 0.95; median 22 glances a day, spread over about 16 waking hours
 GLANCE = dict(median=56, sigma=0.95)
@@ -97,6 +97,7 @@ LAUNDRY_UNLOAD_MIN = (1, 3)  # minutes at the washer taking the laundry out befo
 LAUNDRY_WAIT_MIN = (5, 40)  # the laundry is dealt with this long after the wash ends, once home and awake [assume]
 COOL_ROOM = dict(kitchen="living_room", dining_room="living_room", hallway="living_room", entryway="living_room")  # no unit there: the living room's
 WINDOW_CLOSE_BELOW_K = 4.0
+BATH_DOOR_AFTER = "ajar"  # bathroom door after a shower without showerHabits.doorAfter: closed / ajar / open [assume]
 BATH_FAN_AFTER_MIN = 15  # fan minutes after a shower without showerHabits.fanMinutesAfter (a newspaper's advice of 15+ min, Kyunghyang 2026-08-12) [assume]
 UTILITY_OPEN_DEFAULT_C = 28.0  # a profile with no window habits [assume]
 WINDOW_MIN_OPEN_MIN = 60  # a window opened for heat stays open at least this long (no data; avoids opening and closing every few minutes)
@@ -929,6 +930,8 @@ class AgentRunner:
                 out = dict(result="done", block=dict(chain=ev + [[int(plan[-1][1] * 1000), "closeIf", plan[-1][0]]])) if plan else dict(result="no_change")
         elif do == "wait":
             out = dict(result="done", block=dict(until=t + js_round(self.num(args["minutes"])) * MIN_MS))
+        elif do == "person.fillHumidifier":  # water into the tank, no SmartThings line; when to do it: the agent stage (open_tasks 2)
+            out = done(sim.fill_humidifier(self.dev_id(args["device"])))
         elif do == "person.shower":  # engine-made (showerHabits): water vapour in the bathroom while it runs, no line of its own
             if S["place"] != "home" or S["trip"] or S["asleep"] or "bathroom" not in S["room"]:
                 out = refused("not in a bathroom")
@@ -939,6 +942,10 @@ class AgentRunner:
                 # every bathroom has one; minutes from showerHabits, else BATH_FAN_AFTER_MIN); no SmartThings device, no line
                 after = (self.P.get("showerHabits") or {}).get("fanMinutesAfter", BATH_FAN_AFTER_MIN)
                 self.sim.house.env.bath_fan[S["room"]] = until + int(after * MIN_MS)
+                # afterwards the door stands as the person leaves it (2026-12-29; before: always closed). Default ajar: 2-10 cm is
+                # what fan makers and newspapers advise; what people do was not found [assume]
+                door = (self.P.get("showerHabits") or {}).get("doorAfter", BATH_DOOR_AFTER)
+                self.sim.house.env.bath_door[S["room"]] = PHYS["bathWater"]["doorM"][door]
                 self.shower_stats["showers"] += 1
                 out = dict(result="done", block=dict(until=until))
         else:

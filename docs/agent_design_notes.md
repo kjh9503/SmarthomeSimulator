@@ -1009,7 +1009,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   ultrasonic humidifier (Bokuk 2019); another one has 126 / 160 / 190 (Airmade AMH-7000), and the highest step of 13 products measured
   182-606 (Korea Consumer Agency 2025). auto: stops at 50% RH (factory setting of LG HydroTower and Philips HU5710; Airmade 60%), high while
   more than 10 points below, medium up to it (Levoit 6000S; one maker's rule taken for all [assume]). New: evaporating the water cools the room
-  (2450 J/g, 204 W at 300 mL/h). Not modelled: the tank (4 L last 13 h at high), the unit's own 20-35 W, the over-humidity stop some have.
+  (2450 J/g, 204 W at 300 mL/h). Not modelled: the tank (done 2026-12-29), the unit's own 20-35 W, the over-humidity stop some have.
   Switched on without a mode it is on auto [assume].
   Patterns: the 5 of the 235 that set a target percent for a humidifier (p38_b, p56_a, p72_a, p86_b, p95_a) get a step when they are rewritten, from how far the target is
   above the pattern's humidity condition: up to 4 points low, 5-8 medium, above 8 high [ours, from the 35-minute rises with
@@ -1194,6 +1194,25 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Check [ours, 1 year, phone change -> with sun and shade]: test_remote (top floor, 1995) mean of May - September +0.4 C in the living room and both bedrooms (time-weighted, one run each, so chance is in it; the same flat empty in July: roof +0.35, window shade -0.1 C; the median of log lines shows nothing, it counts changes,
   not time). Heating before the three changes -> after: 2,511 -> 2,549 / 3,738 -> 3,742 / 7,660 -> 7,557 / 8,551 -> 8,563 kWh. p63_a true, 5 seeds: 22 / 22 / 28 / 16 / 17 -> 20 / 18 / 27 / 18 / 17 (mean 21.0 -> 20.0, within chance). Order checks 0.
   tests/test_sun.py.
+- Water left in the bathroom after a shower and the bathroom door (2026-12-29, agreed). Before: vapour the air could not hold disappeared, nothing stayed on the tiles, and the bathroom door was always closed: 90% RH after a
+  shower fell to 31% in 15 min (January). A Norwegian thesis found the same fault in its model: steady after 40 min, 2-2.5 h in its own showers (NTNU 2018, abstract). Now (`PHYS["bathWater"]`):
+  - 385 g stay behind after every shower: 310 g on 3.7 m2 of wall and 2.3 m2 of floor, 75 g in the towel (Newell; not said how it was measured; the same in every bathroom [assume]; a British damp guide says 200 + 100 g). They
+    dry as laundry does: 3 W/m2K / cp x area x what the air lacks x the share still wet; the heat comes from the tiles.
+  - The door is closed during the shower and then stands as the person leaves it: `showerHabits.doorAfter` closed / ajar (5 cm) / open, drawn from the optional weights `showerRanges.doorAfter`. Without it ajar: 2-10 cm is what fan makers and
+    newspapers advise; what people do was not found [assume].
+  Trial [ours, January, empty home, 11 min shower, fan 15 min longer], hours until the bathroom is within 5 points of its RH before, 063 / office: before 1.7 / 0.8; closed 14 / 14, ajar 7 / 11, open 2.6 / 4.8. The door decides more than the
+  grams (310 g ajar: 5.7 / 8.1). Against the LH test flat in Sejong (bathroom 2.85 m2, 15 min of hot water, door opened after it; back in over 3 h without fan, within 45 min with a fan above 70% RH; bedroom up to 80%), a copy of it with
+  assumed bedroom sizes and air changes: without fan bedroom up to 81-96% with the water, 66-69% without it: the water is needed. With the fan 166-219 min with the water, 26-43 without: ours is too slow there, the reason is not known; not tuned.
+  Check [ours, 1 year, before -> after, 063 / office / remote / retiree]: bathroom winter mean 30 -> 39 / 33 -> 46 / 33 -> 39 / 26 -> 32% RH, share of winter at 70% or more 1 -> 7 / 1 -> 12 / 1 -> 7 / 1 -> 2%; living room winter mean
+  23.9 -> 26.6 / 28.4 -> 34.9 / 20.9 -> 21.8 / 18.2 -> 18.8% (measured Korean flats 35%, families); heating 2,549 -> 2,578 / 3,742 -> 3,689 / 7,557 -> 7,582 / 8,563 -> 8,596 kWh. Days with 70% or more in the bathroom before
+  07:30 (the condition of pattern p59_a) 43 -> 54 / 223 -> 228 / 15 -> 17 / 365 -> 365: the shower itself reached it already. p63_a true, 5 seeds: 20 / 18 / 27 / 18 / 17 -> 21 / 17 / 26 / 22 / 16 (mean 20.0 -> 20.4). Order checks 0. tests/test_bathroom.py.
+- Humidifier: tank and timer (2026-12-29, agreed). There are humidifiers in SmartThings: Miro SmartHome is on the list of supported devices, and Samsung's shop sells one of them (4.5 L).
+  - Tank 4 L (3.8-4.4 L in the four ultrasonic ones the Korea Consumer Agency tested; all 13 stop without water): 13 h on high. Empty, the humidifier switches itself off (Miro manual MPH5000: power off 30 min after; here at once) and the log
+    shows `off`, source device, reason `no_water` [assume: no line for the empty tank itself; none found for SmartThings, though Miro's own app shows it]. Switched on empty it stops again within a minute.
+  - Filling: `person.fillHumidifier`, at the humidifier, no line. Nothing calls it yet: when to fill (fresh water every day, as the KDCA advises, or on seeing it stopped, only from the same room) belongs to the agent. Until then
+    nobody may own a humidifier in a profile: it would stay empty after 13 h (open_tasks 2).
+  - `home.reserveOff` for the humidifier: 60, 240 or 480 minutes (Miro's timer, as in an unofficial SmartThings driver for it), by hand or in the app. The five humidifier patterns run 25-40 min, so there the person switches it off.
+  The physics reference changed for this reason: its script runs a humidifier on high for longer than the tank lasts.
 
 ## 13. Open tasks
 
@@ -1297,6 +1316,13 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Roof surface 2024 | KAIS spring conference 2024, poster 304. https://www.kais99.org/jkais/springNfall/spring2024/poster/2024_spring_304.pdf | measured concrete surface temperature | search excerpt |
 | Green roof paint | Doctoral or master's thesis, cool roofs. https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=DIKO0014071371 | reflectance of green waterproof paint 0.112 | abstract |
 | Window frame | Designjig column on window fitting in flats. https://www.designjig.com/columns | wall thickness and frame on it | web summary |
+| NTNU 2018 | Moisture production in buildings, master thesis, NTNU. https://ntnuopen.ntnu.no/ntnu-xmlui/handle/11250/2572905 | humidity after showers, model against experiment | abstract |
+| LH Sejong | Evaluation of effects of the humidity level-based auto-controlled centralized exhaust fan systems, Sustainability. https://pdfs.semanticscholar.org/a6ef/7a2debc69ade967fe1af687f7ddf42365b5a.pdf | shower with and without exhaust in an LH test flat | web summary of the full text |
+| Newell | A Report on Moisture Control in Homes, part 1. https://buildequinox.com/files/HandlingHumidity_Part1.pdf | water left on walls, floor, towel | web summary |
+| KCA 2025-18 | Korea Consumer Agency, humidifiers, 2025-18 (consumer.go.kr) | tank sizes, stop without water | search excerpt |
+| Miro manuals | https://gomiro3.dothome.co.kr/pdf/MPH5000.pdf , https://gomiro3.dothome.co.kr/pdf/nr08_manual.pdf | what it does without water | search excerpt |
+| Miro driver | Unofficial SmartThings Edge driver. https://github.com/adminkcs/miro-aeb-driver | switch, mode, timer 1 / 4 / 8 h | search excerpt |
+| ST devices | https://partners.smartthings.com/supported-devices | humidifier: Miro SmartHome | search excerpt |
 | Gallup 2023 | Gallup Korea, Market70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | washers, dryer 35%, robot vacuum 15%, TV 99%, AI speaker 18% | web page |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | related work: synthetic data validated on real HAR data | abstract |
 | Tian 2021 | Tian Y., Zhou K., Pelleg D. What and How long: Prediction of Mobile App Engagement. ACM TOIS, 2021. https://arxiv.org/abs/2106.01490 | tap task time: weather-app use 33% / 67% quantiles 6 s / 23 s (section 3.3) | web summary (first 100k chars) |
