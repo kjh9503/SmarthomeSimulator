@@ -68,12 +68,23 @@ PHYS = dict(
     indoorGainC=2, indoorSwing=0.25, indoorMinC=15, solarGainC=3,
     # moisture (2026-11-21): the fixed +3 hPa over outdoor air (moistureOffset, no source) is gone; sources are physical, in g:
     # a person 52 g/h (family of 4: 0.44 pint/h, Minnesota 1988 table; 1.25 L a day, Quirouette, NRC Canada), a shower
-    # 0.24 kg per 5 min (same table), indoor laundry drying 2.2-2.9 kg a load (same table) released over rackHours [assume]
-    # or more slowly when the room air is saturated.
+    # 0.24 kg per 5 min (same table). Laundry drying indoors: `laundry` below.
     # dryer / washer stay hPa a minute for a 10 m2 room (older values). Dryer 0 since 2026-11-27: a heat-pump
     # dryer condenses the water inside and drains it (was 0.035, no source).
     # A person since 2026-12-27: 40 g/h asleep, 70 awake (BS 5250 table: asleep 40, seated 70, housework 90); before 52 always.
-    moisture=dict(personGh=dict(asleep=40, awake=70), showerGMin=48, rackKg=(2.2, 2.9), rackHours=(8, 12), dryer=0.0, washer=0.007),
+    moisture=dict(personGh=dict(asleep=40, awake=70), showerGMin=48, dryer=0.0, washer=0.007),
+    # Laundry on a rack (2026-12-29; before: 2.2-2.9 kg of water spread evenly over 8-12 h until the air was saturated, no heat):
+    # water leaves at rate x dryKg x (what the air holds at 100% - what it holds, g/kg) x (share of the water still there), g/h.
+    # Form and rate from drying tests in Osaka (AIJ Kinki 2010, kidsdesign.jp 08: still air 3.99e-3 g/(m2 s (g/kg)) x 1.28 m2 per kg
+    # of dry laundry); the same form fits towels in a closed French room with a rate of about 10 (Indoor Environments 2025) and
+    # clothes in a well aired Glasgow home with about 28 (Porteous et al. 2012). The heat (2450 J/g) comes from the room's air.
+    # waterShare: water given off per kg of dry laundry, 0.50-0.53 in the three; dryKg: 3.6 kg, a usual load (Korea Consumer Agency test)
+    laundry=dict(dryKg=3.6, waterShare=0.53, rate=18.4),
+    # Water on cold window glass (2026-12-29; before: only air at 100% RH lost water): the glass is rSurface x U x (inside -
+    # outside) colder than the room; above the saturation at that temperature water moves to it with the convective 3 W/m2K
+    # (Lewis) and is wiped off. rSurface from a measured pane (inner face 12 C, room 22, outside 2, U 5.3: Baker for Historic Scotland);
+    # its 33 g in 5 h on 1.22 m2 at 60% RH come out as 54 g, its next to nothing at 50% as 0. Frames are not modelled
+    glassWater=dict(rSurface=0.094, hc=3.0),
     # water held by walls, furniture, bedding and clothes (2026-12-28; before: none, a known limit since 2026-12-16): one store per
     # room that follows the room's relative humidity, gPerM3RH g per m3 of room and 1% RH, time constant hours. From a
     # lived-in-size student room measured with a humidifier (35 m3, coated plaster walls, linoleum; Vereecken, Roels &
@@ -434,6 +445,11 @@ def g_to_hpa(g, vol):
     return g * 1.36 / vol
 
 
+def gkg_from_hpa(e):
+    """grams of water per kg of dry air at the vapour pressure e (hPa)"""
+    return 622 * e / (1013.25 - e)
+
+
 def rh_from_vapor(e, t):
     return min(100, max(1, 100 * e / sat_vapor(t)))
 
@@ -719,7 +735,8 @@ class Environment:
         self.hood = False  # the kitchen range hood running (set by the agent from hoodHabits; no device)
         self.shower = None  # (room, until ms): a shower running (agent action person.shower)
         self.bath_fan = {}  # room -> until ms: the bathroom's exhaust fan running (agent: during a shower and after it)
-        self.racks = []  # laundry drying indoors: dict(room, start, gMin, leftG) (agent, after a wash not dried in the dryer)
+        self.racks = []  # laundry drying indoors: dict(room, start, totalG, leftG) (agent, after a wash not dried in the dryer)
+        self.rack_w = {}  # heat the drying laundry takes from the room air (W)
         self.building = {}  # building_envelope() of the profile's building.completedYear
         self.outlook = None  # height of the flat and distance of the block opposite (building.floor, storeys, spacing)
         self.balcony_curtain = False  # a curtain on the balcony's outer glass (agent: profile curtainHabits.balconyGlass)
@@ -940,7 +957,7 @@ class Environment:
             if r == "balcony":  # heat through the living room's window from the living room (its loss to the balcony)
                 lp = H.room_profile("living_room")
                 phi_int += self.envelope()["uWindow"] * PHYS["envelope"]["windowShare"][lp["windowSize"]] * lp["areaM2"] * (liv0["temperature"] - e["temperature"])
-            phi_ia = 0.5 * phi_int - self.humidifier_w.get(r, 0.0)
+            phi_ia = 0.5 * phi_int - self.humidifier_w.get(r, 0.0) - self.rack_w.get(r, 0.0)
             phi_m = a_m / a_tot * (0.5 * phi_int + phi_sol)
             phi_st = (1 - a_m / a_tot - h_win / (E["hMs"] * a_tot)) * (0.5 * phi_int + phi_sol) + phi_floor_up
             t_out, ta, tm = out["temperature"], e["temperature"], e["mass"]
@@ -1062,14 +1079,20 @@ class Environment:
                 e["co2"] += st["burnerKW"] / 60 * PHYS["co2"]["gasLPerKWh"] * 1000 / vol * dt * stay
             if self.shower and self.shower[0] == r and ms < self.shower[1]:
                 e["vapor"] += g_to_hpa(PHYS["moisture"]["showerGMin"] * dt, vol)
+            dried = 0.0
             for rk in self.racks:
-                # laundry dries at its pace (gMin) while the air can take it; in saturated air the water stays in the
-                # clothes (rk["leftG"]) and the rack dries later (2026-11-21: was dropped above saturation)
+                # laundry dries the faster the more water the air can still take and the more is left in it (PHYS laundry);
+                # in saturated air nothing leaves
                 if rk["room"] == r and rk["start"] <= ms and rk["leftG"] > 0:
-                    room_g = max(0.0, (sat_vapor(e["temperature"]) - e["vapor"]) * vol / 1.36)
-                    give = min(rk["gMin"] * dt, rk["leftG"], room_g)
+                    L = PHYS["laundry"]
+                    sat = sat_vapor(e["temperature"])
+                    room_g = max(0.0, (sat - e["vapor"]) * vol / 1.36)
+                    lack = max(0.0, gkg_from_hpa(sat) - gkg_from_hpa(e["vapor"]))
+                    give = min(L["rate"] * L["dryKg"] * lack * rk["leftG"] / rk["totalG"] / 60 * dt, rk["leftG"], room_g)
                     e["vapor"] += g_to_hpa(give, vol)
                     rk["leftG"] -= give
+                    dried += give
+            self.rack_w[r] = dried / dt * 2450 / 60  # used in the next step, as the humidifier's
             dryer_on, washer_on = running("dryer"), running("washer")
             if dryer_on:
                 e["vapor"] += PHYS["moisture"]["dryer"] * sf * dt
@@ -1087,6 +1110,11 @@ class Environment:
                 d_eq = (rh - e["storeRH"]) * (1 - math.exp(-c_s / MS["hours"] * dt / 60 * (1 / c_a + 1 / c_s)))
                 e["vapor"] -= d_eq * c_s / (c_a + c_s) * sat / 100
                 e["storeRH"] += d_eq * c_a / (c_a + c_s)
+            if a_win:  # water on the cold glass of the room's window
+                GW = PHYS["glassWater"]
+                over = e["vapor"] - sat_vapor(e["temperature"] - GW["rSurface"] * E["uWindow"] * (e["temperature"] - t_side))
+                if over > 0:
+                    e["vapor"] -= over * (1 - math.exp(-GW["hc"] / 1206 * 60 * a_win / vol * dt))
             # vapour above saturation condenses on walls and glass and is dropped (showers: it runs down the drain)
             e["vapor"] = max(0.5, min(sat_vapor(e["temperature"]), e["vapor"]))
             e["humidity"] = rh_from_vapor(e["vapor"], e["temperature"])

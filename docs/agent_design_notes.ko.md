@@ -445,6 +445,22 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
   연구 41건 6–83%(Mendell 외 2026, 초록). 우리: 닫고 요리 없이 하루 종일 켜면 풍량 30 / 60 / 100%에서 74 / 85 / 91% 감소(4room-A).
   가정: 풍량 % = 정격 CADR의 비율(실측 단계는 정격의 16 / 41 / 57 / 100%; 기기가 그 단계를 몇 %로 알리는지는 모름); 모두 8.4 m3/min(표시 면적 65 m2), 2021년 소비자원이 시험한 8개는 34–47 m2.
   재현 못 함: 새는 집에서 바깥 공기가 나쁠 때 가장 약한 단계는 27%만 나왔다. 본 것: 청정기를 꺼도 우리 먼지는 그 20분에 24–31% 줄고, 2018년 아파트는 약 10%, 2007년은 20–40%; 원인은 찾지 않음.
+- 실내 빨래 건조와 차가운 유리의 물 (2026-12-29, 합의). 전: 물 2.2–2.9 kg이 추운 발코니에서든 따뜻한 방에서든 8–12시간에 고르게 나왔고, 공기가 100%가 될 때만 멈췄다. 열은 빼앗지 않았다.
+  수증기가 표면에 맺히는 것도 공기가 100%일 때뿐이었다. 지금(house.py `PHYS["laundry"]`, `PHYS["glassWater"]`):
+  - 속도: 계수 x 마른 빨래 kg x (100%일 때 공기가 담는 g/kg - 지금 담은 양) x (남은 물의 비율). 식과 계수(18.4)는 오사카 인공기후실의 가족 빨래 실험(일본건축학회 긴키지부 2010)에서 왔다:
+    바깥 공기 5도 환기는 18시간에도 안 마름, 실내 공기 20도 환기 18시간, 선풍기까지 10.5시간. 논문에 적힌 표면적 "1280 m2/g"은 1.28 m2/kg으로 읽었다(그러면 방의 처음 상태인 15도, 70%에서 59 g/kg h이고, 논문이 인용한 값은 60이다).
+    방 온도가 그림에만 있어서 18시간을 정확히 재현하지는 못했다.
+    다른 실험 [측정, 같은 식을 그 방에 넣음]: 프랑스의 닫힌 방 40 m3, 수건 4 kg, 4 / 25시간에 마른 양: 실측 약 500 / 1,500 g 미만, 우리 587 / 1,731, 전 633 / 2,128; 환기하는 글래스고 집, 3.76 kg, 7시간:
+    실측 2,000 g, 우리 1,704. 각각에 맞는 계수는 약 10과 28. 한국 집에서 잰 자료는 찾지 못했다.
+  - 열: 물 1 g에 2,450 J를 방 공기에서 가져간다(프랑스 방은 0.5–3.8도 내려감).
+  - 물의 양: 빨래 3.6 kg(통상 한 번 양, 한국소비자원 시험) x 0.53 = 1.9 kg; 실험들은 1 kg에 0.50–0.53 kg. 예전 값은 1988년 미국 표였다.
+  - 유리: 방보다 0.094 x U x (안 - 밖)만큼 차갑고, 그 온도의 포화를 넘는 수증기가 3 W/m2K(루이스)로 옮겨 가 닦여 없어진다. 스코틀랜드 홑유리 1.22 m2, 5시간, 22 / 2도: 실측은 습도 60%에서 33 g, 50%에서 그 9분의 1쯤;
+    우리는 실측 유리 온도 12도를 넣으면 54 g과 0 g. 발코니와 다용도실까지 바깥 창이 있는 모든 방. 창틀은 없음.
+  [측정, 1년, 전 → 후, 063 / office / remote / retiree] 마르는 시간(중앙값): 여름 10.9 → 15.9 / 9.0 → 13.5 / 14.1 → 18.2 / 10.9 → 16.8, 겨울 13.1 → 15.2 / 8.8 → 9.8 / 14.9 → 17.1 / 12.0 → 11.5;
+  겨울에 마르는 동안 그 방이 99% 이상인 시간 58 → 0 / 0 → 0 / 60 → 0 / 40 → 0%; 겨울 발코니 최고 습도 100 → 84 / 없음 / 98 → 79 / 100 → 79, 직장인 거실 59 → 51; 겨울 거실 중앙값은 1% 안에서 같음;
+  난방 2,404 → 2,379 / 3,803 → 3,875 / 5,667 → 5,695 / 8,570 → 8,582 kWh. p63_a 참, 시드 5개: 21 / 20 / 23 / 14 / 16 → 24 / 16 / 19 / 19 / 20(평균 18.8 → 19.6): 하루가 다르게 흘러간 것으로 경향은 없음.
+  순서 오류 0. tests/test_drying.py.
+  가정: 빨래양은 모두 같음; 햇빛, 선풍기, 너는 방법의 영향 없음; 습한 공기에서는 빨래가 실제로 다 마르지 못하지만(천이 물을 더 머금음) 넣지 않음.
 
 ## 13. 남은 과제
 
@@ -501,6 +517,11 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
 | Mendell 2026 | Mendell A. Y., Lee S., Siegel J. A. Contextual Factors That Impact the Performance of Portable Air Cleaners. Environ. Sci. Technol. 60(15), 2026. https://doi.org/10.1021/acs.est.5c12929 | 연구 41건, 6.3–82.7% | 초록 |
 | Wheeler 2024 | Wheeler A. J. et al. Evaluating portable air cleaner effectiveness in residential settings. Public Health Research & Practice 34(1), 2024. https://www.publish.csiro.au/pu/Fulltext/PU19465 | 예전에 맞춘 값, 30–74% | 웹 요약 |
 | KCA 2021 | 한국소비자원 비교공감 2021-20호 공기청정기. https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1078784 | 8개 제품 표준사용면적 34.0–47.2 m2 | 웹 요약 |
+| Osaka 2010 | Drying time of clothes and hygrothermal environment in room of the indoor drying based on actual measurement. AIJ Kinki branch, 2010. https://kidsdesign.jp/pdf/08_datasheets.pdf | 건조 식과 계수, 여섯 조건 | 웹 요약 |
+| France 2025 | Indoor laundry drying: Full-scale determination of water emission rate and impact on thermal comfort. Indoor Environments, 2025. https://www.sciencedirect.com/science/article/pii/S2950362025000189 | 60시간 동안 나온 물, 방 온도 하강 | 웹 요약 |
+| Porteous 2012 | Porteous C. D. A. et al. Domestic laundering: Environmental audit in Glasgow. https://radar.gsa.ac.uk/2646/1/MEARU_EPSRC_paper_0513p1v9.pdf | 3.76 kg에서 7시간 동안 285 g/h | 웹 요약 |
+| Baker | Research into the thermal performance of traditional windows (Historic Scotland). https://filetransfer.nashville.gov/portals/0/sitecontent/MHZC/docs/Sustainability%20and%20Preservation/Research%20into%20the%20thermal%20performance%20of%20windows.pdf | 홑유리에서 모은 물 | 웹 요약 |
+| KCA 2020 | 한국소비자원 드럼세탁기 비교, YTN 2020-12-07 보도. https://www.ytn.co.kr/_ln/0102_202012072112076690 | 통상 한 번 빨래양 3.6 kg | 뉴스 |
 | Gallup 2023 | 한국갤럽, 마켓70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | 세탁기, 건조기 35%, 로봇청소기 15%, TV 99%, AI 스피커 18% | 웹 페이지 |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | 관련 연구: 생성 데이터를 실제 활동 인식 데이터로 검증 | 초록 |
 | Tian 2021 | Tian Y., Zhou K., Pelleg D. What and How long: Prediction of Mobile App Engagement. ACM TOIS, 2021. https://arxiv.org/abs/2106.01490 | 누르기 작업 시간: 날씨 앱 사용 시간 33% / 67% 분위수 6초 / 23초 (3.3절) | 웹 요약 (앞 10만 자) |

@@ -1142,6 +1142,23 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Assumed: fan percent = share of the rated CADR (the measured steps were 16 / 41 / 57 / 100% of it; which percent a device reports for them is not known); 8.4
   m3/min (65 m2 on the label) for everyone, while 8 models tested by the Consumer Agency in 2021 were 34-47 m2. Not reproduced: in the leaky flat with dirty air outdoors the lowest
   step kept only 27%. Seen: with the purifier off our dust falls 24-31% in those 20 minutes, the flat of 2018 about 10%, of 2007 20-40%; cause not looked for.
+- Laundry drying indoors and water on cold glass (2026-12-29, agreed). Before: 2.2-2.9 kg of water left the laundry evenly over 8-12 h, on a cold balcony as in a warm
+  room, until the air was at 100% RH; it took no heat; and vapour was lost to surfaces only from air at 100%.
+  Now (house.py `PHYS["laundry"]`, `PHYS["glassWater"]`):
+  - Speed: rate x dry kg x (g/kg the air holds at 100% - what it holds) x (share of the water left). Form and rate (18.4) from tests with a family's laundry in a climate chamber in Osaka
+    (AIJ Kinki 2010): not dry in 18 h with outdoor air of 5 C, 18 h with indoor air of 20 C, 10.5 h with fans too. Its printed area "1280 m2/g" is read as 1.28 m2 per kg: at the
+    room's start (15 C, 70%) that gives 59 g/kg h, the paper quotes 60. Its 18 h could not be repeated exactly, the room temperature is only in a figure.
+    Other tests [ours, the same equation in their rooms]: closed 40 m3 room in France, 4 kg of towels, gone at 4 / 25 h: measured about 500 / under 1,500 g, ours 587 / 1,731, before 633 /
+    2,128; aired home in Glasgow, 3.76 kg, 7 h: measured 2,000 g, ours 1,704. Rates that would fit them: about 10 and 28. No test in a Korean home was found.
+  - Heat: 2,450 J per g from the room's air (the French room fell by 0.5-3.8 C).
+  - Water: 3.6 kg of laundry (a usual load, Korea Consumer Agency test) x 0.53 = 1.9 kg; the tests gave 0.50-0.53 kg per kg. The old figure was a US table of 1988.
+  - Glass: 0.094 x U x (inside - outside) colder than the room, vapour above its saturation goes there with 3 W/m2K (Lewis) and is wiped off. A single pane in Scotland, 1.22 m2, 5 h,
+    22 / 2 C: measured 33 g at 60% RH and about a ninth at 50%; ours with the pane's measured 12 C 54 and 0 g. Every room with an outer window, also balcony and utility room. No frames.
+  [ours, 1 year, before -> after, 063 / office / remote / retiree] hours until dry (median): summer 10.9 -> 15.9 / 9.0 -> 13.5 / 14.1 -> 18.2 / 10.9 -> 16.8, winter 13.1 -> 15.2 / 8.8 -> 9.8 /
+  14.9 -> 17.1 / 12.0 -> 11.5; share of the drying time with the room at 99% RH or more in winter 58 -> 0 / 0 -> 0 / 60 -> 0 / 40 -> 0%; highest winter RH on the balcony 100 -> 84 / none / 98 -> 79 /
+  100 -> 79, in the office living room 59 -> 51; winter median of the living rooms the same within 1%; heating 2,404 -> 2,379 / 3,803 -> 3,875 / 5,667 -> 5,695 / 8,570 -> 8,582 kWh.
+  p63_a true, 5 seeds: 21 / 20 / 23 / 14 / 16 -> 24 / 16 / 19 / 19 / 20 (mean 18.8 -> 19.6): the person's days take another course, no trend. 0 order errors. tests/test_drying.py.
+  Assumed: one load size for everyone; no effect of sun, fan or how the laundry is hung; in damp air laundry really stops short of dry (the cloth holds more water), not modelled.
 
 ## 13. Open tasks
 
@@ -1228,6 +1245,11 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Mendell 2026 | Mendell A. Y., Lee S., Siegel J. A. Contextual Factors That Impact the Performance of Portable Air Cleaners. Environ. Sci. Technol. 60(15), 2026. https://doi.org/10.1021/acs.est.5c12929 | 41 trials, 6.3-82.7% | abstract |
 | Wheeler 2024 | Wheeler A. J. et al. Evaluating portable air cleaner effectiveness in residential settings. Public Health Research & Practice 34(1), 2024. https://www.publish.csiro.au/pu/Fulltext/PU19465 | the former tuning target, 30-74% | web summary |
 | KCA 2021 | Korea Consumer Agency, air purifiers, 2021-20. https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1078784 | label area of 8 models, 34.0-47.2 m2 | web summary |
+| Osaka 2010 | Drying time of clothes and hygrothermal environment in room of the indoor drying based on actual measurement. AIJ Kinki branch, 2010. https://kidsdesign.jp/pdf/08_datasheets.pdf | drying equation and rate, six conditions | web summary |
+| France 2025 | Indoor laundry drying: Full-scale determination of water emission rate and impact on thermal comfort. Indoor Environments, 2025. https://www.sciencedirect.com/science/article/pii/S2950362025000189 | water given off over 60 h, fall of the room temperature | web summary |
+| Porteous 2012 | Porteous C. D. A. et al. Domestic laundering: Environmental audit in Glasgow. https://radar.gsa.ac.uk/2646/1/MEARU_EPSRC_paper_0513p1v9.pdf | 285 g/h over 7 h from 3.76 kg | web summary |
+| Baker | Research into the thermal performance of traditional windows (Historic Scotland). https://filetransfer.nashville.gov/portals/0/sitecontent/MHZC/docs/Sustainability%20and%20Preservation/Research%20into%20the%20thermal%20performance%20of%20windows.pdf | water collected from a single pane | web summary |
+| KCA 2020 | Korea Consumer Agency, drum washers, as reported by YTN 2020-12-07. https://www.ytn.co.kr/_ln/0102_202012072112076690 | usual load 3.6 kg | news |
 | Gallup 2023 | Gallup Korea, Market70 2023 (7). https://www.gallup.co.kr/gallupdb/reportContent.asp?seqNo=1439 | washers, dryer 35%, robot vacuum 15%, TV 99%, AI speaker 18% | web page |
 | AgentSense | AgentSense: Virtual Sensor Data Generation Using LLM Agents in Simulated Home Environments. AAAI. https://arxiv.org/abs/2506.11773 | related work: synthetic data validated on real HAR data | abstract |
 | Tian 2021 | Tian Y., Zhou K., Pelleg D. What and How long: Prediction of Mobile App Engagement. ACM TOIS, 2021. https://arxiv.org/abs/2106.01490 | tap task time: weather-app use 33% / 67% quantiles 6 s / 23 s (section 3.3) | web summary (first 100k chars) |

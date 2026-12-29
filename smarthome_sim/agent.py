@@ -1735,8 +1735,7 @@ class AgentRunner:
     def laundry_tick(self, t):
         """after each wash, once the person is home and awake (LAUNDRY_WAIT_MIN after the wash ends at the earliest), the
         laundry goes into the dryer with the person's share (laundryHabits.dryerShare; started by hand, logged) or onto a
-        rack indoors: water (moisture.rackKg) released evenly over moisture.rackHours in the utility room (else the living
-        room), no line. A dryer a rule started since the wash counts as the dryer."""
+        rack indoors (the balcony, else the living room), where it dries by the room's air (PHYS laundry), no line. A dryer a rule started since the wash counts as the dryer."""
         H, L, env, S = self.sim.house, self.laundry, self.sim.house.env, self.S
         w = H.at("utility_room", "washer") or next((d for d in H.devices.values() if d.type == "washer"), None)
         if w is None:
@@ -1785,11 +1784,9 @@ class AgentRunner:
     def hang_rack(self, t, room):
         env = self.sim.house.env
         self.exec(dict(do="person.moveRoom", args=dict(room=room)))
-        M = PHYS["moisture"]
-        hours = self.uni(*M["rackHours"])
-        kg = self.uni(*M["rackKg"])
-        env.racks = [r for r in env.racks if not r.get("takenIn")] + [dict(room=room, start=t, gMin=kg * 1000 / (hours * 60), leftG=kg * 1000,
-                                                                      totalG=kg * 1000, nextCheck=t + DRY_CHECK_FIRST_H * 3600000)]
+        g = PHYS["laundry"]["dryKg"] * PHYS["laundry"]["waterShare"] * 1000
+        env.racks = [r for r in env.racks if not r.get("takenIn")] + [dict(room=room, start=t, leftG=g, totalG=g,
+                                                                      nextCheck=t + DRY_CHECK_FIRST_H * 3600000)]
         self.laundry_stats["racks"] += 1
 
     def drying_tick(self, t):

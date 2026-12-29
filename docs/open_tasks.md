@@ -15,9 +15,8 @@ humidity and CO2 (done 2026-12-27; the rest of 6 stays small); (2) PM2.5 (done 2
 reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to the agent: window opening width (3), balcony behaviour, laundry count (10).
 
 2. Humidifier: steps done 2026-12-28. Left: nobody owns or uses one (23); the tank never runs empty.
-27. Humidity, left after the store of water in walls and textiles (done 2026-12-28): water condensing on cold window glass (at -5 C
-    outdoors it starts at about 78% RH on glass of U 1.1 and 51% on U 3.0 [calculated]: humidifier on high, laundry); laundry drying indoors takes no heat from the room (the
-    humidifier's water does); more store in a closet full of clothes.
+27. Humidity: water on cold window glass, heat and speed of drying laundry done 2026-12-29 (notes section 12). Left: window frames (they get wet before
+    the glass); laundry that never gets quite dry in damp air; the size of a load by person; more store in a closet full of clothes.
 3. How wide people open windows: we open half the glass every time. Habitual openings measured 0.8-3 air changes an
    hour (Beijing bedrooms over 3 cm, Liu et al. 2022; Finnish rooms, Kayo & Suzuki 2023; Danish bedrooms at night,
    Fan et al. 2022). Open-window cooling itself was checked against Fitzner & Finke 2012 and is not an error (notes,
@@ -85,8 +84,8 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 21. Left of the sun (done 2026-12-27): no shade from the wall round windows without a balcony (summer noon 1,041 lux in the office
     living room), ground and top floors without extra heat loss, floor heating water 40 C in newer flats.
 
-26. p63_a is true 21 / 20 / 23 / 14 / 16 times a year (5 seeds, mean 18.8, own places and holidays, 2026-12-29; before those 18-24, mean 20.6): mostly at
-    or under the agreed limit of 20. Decide when the patterns are structured.
+26. p63_a is true 24 / 16 / 19 / 19 / 20 times a year (5 seeds, mean 19.6, 2026-12-29 after the laundry; 18.8 before it): around the agreed limit of 20.
+    Decide when the patterns are structured.
 25. Agent: once a year (test_remote 2026-01-09 13:02:53) SmartThings goes to the background in the same second it was opened and the
     command follows with the app closed (check_order F2).
 
