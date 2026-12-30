@@ -3070,5 +3070,9 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
+  },
+  "phone": {
+    "model": "Galaxy A35",
+    "source": "drawn, seed 903"
   }
 }

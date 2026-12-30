@@ -1226,6 +1226,20 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
     of them. [assume: a one-time entry leaves the list when it has run; a free id is used again.] We have no fan mode, so none is written.
   - Other devices: SmartThings keeps the schedule, the device has no attribute for it, so setting one writes no line. "Heat in n hours" (`sim.heatingTimer`) stays as it was.
   Check [ours]: tests/test_schedules.py; nobody uses one yet, and four profiles, 45 days from January 1 and from July 1 each, give the same phone log (384,263 lines) and ground truth as before, byte for byte. Who sets one, for what and how many people do: the agent stage (open_tasks 28); not in the vocabulary until then.
+- Phone battery (2026-12-31, agreed). Before: 0.25% a minute with the screen on, 0.03% off, 1% a minute on the charger, the same for everyone and without a source; at 1% it simply went on.
+  - Per model (`PHONES`, profile `phone.model`, drawn by pipeline/sample_phone.py, every model equally likely [assume]): endurance at 2.5 / 4 / 7 h of use a day and minutes to 80 and 100%
+    (DXOMARK): S24 68 / 49 / 31 h, S24 Ultra 81 / 56 / 34, A55 (here Galaxy Quantum5) 83 / 57 / 35, A35 72 / 49 / 30, S22 50 / 35 / 22. `rates()` solves them for two rates by least squares and gives
+    every measured endurance back within 4% [ours]. Screen off is a laboratory value; real use may be higher (Guo 2017: 3% an hour, older phones). Music 3% an hour on top [assume]. Age of the battery: left out.
+  - Runs out: what is running ends with its lines (music, Bluetooth, app, screen, WiFi) [assume: closed in order]; the format has no line for "off". While off: no line of the phone, no steps, no use of
+    apps, no calls; devices by hand work and stay in the home log. An alarm would not ring: agent stage.
+  - On again only when somebody presses the button: a Galaxy does not start by itself on the charger (Samsung Members td-p/29993465). The agent does it right after plugging in.
+    Then: all home lines of the time it was off, `timestamp` = when it happened, `collectedAt` and `context` = when the phone got them; messages arrive now; missed calls leave nothing.
+    SmartThings keeps the lines on its server, about 7 days by what its users write (2015-2023, no statement by Samsung found); older ones are lost. That our collector asks for them is OUR choice.
+    No POWER_CONNECTED line when it was off at plugging in [assume].
+  - `elapsedRealtimeNanos` counts from the last start of the phone, 3 days before the log [assume]; until now from the first of the month, which gave lines of different months the same `dedupeKey`.
+  Check [ours, 4 profiles, 1 year, before -> after; 063 / office / remote / retiree]: time at 1% 17.2 / 7.2 / 5.2 / 2.4% -> 0.2 / 0 / 0 / 0; days that reach 1% 357 / 234 / 202 / 89 -> 29 / 1 / 1 / 4;
+  level when plugged in at night, median 1 / 1 / 1 / 15 -> 22 / 43 / 40 / 53; ran out 26 / 0 / 1 / 4 times, longest wait of a line 2.2 h; same key twice 232 / 208 / 16 / 98 -> 0; order checks 0; the home log of
+  office is the same byte for byte. 063 has the screen on 8.2 h a day and charges only at night. tests/test_battery.py.
 
 ## 13. Open tasks
 
@@ -1334,6 +1348,9 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | Newell | A Report on Moisture Control in Homes, part 1. https://buildequinox.com/files/HandlingHumidity_Part1.pdf | water left on walls, floor, towel | web summary |
 | KCA 2025-18 | Korea Consumer Agency, humidifiers, 2025-18 (consumer.go.kr) | tank sizes, stop without water | search excerpt |
 | smooth PR 1546 | fursonek/smooth, pull request 1546, crates/core/src/ac.rs (github.com/fursonek/smooth/pull/1546, commit 540180b, 2026-12-29) | record of two schedules of a real wall unit; names of days and commands | the code file read; the page itself could not be opened |
+| DXOMARK battery | dxomark.com battery tests: samsung-galaxy-s24-battery-test, -s24-ultra-, -a55-5g-, samsung-galaxy-a35-5g, -s22-exynos- (read 2026-12-31) | endurance and charging times of five phones | web summary |
+| Guo 2017 | Guo Y. et al., IEEE Access 2017. https://yaoguopku.github.io/papers/Guo-Access-17.pdf | battery life and share of energy in use, 80,000 users | web summary |
+| ST history | community.smartthings.com/t/29517, /27473, /249266; r1.community.samsung.com td-p/29993465 | about 7 days of lines on the server; a Galaxy stays off on the charger (users) | web summary |
 | Miro manuals | https://gomiro3.dothome.co.kr/pdf/MPH5000.pdf , https://gomiro3.dothome.co.kr/pdf/nr08_manual.pdf | what it does without water | search excerpt |
 | Miro driver | Unofficial SmartThings Edge driver. https://github.com/adminkcs/miro-aeb-driver | switch, mode, timer 1 / 4 / 8 h | search excerpt |
 | ST devices | https://partners.smartthings.com/supported-devices | humidifier: Miro SmartHome | search excerpt |

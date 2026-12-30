@@ -302,6 +302,8 @@ def main():
         out.append(("WARN", "-", "coolingRanges without coolingHabits: run pipeline/sample_cooling_person.py"))
     if "windowRanges" in prof and "windowHabits" not in prof:
         out.append(("WARN", "-", "windowRanges without windowHabits: run pipeline/sample_window_person.py"))
+    if "phone" not in prof:
+        out.append(("WARN", "-", "no phone: the person gets a Galaxy S24; run pipeline/sample_phone.py"))
     if "building" not in prof:
         out.append(("WARN", "-", "no building: the flat gets the 2018 insulation standard; run pipeline/sample_building.py"))
     elif prof["building"]["completedYear"] < 2009 and (prof.get("ventilationHabits") or {}).get("uses"):

@@ -448,6 +448,10 @@
       "type": "object",
       "description": "Written by pipeline/sample_heating_person.py: seed and the ranges used. Not read by the engine."
     },
+    "phone": {
+      "type": "object",
+      "description": "Written by pipeline/sample_phone.py: model of the person's phone, a key of PHONES in smarthome_sim/phone.py; read by the engine for how fast the battery drains and charges and for the camera name in photo lines. Absent: Galaxy S24."
+    },
     "building": {
       "type": "object",
       "description": "Written by pipeline/sample_building.py (year the flat was completed, storeys, floor, spacing to the block opposite); read by the engine for insulation, glass, air leakage, shade and the roof or basement of a top or first floor. Absent: the 2018 standard, half way up, spacing 1.0."

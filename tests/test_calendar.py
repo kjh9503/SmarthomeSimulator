@@ -19,6 +19,7 @@ def phone(day=5):
     s = Simulator("2room-A", D(day), seed=1)
     log = []
     s.phone.on_emit = lambda e: log.append(e) if e["type"] == "CALENDAR" else None
+    s.phone.s["charging"] = True  # days pass and nobody plugs it in
     s.phone.open_app("com.samsung.android.calendar")
     return s, s.phone, log
 

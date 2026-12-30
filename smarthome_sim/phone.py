@@ -1,6 +1,7 @@
 """The person's phone: places and trips, activity, Bluetooth, Wi-Fi, apps, calls, media, calendar, sleep, exercise,
 health records and the SMARTTHINGS copy of every saved home log line. Events follow event-formats v3:
-type, source, title, text, timestamp, collectedAt, dedupeKey, payload, context {battery, weather, location}.
+type, source, title, text, timestamp, collectedAt, dedupeKey, payload, context {battery, weather, location}. collectedAt is later than timestamp only for
+what the phone got after it had been off (2026-12-31).
 Ported from smarthome-sim.html (class Phone); all rates are the simulator's choice unless a source is named."""
 import bisect
 import math
@@ -136,7 +137,30 @@ MEASURES = dict(
     VO2_MAX=(lambda v: f"{v} mL/kg/min", lambda v: dict(vo2MillilitersPerMinuteKilogram=v, measurementMethod=1)),
     HYDRATION=(lambda v: f"{v} mL", lambda v: dict(milliliters=v)),
 )
-BATTERY = dict(chargePerMin=1.0, screenOnPerMin=0.25, idlePerMin=0.03, mediaPerMin=0.05)
+# Battery (2026-12-31, agreed). Per model: how long a full charge lasts with 2.5, 4 and 7 h of use a day, and minutes on the charger to 80% and to 100%
+# (DXOMARK battery tests, read 2026-12-31). rates() turns the three endurances into percent per minute with the screen on and off. Before: 0.25 and
+# 0.03 for everyone, without a source. The A55 is sold here as SK Telecom's Galaxy Quantum5. A laboratory's screen-off drain; real use may be higher.
+PHONES = {
+    "Galaxy S24": dict(code="SM-S921N", hours=(68, 49, 31), charge=(49, 99)),
+    "Galaxy S24 Ultra": dict(code="SM-S928N", hours=(81, 56, 34), charge=(38, 87)),
+    "Galaxy Quantum5": dict(code="SM-A556S", hours=(83, 57, 35), charge=(52, 103)),
+    "Galaxy A35": dict(code="SM-A356N", hours=(72, 49, 30), charge=(51, 101)),
+    "Galaxy S22": dict(code="SM-S901N", hours=(50, 35, 22), charge=(51, 99)),
+}
+MEDIA_PER_MIN = 0.05  # music on top of that [assume]
+BOOTED_BEFORE = 3 * DAY_MS  # the phone was last switched on this long before the log starts [assume]
+HISTORY_DAYS = 7  # SmartThings keeps the devices' lines on its server for about a week (users in its community, 2015-2023)
+
+
+def rates(hours_by_use):
+    """percent of the battery per minute with the screen on and off: least squares of 100% = days x (use x on + (24 - use) x off)"""
+    rows = [(u, 24 - u, 2400 / h) for u, h in zip((2.5, 4, 7), hours_by_use)]
+    aa, ab, bb = sum(a * a for a, b, y in rows), sum(a * b for a, b, y in rows), sum(b * b for a, b, y in rows)
+    ay, by = sum(a * y for a, b, y in rows), sum(b * y for a, b, y in rows)
+    det = aa * bb - ab * ab
+    return (ay * bb - by * ab) / det / 60, (by * aa - ay * ab) / det / 60
+
+
 SHEALTH = "com.sec.android.app.shealth"
 
 
@@ -213,11 +237,6 @@ def stamp(ms):
     return f"{f[0]}{f[1] + 1:02d}{f[2]:02d}_{f[3]:02d}{f[4]:02d}{f[5]:02d}"
 
 
-def month_start(ms):
-    f = fields(ms)
-    return local_ms(f[0], f[1], 1)
-
-
 def title_case(a):
     return " ".join(w[0].upper() + w[1:] for w in a.lower().split("_"))
 
@@ -248,6 +267,13 @@ IN_APP = dict(control_home="home", reserve_home="home", schedule_home="home", re
               sms=lambda d="INCOMING", *a: "sms" if d == "OUTGOING" else None)
 
 
+# What the person cannot do while the phone is off (2026-12-31). What only the body does (sleep, sport, a trip) goes on, without lines.
+NEEDS_ON = dict(NEEDS_AWAKE)
+for _n in ("travel", "move_room", "set_activity", "power", "exercise_start", "exercise_end", "close_app", "bt_disconnect"):
+    del NEEDS_ON[_n]
+NEEDS_AWAKE["switch_on"] = 1
+
+
 class Phone:
     def __init__(self, sim, places=None):
         self._cal_days = {}  # calendar_on, emptied when the calendar changes
@@ -275,9 +301,99 @@ class Phone:
         self.acc = None
         self.early_steps = {}  # steps walked in an hour whose per-minute sum (acc) step() has not started yet: {hour start: [steps, m, kcal]}
         self.last_step_t = None
+        self.set_model("Galaxy S24")
+        self.booted = self.now() - BOOTED_BEFORE  # ACTIVITY lines count from here (Android elapsedRealtime)
+        self.off_since = None   # the battery ran out at this time; None = on
+        self.off_periods = []   # (off, on again, context then) of the last days
+        self.held = []          # SmartThings lines and sums the phone gets when it is on again
+        self.waiting = []       # messages sent to it meanwhile
+        self.logged_activity = self.s["activity"]
         self.timeline = []
         self.timeline_t = []
         self.on_emit = None  # hook: called with each event made by emit()
+
+    # ----- battery, off and on again (2026-12-31) -----
+    def set_model(self, name):
+        m = PHONES[name]
+        self.model, self.drain = m, rates(m["hours"])
+
+    @property
+    def on(self):
+        return self.off_since is None
+
+    def level(self):
+        return max(1, js_round(self.s["battery"])) if self.on else js_round(self.s["battery"])  # Android shows 1% until it goes off
+
+    def step_battery(self, t):
+        s = self.s
+        if s["charging"]:
+            to80, full = self.model["charge"]
+            s["battery"] = min(100, s["battery"] + (80 / to80 if s["battery"] < 80 else 20 / (full - to80)))
+        elif self.on:
+            s["battery"] -= self.drain[0 if s["screenOn"] else 1] + (MEDIA_PER_MIN if s["media"] and s["media"]["state"] == "PLAYING" else 0)
+            if s["battery"] <= 0:
+                s["battery"] = 0
+                self.shut_down(t)
+
+    def shut_down(self, t):
+        """the battery is empty: what was running ends, with its lines [assume: Android closes it in order], then nothing is written until it is on again"""
+        s = self.s
+        if s["media"]:
+            self.play("STOPPED")
+        for name in list(s["bt"]):
+            self.bt("BT_DISCONNECTED", name, t)
+        s["bt"] = []
+        if s["call"] != "IDLE":
+            self.call("IDLE")
+        self.screen_off(t)
+        if s["foreground"]:
+            self.usage(s["foreground"], "BACKGROUND", t)
+            s["foreground"] = None
+        if s["wifi"]:
+            self.net("DISCONNECTED", s["wifi"], t)
+            s["wifi"] = None
+        self.mark(t)
+        self.off_since = t
+        self.sim.sync_router(False, t)
+
+    def switch_on(self):
+        """the person presses the power button. A Galaxy does not come on by itself when it is charged (Samsung Members td-p/29993465), so somebody has to.
+        The phone then gets what waited: messages (now), the home's lines of the last week from the SmartThings server and its own unfinished sums
+        (timestamp = when it happened, collectedAt and context = now) [our choice: what the real collector does is not known]"""
+        s = self.s
+        if self.on:
+            return 0
+        if s["battery"] <= 0 and not s["charging"]:
+            self.sim.last_refusal = "The phone's battery is empty (charge it first)"
+            return 0
+        t, off = self.now(), self.off_since
+        self.off_since, self.booted = None, t
+        self.mark(t)
+        ctx = self.context_at(t)
+        self.off_periods.append((off, t, ctx))
+        held, self.held = self.held, []
+        for e in sorted(held, key=lambda e: e["timestamp"]):
+            if e["timestamp"] >= t - HISTORY_DAYS * DAY_MS:
+                self._insert([dict(e, collectedAt=t, context=ctx)])
+        w = None if s["trip"] else self.places[s["place"]]["wifi"]
+        if w:
+            s["wifi"] = w
+            self.net("CONNECTED", w, t)
+        self.sim.sync_router(False, t)
+        if s["activity"] != self.logged_activity:
+            self.activity_lines(t)
+        self.wake_screen(t)
+        self.end_use(t)
+        waiting, self.waiting = self.waiting, []
+        for i, f in enumerate(waiting):
+            f(t + (i + 1) * 1000)
+        return 1
+
+    def got_late(self, t):
+        """None = the phone was on at t; "held" = it is off since; else (on again at, context then)"""
+        if self.off_since is not None and t >= self.off_since:
+            return "held"
+        return next(((b, c) for a, b, c in self.off_periods if a <= t < b), None)
 
     @property
     def in_chain(self):
@@ -298,7 +414,7 @@ class Phone:
 
     def mark(self, t):
         last = self.timeline[-1] if self.timeline else None
-        lv = js_round(self.s["battery"])
+        lv = self.level()
         lat, lng = self.position(t)
         if not last or last["level"] != lv or last["charging"] != self.s["charging"] or last["place"] != self.s["place"] or last["lat"] != lat or last["lng"] != lng:
             self.timeline.append(dict(t=t, level=lv, charging=self.s["charging"], place=self.s["place"], lat=lat, lng=lng))
@@ -306,7 +422,7 @@ class Phone:
 
     def context_at(self, t):
         lat, lng = self.position(t)
-        st = dict(level=js_round(self.s["battery"]), charging=self.s["charging"], place=self.s["place"], lat=lat, lng=lng)
+        st = dict(level=self.level(), charging=self.s["charging"], place=self.s["place"], lat=lat, lng=lng)
         if self.timeline and t < self.timeline_t[-1]:
             i = bisect.bisect_right(self.timeline_t, t) - 1
             st = self.timeline[max(0, i)]
@@ -317,10 +433,17 @@ class Phone:
         return {"battery": {"level": st["level"], "charging": st["charging"]}, "weather": outdoor_at(t)["weather"],
                 "location": {"latitude": lat, "longitude": lng, "accuracy": 25.0 if moving else 12.0}}
 
-    def emit(self, type, source, title, text, payload, dedupe, t=None):
+    def emit(self, type, source, title, text, payload, dedupe, t=None, late=False):
+        """one line of the phone; none while it is off, unless late: a sum of the time before, which it finishes when it is on again"""
         t = self.now() if t is None else t
+        off = self.off_since is not None and t >= self.off_since
+        if off and not late:
+            return None
         e = {"type": type, "source": source, "title": title, "text": text, "timestamp": t, "collectedAt": t, "dedupeKey": dedupe,
              "payload": payload, "context": self.context_at(t)}
+        if off:
+            self.held.append(e)
+            return None
         self._insert([e])
         if self.on_emit:
             self.on_emit(e)
@@ -344,11 +467,7 @@ class Phone:
         if self.last_step_t is None or t - self.last_step_t > MIN_MS:
             self.acc = None
         self.last_step_t = t
-        if s["charging"]:
-            s["battery"] = min(100, s["battery"] + BATTERY["chargePerMin"])
-        else:
-            s["battery"] = max(1, s["battery"] - (BATTERY["screenOnPerMin"] if s["screenOn"] else BATTERY["idlePerMin"])
-                               - (BATTERY["mediaPerMin"] if s["media"] and s["media"]["state"] == "PLAYING" else 0))
+        self.step_battery(t)
         self.mark(t)
         mh = (t - MIN_MS) // 3600000 * 3600000
         if self.acc and self.acc["start"] != mh:
@@ -372,13 +491,14 @@ class Phone:
         if not s["asleep"] and s["activity"] in ("WALKING", "RUNNING"):
             s["cadenceNoise"] = 0.7 * (s["cadenceNoise"] or 0) + 0.7 * CADENCE_SD * g()
             k = min(1.25, max(0.75, 1 + s["cadenceNoise"]))
-        A["steps"] += b["steps"] * k
-        A["m"] += b["m"] * k
-        A["kcal"] += b["kcal"] * k
-        A["hr"] += bpm
-        A["n"] += 1
-        A["hrMin"] = min(A.get("hrMin", bpm), bpm)
-        A["hrMax"] = max(A.get("hrMax", bpm), bpm)
+        if self.on:  # a phone that is off counts nothing
+            A["steps"] += b["steps"] * k
+            A["m"] += b["m"] * k
+            A["kcal"] += b["kcal"] * k
+            A["hr"] += bpm
+            A["n"] += 1
+            A["hrMin"] = min(A.get("hrMin", bpm), bpm)
+            A["hrMax"] = max(A.get("hrMax", bpm), bpm)
         if s["screenOn"] and s["foreground"]:
             A["apps"][s["foreground"]] = A["apps"].get(s["foreground"], 0) + 1
         if s["media"] and s["media"]["state"] == "PLAYING":
@@ -404,13 +524,13 @@ class Phone:
         bpm = js_round(a["hr"] / a["n"] * 10) / 10
         self.emit("HEALTH", "HOURLY", "HOURLY", f"{steps} steps · {m:.1f} m · {js_round(kcal)} kcal · avg {js_round(bpm)} bpm ({js_round(a['hrMin'])}-{js_round(a['hrMax'])})",
                   dict(steps=steps, meters=m, kilocalories=kcal, averageBpm=bpm, minBpm=js_round(a["hrMin"]), maxBpm=js_round(a["hrMax"]),
-                       sampleCount=a["n"], startTime=s0, endTime=e0, origin=SHEALTH), f"HEALTH:HOURLY:{s0}", e0)
+                       sampleCount=a["n"], startTime=s0, endTime=e0, origin=SHEALTH), f"HEALTH:HOURLY:{s0}", e0, late=True)
         for pkg, mins in a["apps"].items():
             app = self.apps.get(pkg) or dict(label=pkg, uid=10999, mbPerMin=1)
             rx = js_round(mins * app["mbPerMin"] * 1e6)
             tx = js_round(rx * 0.08)
             self.emit("DATA_USAGE", pkg, app["label"], f"down {rx / 1e6:.1f}MB up {tx / 1e6:.1f}MB",
-                      dict(uid=app["uid"], packageName=pkg, rxBytes=rx, txBytes=tx, windowStart=s0, windowEnd=e0), f"DATAUSAGE:{app['uid']}:{s0}", e0)
+                      dict(uid=app["uid"], packageName=pkg, rxBytes=rx, txBytes=tx, windowStart=s0, windowEnd=e0), f"DATAUSAGE:{app['uid']}:{s0}", e0, late=True)
 
     # ----- the person's actions -----
     def travel(self, dest, mode):
@@ -464,7 +584,7 @@ class Phone:
         s, tr = self.s, self.s["trip"]
         prev = tr["legs"][tr["i"]] if tr["i"] >= 0 else None
         n = 0
-        if prev and prev.get("bt"):
+        if prev and prev.get("bt") in s["bt"]:
             s["bt"] = [x for x in s["bt"] if x != prev["bt"]]
             self.bt("BT_DISCONNECTED", prev["bt"], t)
             n += 1
@@ -476,7 +596,7 @@ class Phone:
         L = tr["legs"][tr["i"]]
         s["place"] = L["place"]
         n += self.activity(L["activity"], t)
-        if L.get("bt") and L["bt"] not in s["bt"]:
+        if self.on and L.get("bt") and L["bt"] not in s["bt"]:
             s["bt"].append(L["bt"])
             self.bt("BT_CONNECTED", L["bt"], t)
             n += 1
@@ -492,7 +612,7 @@ class Phone:
         self.mark(t)
         n += self.activity("STILL", t)
         w = self.places[dest]["wifi"]
-        if w:
+        if w and self.on:
             s["wifi"] = w
             self.net("CONNECTED", w, t)
             n += 1
@@ -532,6 +652,8 @@ class Phone:
         """steps walked at the present second (moving between rooms) go to the hour of that second. step(t) sums the
         minute before t, so its hour is that of t - 1 min; a walk is not a past minute, so no minute is taken off here.
         Before 2026-11-24 a walk in the first minute of an hour went to the past hour, whose line was written: lost."""
+        if not self.on:
+            return
         t = self.now()
         h = t // 3600000 * 3600000
         w = BODY["WALKING"]
@@ -563,18 +685,24 @@ class Phone:
         s = self.s
         if activity not in ACTIVITIES or activity == s["activity"]:
             return 0
-        boot = month_start(t)
-        nanos = (t - boot) * 1000000
+        s["activity"] = activity
+        if self.on:
+            self.activity_lines(t)
+        return 2
+
+    def activity_lines(self, t):
+        """End of the activity written last, start of the present one. elapsedRealtimeNanos: since the phone was switched on (until 2026-12-31 since the first of
+        the month, so lines of different months had the same dedupeKey)"""
+        nanos = (t - self.booted) * 1000000
 
         def tr(a, enter):
             self.emit("ACTIVITY", a, title_case(a), "Start" if enter else "End",
                       dict(activity=a, transition="ENTER" if enter else "EXIT", activityType=ACTIVITIES[a], transitionType=0 if enter else 1,
                            elapsedRealtimeNanos=nanos), f"ACTIVITY:{a}:{'ENTER' if enter else 'EXIT'}:{nanos}", t)
 
-        tr(s["activity"], False)
-        s["activity"] = activity
-        tr(activity, True)
-        return 2
+        tr(self.logged_activity, False)
+        self.logged_activity = self.s["activity"]
+        tr(self.logged_activity, True)
 
     def bt_connect(self, name):
         s = self.s
@@ -617,7 +745,7 @@ class Phone:
         s = self.s
         self.apply_pending(t)
         s["screenOffAt"] = None
-        if s["screenOn"]:
+        if s["screenOn"] or not self.on:
             return 0
         s["screenOn"] = True
         self._screen_line("SCREEN_ON", t)
@@ -664,7 +792,7 @@ class Phone:
         self.mark(t)
         st = "POWER_CONNECTED" if connected else "POWER_DISCONNECTED"
         self.emit("DEVICE_STATE", "system", "Charging started" if connected else "Charging stopped", st,
-                  dict(state=st, action=f"android.intent.action.ACTION_{st}", batteryLevel=js_round(s["battery"])), f"DEVICE:{st}:{t}", t)
+                  dict(state=st, action=f"android.intent.action.ACTION_{st}", batteryLevel=self.level()), f"DEVICE:{st}:{t}", t)
         return 1
 
     def open_app(self, pkg):
@@ -723,6 +851,10 @@ class Phone:
 
     def notify(self, pkg, title, text, category="msg", t=None):
         t = self.now() if t is None else t
+        if not self.on:  # a message sent to it comes when it is on again; what an app on the phone itself would show does not
+            if category == "msg":
+                self.waiting.append(lambda at: self.notify(pkg, title, text, category, at))
+            return 0
         self.s["notifSeq"] += 1
         key = f"0|{pkg}|{self.s['notifSeq']}|null|10001"
         self.emit("NOTIFICATION", pkg, title, text, dict(action="POSTED", packageName=pkg, key=key, postTime=t, isOngoing=False, isClearable=True,
@@ -732,6 +864,9 @@ class Phone:
 
     def call(self, state):
         t = self.now()
+        if not self.on or state == self.s["call"] == "IDLE":  # cut off when the battery ran out
+            self.s["call"] = "IDLE"
+            return 0
         text = dict(RINGING="Incoming, ringing", OFFHOOK="In call", IDLE="Call ended")[state]
         self.s["call"] = state
         self.emit("TELEPHONY", "call", "Call", text, dict(kind="CALL", state=state), f"TEL:CALL:{state}:{t // 1000}", t)
@@ -740,11 +875,17 @@ class Phone:
     def sms(self, direction="INCOMING", t=None):
         t = self.now() if t is None else t
         inc = direction == "INCOMING"
+        if inc and not self.on:
+            self.waiting.append(lambda at: self.sms(direction, at))
+            return 0
         self.emit("TELEPHONY", "sms", "SMS received" if inc else "SMS sent", "SMS arrived" if inc else "SMS sent", dict(kind="SMS", direction=direction),
                   f"TEL:SMS:{direction}:{t}", t)
         return 1
 
     def media(self, state, title="Song Title", artist="Artist Name", album="Album Name"):
+        return self.play(state, title, artist, album)
+
+    def play(self, state, title="Song Title", artist="Artist Name", album="Album Name"):
         s = self.s
         m = s["media"] or dict(title=title, artist=artist, album=album)
         if state == "PLAYING":
@@ -933,7 +1074,7 @@ class Phone:
         name = f"IMG_{stamp(t)}.jpg"
         self.emit("MEDIA_CAPTURE", "Camera", "Photo taken", f"{name} (4000x3000)",
                   dict(kind="photo", fileName=name, bucket="Camera", relativePath="DCIM/Camera/", mimeType="image/jpeg", width=4000, height=3000,
-                       sizeBytes=2400000 + (cid % 97) * 1000, camera="SM-S928N", contentAnalyzed=False), f"MEDIA_CAPTURE:{cid}", t)
+                       sizeBytes=2400000 + (cid % 97) * 1000, camera=self.model["code"], contentAnalyzed=False), f"MEDIA_CAPTURE:{cid}", t)
         return 1
 
     def screenshot(self, ocr_text=""):
@@ -983,9 +1124,21 @@ class Phone:
                 if (not a["device"] or a["device"] == e["device"]) and e["attribute"] in (a["attr"] if isinstance(a["attr"], tuple) else (a["attr"],)) and a["when"](e["value"], e["previousValue"]):
                     copies.append(self.to_alert(e, a))
         copies.sort(key=lambda c: c["timestamp"])
-        self._insert(copies)
-        if self.on_copy:
-            self.on_copy(entries, copies)
+        if self.off_since is None and not self.off_periods:
+            now = copies
+        else:
+            now = []
+            for c in copies:
+                late = self.got_late(c["timestamp"])
+                if late == "held":
+                    self.held.append(c)
+                elif late:  # a sensor line of the time it was off, written at the end of the day
+                    self._insert([dict(c, collectedAt=late[0], context=late[1])])
+                else:
+                    now.append(c)
+        self._insert(now)
+        if self.on_copy and now:
+            self.on_copy(entries, now)
 
     on_copy = None
 
@@ -1048,6 +1201,7 @@ class Phone:
                 "context": self.context_at(t)}
 
     def prune(self, keep_from):
+        self.off_periods = [p for p in self.off_periods if p[1] > keep_from]
         i = 0
         while i + 1 < len(self.timeline) and self.timeline[i + 1]["t"] <= keep_from:
             i += 1
@@ -1124,6 +1278,9 @@ def _needs_awake(name, rule):
                 return 0
             if self.driving and name != "travel":
                 self.sim.last_refusal = "The person is driving: no phone use until the drive ends"
+                return 0
+            if name in NEEDS_ON and not self.on:
+                self.sim.last_refusal = "The phone is off (battery empty): charge it and switch it on first"
                 return 0
         return f(self, *args, **kw)
 

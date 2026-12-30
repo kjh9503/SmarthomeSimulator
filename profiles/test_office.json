@@ -3042,5 +3042,9 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
+  },
+  "phone": {
+    "model": "Galaxy Quantum5",
+    "source": "drawn, seed 901"
   }
 }

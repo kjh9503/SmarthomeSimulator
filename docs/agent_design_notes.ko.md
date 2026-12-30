@@ -515,6 +515,14 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
   - 에어컨: `reservations` 목록을 실제 벽걸이의 형식으로 바꿈. 출처: SmartThings 앱에서 만든 예약 두 건의 기록(공개 프로그램 fursonek/smooth의 pull request 1546에 있는 시험 자료): `id`는 "0"부터, `enabled`, `operations` [`triggerTime`(UTC), `commands`(전원, 모드, 풍량, 온도 순)]. `startTime`과 `oneTimeSchedule`은 없음(2026-12-28에 시스템에어컨을 보고 추정한 것이 틀렸음). 요일 `daysOfWeek` ["Mon", ...]와 명령 이름 다섯(`addReservation` 등)은 기록이 아니라 그 프로그램의 코드에서 옴. 최대 10개이고, "몇 분 뒤 끄기"도 그중 하나. [가정: 한 번짜리는 실행 뒤 목록에서 빠짐; 빈 id는 다시 씀.]
   - 다른 기기: 예약은 SmartThings가 갖고 있고 기기에는 그런 항목이 없어, 걸 때는 아무것도 적지 않음. "몇 시간 뒤에 난방 켜기"(`sim.heatingTimer`)는 그대로.
   확인 [측정]: tests/test_schedules.py; 아직 아무도 쓰지 않아서, 네 프로필을 1월 1일과 7월 1일부터 45일씩 돌린 휴대폰 로그(384,263줄)와 정답 기록이 전과 한 글자도 다르지 않음. 누가 무엇에 쓰는지, 몇 명이 쓰는지는 agent 단계(open_tasks 28)이고, 그때까지 vocabulary에는 없음.
+- 휴대폰 배터리 (2026-12-31, 합의). 전에는 화면 켬 1분에 0.25%, 끔 0.03%, 충전 1%로 모두 같았고 출처가 없었으며, 1%가 되어도 계속 쓰였음.
+  - 모델마다 다름(`PHONES`, 프로필 `phone.model`, pipeline/sample_phone.py가 같은 확률로 뽑음 [가정]): 하루 2.5 / 4 / 7시간 쓸 때 가는 시간과 80%, 100%까지 충전하는 시간(DXOMARK). S24 68 / 49 / 31시간, S24 Ultra 81 / 56 / 34, A55(국내 갤럭시 퀀텀5) 83 / 57 / 35, A35 72 / 49 / 30, S22 50 / 35 / 22.
+    `rates()`가 이 셋에서 켬·끔 속도를 최소제곱으로 구하고, 거꾸로 계산하면 실측 시간과 4% 안에서 맞음 [측정]. 화면 끔은 실험실 값이라 실제는 더 클 수 있음(Guo 2017: 시간당 3%, 옛 휴대폰). 음악은 시간당 3% 추가 [가정]. 배터리 노화는 넣지 않음.
+  - 다 닳으면: 하던 것(음악, 블루투스, 앱, 화면, WiFi)이 줄을 남기고 끝남 [가정]. 형식에 "꺼짐"을 적는 줄은 없음. 꺼진 동안 휴대폰의 줄, 걸음, 앱 사용, 통화가 없음. 손으로 쓰는 기기는 되고 집 로그에 남음. 알람도 울리지 않아야 함: agent 단계.
+  - 전원 버튼을 눌러야 켜짐: 갤럭시는 충전기를 꽂아도 저절로 켜지지 않음(Samsung Members td-p/29993465). agent는 꽂은 직후에 켬. 켜지면 꺼져 있던 동안의 집 기록이 모두 들어옴. `timestamp`는 일어난 때, `collectedAt`과 `context`는 휴대폰이 받은 때. 메시지는 켜진 때 도착하고, 못 받은 전화는 남지 않음.
+    SmartThings는 기록을 서버에 두며 사용자들 말로 약 7일(2015-2023, 삼성의 공식 설명은 못 찾음); 그보다 오래된 것은 사라짐. 우리 수집기가 그것을 받아 온다는 것은 우리가 정한 것. 꺼진 채 꽂으면 POWER_CONNECTED 줄이 없음 [가정].
+  - `elapsedRealtimeNanos`는 휴대폰을 마지막으로 켠 때부터 셈(로그 시작 3일 전 [가정]). 전에는 매달 1일부터 세어 다른 달의 줄과 `dedupeKey`가 겹쳤음.
+  확인 [측정, 네 프로필 1년, 전 -> 후; 063 / office / remote / retiree]: 1%로 지낸 시간 17.2 / 7.2 / 5.2 / 2.4% -> 0.2 / 0 / 0 / 0; 1%까지 간 날 357 / 234 / 202 / 89 -> 29 / 1 / 1 / 4; 밤에 꽂을 때 중앙값 1 / 1 / 1 / 15 -> 22 / 43 / 40 / 53%; 꺼진 횟수 26 / 0 / 1 / 4, 가장 늦게 받은 줄 2.2시간; 겹친 번호 232 / 208 / 16 / 98 -> 0; 순서 검사 0; office의 집 로그는 전과 똑같음. 063은 화면을 하루 8.2시간 켜고 밤에만 충전함. tests/test_battery.py.
 
 ## 13. 남은 과제
 
@@ -593,6 +601,9 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
 | Newell | A Report on Moisture Control in Homes, part 1. https://buildequinox.com/files/HandlingHumidity_Part1.pdf | 벽·바닥·수건에 남는 물 | 웹 요약 |
 | KCA 2025-18 | Korea Consumer Agency, humidifiers, 2025-18 (consumer.go.kr) | 물통 용량, 물 없을 때 멈춤 | 검색 발췌 |
 | smooth PR 1546 | fursonek/smooth, pull request 1546, crates/core/src/ac.rs (github.com/fursonek/smooth/pull/1546, commit 540180b, 2026-12-29) | 실제 벽걸이의 예약 두 건 기록; 요일과 명령 이름 | 코드 파일을 읽음; 페이지 자체는 열리지 않음 |
+| DXOMARK battery | dxomark.com battery tests: samsung-galaxy-s24-battery-test, -s24-ultra-, -a55-5g-, samsung-galaxy-a35-5g, -s22-exynos- (read 2026-12-31) | 휴대폰 다섯 종의 지속 시간과 충전 시간 | 웹 요약 |
+| Guo 2017 | Guo Y. et al., IEEE Access 2017. https://yaoguopku.github.io/papers/Guo-Access-17.pdf | 8만 명의 배터리 지속 시간과 사용 중 소모 비율 | 웹 요약 |
+| ST history | community.smartthings.com/t/29517, /27473, /249266; r1.community.samsung.com td-p/29993465 | 서버에 약 7일 보관; 갤럭시는 꽂아도 안 켜짐(사용자 글) | 웹 요약 |
 | Miro manuals | https://gomiro3.dothome.co.kr/pdf/MPH5000.pdf , https://gomiro3.dothome.co.kr/pdf/nr08_manual.pdf | 물이 없을 때의 동작 | 검색 발췌 |
 | Miro driver | Unofficial SmartThings Edge driver. https://github.com/adminkcs/miro-aeb-driver | 전원, 모드, 타이머 1 / 4 / 8시간 | 검색 발췌 |
 | ST devices | https://partners.smartthings.com/supported-devices | 가습기: 미로 | 검색 발췌 |

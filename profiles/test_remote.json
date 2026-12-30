@@ -3145,5 +3145,9 @@
       }
     },
     "source": "ranges chosen by the LLM for this persona (no data found)"
+  },
+  "phone": {
+    "model": "Galaxy S24",
+    "source": "drawn, seed 902"
   }
 }

@@ -1,7 +1,7 @@
 """Stored form of the phone log.
 
 The SMARTTHINGS copies of home lines (payload.kind "state") are stored without the fields that the same event's other
-fields determine ("(가)" in the design notes): source, title, text, collectedAt, dedupeKey, payload.name, payload.label,
+fields determine ("(가)" in the design notes): source, title, text, collectedAt (kept when later than timestamp), dedupeKey, payload.name, payload.label,
 payload.deviceTypeName, payload.roomId, payload.capabilities, change.unit, and for sensor reports payload.status and the
 empty actor fields (channel, command, args). Nothing else is dropped. expand() puts them back exactly
 (tools/expand_log.py; checked by tests/test_port.py).
@@ -46,7 +46,8 @@ def compact(e):
     q = {"kind": "state", "deviceId": p["deviceId"], "change": ch, "actor": actor}
     if a["kind"] != "sensor":
         q["status"] = p["status"]
-    return {"type": e["type"], "timestamp": e["timestamp"], "payload": q, "context": e["context"]}
+    late = {} if e["collectedAt"] == e["timestamp"] else {"collectedAt": e["collectedAt"]}
+    return {"type": e["type"], "timestamp": e["timestamp"], **late, "payload": q, "context": e["context"]}
 
 
 def expand(e):
@@ -77,7 +78,7 @@ def expand(e):
         change["unit"] = unit
     return {"type": "SMARTTHINGS", "source": did, "title": label,
             "text": f"{dl} · {attr}: {prev} -> {_txt(ch['value'])}{' ' + unit if unit else ''} ({who})",
-            "timestamp": t, "collectedAt": t, "dedupeKey": f"ST:{did}:{cap}.{attr}:{_txt(ch['value'])}:{t}",
+            "timestamp": t, "collectedAt": e.get("collectedAt", t), "dedupeKey": f"ST:{did}:{cap}.{attr}:{_txt(ch['value'])}:{t}",
             "payload": {"kind": "state", "deviceId": did, "name": dtype, "label": label, "deviceTypeName": dl, "roomId": room,
                         "capabilities": CAPS.get(dtype, [cap]), "change": change, "actor": actor, "status": status},
             "context": e["context"]}

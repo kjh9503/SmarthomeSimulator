@@ -41,25 +41,20 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     supermarket, a cafe or a restaurant (nearest one now); subway stations and bus stops (walking times are the same for all).
 32. Once a year (test_office 2026-06-12 23:48:50) the lamp goes off in the same second as the sleep begins (check_order M8).
 
-## Found by the re-run of 2026-12-30 (four profiles, one year each; nothing changed yet, waiting for the user)
+## Found by the re-run of 2026-12-30 (four profiles, one year each)
 
-34. Phone battery empties too fast and then goes on at 1%: time at 1% 17.2 / 7.2 / 5.2 / 2.4% of the year, days that reach it 357 / 234 / 202 / 89 (063 / office / remote /
-    retiree). Screen on 0.25% a minute = empty in 6.7 h, idle 0.03% a minute = 1.8% an hour: no source for either (from the browser simulator). GSMArena's mixed active use for
-    a Galaxy S24: 12 h 7 min. The phone never goes off at 0. Patterns with the phone's battery: p3_battery_shift, p30_a, p35_c, p37_b. When people plug in (one full charge
-    a day, at 23-01 h, 063 at 0-9%) belongs to the agent.
-35. Activity lines: `elapsedRealtimeNanos` (time since the phone was switched on) starts again on the first of every month, so 100 / 208 / 16 / 98 lines a year have the same
-    `dedupeKey` as an earlier line of another month; removing doubles by that key would drop them.
+34, 35. Phone battery, a phone that is off, and the keys of activity lines: done 2026-12-31 (notes section 12, Phone battery). Left for the AGENT STAGE: nobody plugs in because the battery is
+    low (063 ran out 26 times a year), and an alarm does not depend on the phone being on. Not known: what the real collector writes after the phone was off; screen-off drain in daily use
+    (EmoPhone may show it); who owns which phone. Patterns with the phone's battery: p3_battery_shift, p30_a, p35_c, p37_b.
 36. Robot vacuum battery: `previousValue` is not the last value written (99 written, next line 95 -> 94): 3,354 lines, test_remote only.
-37. Start of a run: every room is at 15 C and 18% RH on January 1 at 00:00; the living room reaches its January level after 21-44 h. The battery jumps from 80 to 100 in the first minute.
+37. Start of a run: every room is at 15 C and 18% RH on January 1 at 00:00; the living room reaches its January level after 21-44 h. (The battery of the first line: fixed 2026-12-31.)
 38. Robot vacuum paused by the person stays paused for ever (seen in the test with random use; nobody pauses it in the four years).
 39. The stove switches itself off after 240 min whatever is on it (AUTO_OFF_MIN, our own assumption). A real gas range has no such clock: since 2014 every burner must have a
     sensor that cuts the gas before the pot's bottom reaches 300 C (koreascience JAKO201933248934892, KS B 8114 / KGS AB331). Without the sensor pork caught fire after 2,643 s, beef 2,819 s,
     tuna 6,492 s; fish and chicken not within 5,400 s (same paper). Induction: 1.5 to 6 h by level (samsungsvc.co.kr/solution/42374).
-Evidence found for the plan (2026-12-30, proposed to the user, not agreed yet):
-- 34: DXOMARK endurance at 2.5 / 4 / 7 h of use a day: Galaxy S24 68 / 49 / 31 h, A55 83 / 57 / 35 h. Solved for two rates [ours]: S24 9.9% an hour screen on, 0.5% off; A55 9.1 and 0.3 (from its
-  4 and 7 h). 80,000 users (Guo et al., IEEE Access 2017): lasts 22.6 h, use 20% of the time and 45% of the energy = 10.0 and 3.0% an hour [ours], older phones. Screen on agrees; screen off is
-  0.3-0.5 in the laboratory, more in real use. Replaying the four years with the S24 rates [ours]: days at 1% or less 355 / 232 / 200 / 88 -> 45 / 3 / 1 / 1.
-  Nobody plugs in because the battery is low: only at bedtime. That is for the agent stage. 5% of sessions of 51 Galaxy S5 users ended at 0 (arXiv 1801.04069).
+Evidence found for the plan (2026-12-30, agreed 2026-12-31; order: robot, then new flats with an induction hob, then the start):
+- Homes (user, 2026-12-30): all completed in 2020 or later, since a home with everything connected is new; the gas range becomes an induction hob (it is what connects to SmartThings),
+  switching itself off after 6 / 5 / 4 / 1.5 h at level 1-3 / 4-6 / 7-9 / 10-15 (samsungsvc.co.kr/solution/42374). Replaces 39.
 - 36: the battery really falls 1% a minute while cleaning; only every 5% is written. previousValue must be the last value written, not the value a minute ago.
 - 38: Samsung's 2026 robot goes back to its station about 20 min after a pause (samsungsvc.co.kr/video/4601395).
 Checked and nothing found: time order, app and screen on / off in pairs, two apps in front, speed of travel, presence in more than one room or with the phone away, device used by hand from

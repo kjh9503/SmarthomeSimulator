@@ -284,6 +284,8 @@ class AgentRunner:
         self.cook_default = cm or dict(dist="lognormal", median=15, sigma=0.6)
         self.plan_skips, self.plan_src = [], None  # switch-ons skipped by the plan rule, for the wrong-skip check
         self.keep_on = set()  # devices switched on with keepOn: left out of the leaving / bedtime checks
+        if profile.get("phone"):
+            self.phone.set_model(profile["phone"]["model"])
         self.heat = profile.get("heatingHabits")  # None: no heating habits (heating only by the profile's rules)
         year = (profile.get("building") or {}).get("completedYear")
         self.sim.house.env.building = building_envelope(year) if year else {}
@@ -424,12 +426,12 @@ class AgentRunner:
     # ----- set-up -----
     def _setup_start(self):
         st, S, ph = self.P.get("start") or dict(place="home"), self.S, self.phone
+        if st.get("battery") is not None:  # first: the lines below already carry it
+            S["battery"] = st["battery"]
         if st["place"] != "home":
             ph.teleport(st["place"])
         elif st.get("room"):
             ph.move_room(self.real_room(st["room"]))
-        if st.get("battery") is not None:
-            S["battery"] = st["battery"]
         if st.get("asleep"):
             S["asleep"], S["sleepStart"], S["screenOn"] = True, self.T0, False
         # apps the profile uses that are not installed: present from the start (no install event)
@@ -861,6 +863,9 @@ class AgentRunner:
             out = done(ph.uninstall(args["package"]))
         elif do == "phone.power":
             out = done(ph.power(args.get("connected") in (True, "true")))
+            if S["charging"] and not ph.on:  # it ran out: whoever plugs it in also switches it on
+                self.advance_seconds()
+                ph.switch_on()
         elif do == "phone.btConnect":
             out = done(ph.bt_connect(args["name"]))
         elif do == "phone.btDisconnect":
@@ -2011,6 +2016,8 @@ class AgentRunner:
             elif kind == "sms":
                 self.phone.sms("INCOMING", at)
                 self.inc_stats["sms"] += 1
+            elif not self.phone.on:  # the caller hears that the phone is off; it shows nothing afterwards [assume]
+                self.inc_stats["calls"]["phoneOff"] = self.inc_stats["calls"].get("phoneOff", 0) + 1
             else:
                 self.inc_calls.append(at)
         self.phone.on_emit = hook
@@ -2029,6 +2036,8 @@ class AgentRunner:
     def cannot_answer(self):
         """why the person cannot pick up now: asleep, driving, in the shower; None if they can"""
         S, sh = self.S, self.sim.house.env.shower
+        if not self.phone.on:
+            return "phone off"
         if S["asleep"]:
             return "asleep"
         if self.phone.driving:
@@ -2702,6 +2711,8 @@ class AgentRunner:
             del L.entries[:i]
             del L.times[:i]
         P = self.phone
+        if P.off_since is not None:  # it is off: what it gets later belongs between these lines
+            cutoff = min(cutoff, P.off_since) if cutoff != float("inf") else cutoff
         j = 0
         while j < len(P.times) and P.times[j] < cutoff:
             j += 1

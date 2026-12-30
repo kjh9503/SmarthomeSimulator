@@ -3884,5 +3884,9 @@
       ]
     },
     "source": "drawn from Seoul open data by pipeline/sample_places.py"
+  },
+  "phone": {
+    "model": "Galaxy S24 Ultra",
+    "source": "drawn, seed 63"
   }
 }
