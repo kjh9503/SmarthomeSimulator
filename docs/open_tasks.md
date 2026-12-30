@@ -52,6 +52,16 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 36. Robot vacuum battery: `previousValue` is not the last value written (99 written, next line 95 -> 94): 3,354 lines, test_remote only.
 37. Start of a run: every room is at 15 C and 18% RH on January 1 at 00:00; the living room reaches its January level after 21-44 h. The battery jumps from 80 to 100 in the first minute.
 38. Robot vacuum paused by the person stays paused for ever (seen in the test with random use; nobody pauses it in the four years).
+39. The stove switches itself off after 240 min whatever is on it (AUTO_OFF_MIN, our own assumption). A real gas range has no such clock: since 2014 every burner must have a
+    sensor that cuts the gas before the pot's bottom reaches 300 C (koreascience JAKO201933248934892, KS B 8114 / KGS AB331). Without the sensor pork caught fire after 2,643 s, beef 2,819 s,
+    tuna 6,492 s; fish and chicken not within 5,400 s (same paper). Induction: 1.5 to 6 h by level (samsungsvc.co.kr/solution/42374).
+Evidence found for the plan (2026-12-30, proposed to the user, not agreed yet):
+- 34: DXOMARK endurance at 2.5 / 4 / 7 h of use a day: Galaxy S24 68 / 49 / 31 h, A55 83 / 57 / 35 h. Solved for two rates [ours]: S24 9.9% an hour screen on, 0.5% off; A55 9.1 and 0.3 (from its
+  4 and 7 h). 80,000 users (Guo et al., IEEE Access 2017): lasts 22.6 h, use 20% of the time and 45% of the energy = 10.0 and 3.0% an hour [ours], older phones. Screen on agrees; screen off is
+  0.3-0.5 in the laboratory, more in real use. Replaying the four years with the S24 rates [ours]: days at 1% or less 355 / 232 / 200 / 88 -> 45 / 3 / 1 / 1.
+  Nobody plugs in because the battery is low: only at bedtime. That is for the agent stage. 5% of sessions of 51 Galaxy S5 users ended at 0 (arXiv 1801.04069).
+- 36: the battery really falls 1% a minute while cleaning; only every 5% is written. previousValue must be the last value written, not the value a minute ago.
+- 38: Samsung's 2026 robot goes back to its station about 20 min after a pause (samsungsvc.co.kr/video/4601395).
 Checked and nothing found: time order, app and screen on / off in pairs, two apps in front, speed of travel, presence in more than one room or with the phone away, device used by hand from
 another room, other previousValue / status fields, field names against event-formats-v3.json, impossible values under random use of all devices (4 homes, 70 days).
 
