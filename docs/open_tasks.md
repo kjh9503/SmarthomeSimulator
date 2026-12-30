@@ -41,6 +41,20 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     supermarket, a cafe or a restaurant (nearest one now); subway stations and bus stops (walking times are the same for all).
 32. Once a year (test_office 2026-06-12 23:48:50) the lamp goes off in the same second as the sleep begins (check_order M8).
 
+## Found by the re-run of 2026-12-30 (four profiles, one year each; nothing changed yet, waiting for the user)
+
+34. Phone battery empties too fast and then goes on at 1%: time at 1% 17.2 / 7.2 / 5.2 / 2.4% of the year, days that reach it 357 / 234 / 202 / 89 (063 / office / remote /
+    retiree). Screen on 0.25% a minute = empty in 6.7 h, idle 0.03% a minute = 1.8% an hour: no source for either (from the browser simulator). GSMArena's mixed active use for
+    a Galaxy S24: 12 h 7 min. The phone never goes off at 0. Patterns with the phone's battery: p3_battery_shift, p30_a, p35_c, p37_b. When people plug in (one full charge
+    a day, at 23-01 h, 063 at 0-9%) belongs to the agent.
+35. Activity lines: `elapsedRealtimeNanos` (time since the phone was switched on) starts again on the first of every month, so 100 / 208 / 16 / 98 lines a year have the same
+    `dedupeKey` as an earlier line of another month; removing doubles by that key would drop them.
+36. Robot vacuum battery: `previousValue` is not the last value written (99 written, next line 95 -> 94): 3,354 lines, test_remote only.
+37. Start of a run: every room is at 15 C and 18% RH on January 1 at 00:00; the living room reaches its January level after 21-44 h. The battery jumps from 80 to 100 in the first minute.
+38. Robot vacuum paused by the person stays paused for ever (seen in the test with random use; nobody pauses it in the four years).
+Checked and nothing found: time order, app and screen on / off in pairs, two apps in front, speed of travel, presence in more than one room or with the phone away, device used by hand from
+another room, other previousValue / status fields, field names against event-formats-v3.json, impossible values under random use of all devices (4 homes, 70 days).
+
 ## Person behaviour
 
 33. AGENT STAGE (user, 2026-12-28): students' vacation. 063, a student, goes to campus 225 days a year, public holidays left out, because nothing
@@ -101,7 +115,7 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
     Seen as: test_retiree walked 132 min to the market (walk or bus drawn 50:50, distance not looked at), missed the minute of the
     way home and stood there until the next day, 34 nights a year; 063 walks 139 min from campus to the library; TV off and on
     again after 11 s; heating switched on just before leaving; subway to a cafe 100 m away (rides of under 1 km: 063 129 of 625 a year,
-    test_retiree 70 of 70), because the mode of travel is written in the rule; two things at once: a phone use begins
+    test_retiree 70 of 70), because the mode of travel is written in the rule; test_remote goes to the gym with the stove on, 6 times a year (2026-01-16: on 18:50, out 19:07, off by the stove itself after 4 h, 5,388 ppm CO2); two things at once: a phone use begins
     while the person plays a game or types into the calendar (closing the wrong app by this, 35-299 times a year, was the phone's flaw and is fixed, 2026-12-29). The profile rules and checks of 2026-12-28 (way home after the
     arrival, later bedtime, check_trips, NIGHT, OUT) are a stopgap, not the solution. Next: compare ways to build the deciding and
     agree on one before any code. No more single rules for single symptoms.
