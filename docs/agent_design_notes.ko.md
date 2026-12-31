@@ -617,7 +617,7 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
 | smooth PR 1546 | fursonek/smooth, pull request 1546, crates/core/src/ac.rs (github.com/fursonek/smooth/pull/1546, commit 540180b, 2026-12-29) | 실제 벽걸이의 예약 두 건 기록; 요일과 명령 이름 | 코드 파일을 읽음; 페이지 자체는 열리지 않음 |
 | DXOMARK battery | dxomark.com battery tests: samsung-galaxy-s24-battery-test, -s24-ultra-, -a55-5g-, samsung-galaxy-a35-5g, -s22-exynos- (read 2026-12-31) | 휴대폰 다섯 종의 지속 시간과 충전 시간 | 웹 요약 |
 | 삼성전자서비스 로봇청소기 | 2026 비스포크 AI 스팀 일시정지. samsungsvc.co.kr/video/4601395 (2026-12-31 읽음) | 일시정지한 로봇이 약 20분 뒤 충전대로 돌아감 | 웹 요약 |
-| 삼성 로봇청소기 수치 | VR7MD977xx: argos.co.uk/product/5790755, samsungaci.com(300분), sammobile.com(240~300분, 최대 180분 사용); 2026년형: 롯데하이마트 0063648948(300분) (2026-12-31 읽음; samsung.com/sec에서는 못 찾음) | 로봇 충전 시간 | 웹 요약 |
+| 삼성 로봇청소기 수치 | VR7MD977xx: argos.co.uk/product/5790755, samsungaci.com(300분), sammobile.com(240~300분, 최대 180분 사용); 2026년형 VR70F00SGG: shortstar.kr/review/1791029973, 쇼핑 리뷰 글(300분) (2026-12-31 읽음; samsung.com/sec에서는 못 찾음) | 로봇 충전 시간 | 웹 요약 |
 | 삼성전자서비스 인덕션 | samsungsvc.co.kr/solution/42374 (2026-12-31 읽음) | 화력별 자동 꺼짐 | 웹 요약 |
 | 삼성 인덕션 스마트 컨트롤 | zdnet.co.kr/view/?no=20240329092203 (2024-03-29); Samsung Members r1_33763395 (2025-06) | 원격 켜기 금지, 일부 모델 원격 끄기 | 웹 요약 |
 | ENERGY STAR 인덕션 | energystar.gov, 2021-2022 Residential Induction Cooking Tops | 냄비에 닿는 비율: 가스 32%, 인덕션 85% | 웹 요약 |
