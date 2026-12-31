@@ -33,7 +33,7 @@ class Robot(unittest.TestCase):
 
     def test_battery_lines_follow_each_other(self):
         self.do("start")
-        self.go(180)
+        self.go(200)
         b = self.lines("battery")
         self.assertEqual([e["value"] for e in b[:3]], [99, 94, 89])  # every 5%, one percent a minute in between
         last = 100
@@ -41,6 +41,7 @@ class Robot(unittest.TestCase):
             self.assertEqual(e["previousValue"], last)
             last = e["value"]
         self.assertEqual(last, 100)
+        self.assertEqual((b[-1]["_t"] - T) // MIN_MS, 47 + 135)  # 45% used, 3 min for each percent
         # the state every line of the phone carries shows the same battery as the last line
         told = 100
         for e in self.s.phone.events:
@@ -71,6 +72,13 @@ class Robot(unittest.TestCase):
         t0 = (self.s.clock.now() - T) // MIN_MS
         self.go(60)
         self.assertEqual(self.states()[-2:], [("seekingCharger", t0 + 45), ("docked", t0 + 47)])
+
+    def test_start_while_running_changes_nothing(self):
+        self.do("start")
+        self.go(30)
+        self.assertEqual(self.do("start"), 0)
+        self.go(30)
+        self.assertEqual(self.states(), [("running", 0), ("seekingCharger", 45), ("docked", 47)])
 
     def test_sent_home(self):
         for _ in range(2):  # the way back takes as long the second time

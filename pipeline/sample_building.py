@@ -3,9 +3,9 @@ block opposite. Run before sample_ventilation_person.py.
 
   python3 pipeline/sample_building.py profiles/ID.json [--seed N] [--year Y]
 
-Not the LLM's choice and not the persona's: drawn from the age of Seoul's apartments at the end of 2024 (Seoul city
-statistics, reported by Chosun Ilbo): over 30 years 27.1%, 20-30 years 33.2% (60.3% over 20), under 10 years 19%, and so
-10-20 years 20.7%. Uniform inside a class; the oldest class starts in 1983 [assume]. --year sets the year by hand.
+Not the LLM's choice and not the persona's. Year (2026-12-31, the user's decision): 2020-2025, because a home in which everything is
+connected is a new one; drawn by the households of Seoul's apartment complexes completed in each of those years (input/seoul_places.csv.gz).
+Before: 1983-2024 by the age of all of Seoul's apartments. --year sets the year by hand, 2020 or later.
 The engine (smarthome_sim/house.py, building_envelope) takes the wall and window insulation, the glass and the air leakage from it.
 
 Storeys (2026-12-27): highest floor of 3,164 large complexes in Seoul by completion (K-apt data, Sisa Journal e and Seoul
@@ -19,7 +19,7 @@ import argparse
 import json
 import random
 
-CLASSES = [(27.1, 1983, 1994), (33.2, 1995, 2004), (20.7, 2005, 2014), (19.0, 2015, 2024)]
+YEARS = range(2020, 2026)  # the runs start on 2026-01-01
 
 
 STOREYS = [(2000, 80.2, 6.2), (2010, 75.6, 16.5), (2020, 61.6, 28.5), (9999, 52.5, 40.8)]  # completed up to, % 13-24, % 25+
@@ -34,12 +34,8 @@ def draw_floor(rnd, year):
 
 
 def draw(rnd):
-    x = rnd.random() * sum(c[0] for c in CLASSES)
-    for w, a, b in CLASSES:
-        x -= w
-        if x <= 0:
-            break
-    return a + int(rnd.random() * (b - a + 1))
+    from sample_places import table
+    return rnd.choices(YEARS, [sum(f[2] for f in table()["flat"] if f[3] == y) for y in YEARS])[0]
 
 
 def main():
@@ -48,6 +44,8 @@ def main():
     ap.add_argument("--seed", type=int)
     ap.add_argument("--year", type=int)
     o = ap.parse_args()
+    if o.year and o.year < YEARS[0]:
+        ap.error(f"homes are completed in {YEARS[0]} or later")
     prof = json.load(open(o.profile, encoding="utf-8"))
     seed = o.seed if o.seed is not None else prof["simulation"]["seed"]
     year = o.year or draw(random.Random(seed * 47 + 401))

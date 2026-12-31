@@ -370,7 +370,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
     room1 27.3, room3 28.2; outdoor 25.6. Living room window opened 98 times in Jul-Aug (1.6 a day), open 792 of 1488 h.
     January living room 23.8 C; heating 29.5 kWh/m2 (more airing loss). Measured (Yun et al. 2020, whole summer):
     indoor 26.6, outdoor 23.6.
-- Stove and range hood (2026-11-21). While the stove is on: one large burner at full flame [assume], 4.07 kW (Rinnai
+- Stove and range hood (2026-11-21; the gas range was replaced by an induction hob on 2026-12-31). While the stove is on: one large burner at full flame [assume], 4.07 kW (Rinnai
   RBR-S3000, city gas, seller's table; Danawa gives 8.84 kW in all, not resolved) x 0.30 sensible = 1.22 kW, x 0.20
   latent = 0.81 kW as water vapour (about 1.2 kg/h) (Building America gas range fractions). Before: 2000 W sensible, no
   vapour. The range hood has no SmartThings capability (effect only): each cooking it runs with the person's share
@@ -878,7 +878,7 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   buildings or balcony slabs above, and SHGC 0.5 with a U 1.0 window; both would raise heating.
   Found on the way: nothing switches the heating off when the season ends. A person who keeps it on asleep, away and in
   unused rooms heats all summer (063 so changed: 1,817 kWh in Apr-Oct); none of the four profiles has all three.
-- Building age (agreed 2026-12-24). `building.completedYear`, drawn by pipeline/sample_building.py from Seoul's apartments at
+- Building age (agreed 2026-12-24; the drawn years were replaced on 2026-12-31: 2020 or later). `building.completedYear`, drawn by pipeline/sample_building.py from Seoul's apartments at
   the end of 2024 (over 30 years 27.1%, 20-30 33.2, 10-20 20.7, under 10 19; uniform inside a class, oldest 1983 [assume]).
   house.py `building_envelope`: wall and window U of the standard at the permit, 3 years before completion [assume]
   (0.58 / 3.49 ... 0.17 / 1.0, table and sources there); leakage ACH50 13.3 before 2000, 3.5 in 2000-2009, 2.5 later, / 20
@@ -1245,6 +1245,22 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   (Samsung's 2026 Bespoke AI Steam: about 20 min; samsungsvc.co.kr/video/4601395), with source device; before it stood there for ever. Started again before that, it goes on with the same cleaning
   (45 min in all) instead of a new one [assume]. Check [ours, test_remote, 1 year]: the same lines at the same times as before (270,979 home lines); battery lines with a wrong previousValue 3,246 -> 0,
   robot lines whose status contradicts the last value told 390 -> 0. No robot was paused in that year, so the pause is checked by the tests only. tests/test_robot.py.
+  Charging (same day): 300 min from empty to full instead of 50 (no source): Samsung's own figure, 240-300 min by model (VR7MD977xx) and 300 for the 2026 one. Test_remote, 1 year: a cleaning of 45 min
+  is charged again in 140 min on average, 24 before. Running time stays 100 min (Samsung 70-180 by setting). Fixed: told to start while running, it no longer begins a new 45 min.
+- New flats and the induction hob (2026-12-31, the user's decision: a home with everything connected is a new one). Replaces the ages of 2026-12-24 and the gas range of 2026-11-21.
+  - Year: 2020-2025, drawn by the households completed in Seoul in each year (seoul_places.csv.gz: 36,573 / 36,374 / 23,979 / 25,434 / 25,011 / 11,995). 100 people: 21 / 23 / 14 / 11 / 22 / 9, 100 different
+    complexes. Profiles: 063 2023 -> 2025, office 2007 -> 2023, remote 1995 -> 2021, retiree 1992 -> 2020; homes and places drawn again. All have a ventilation unit. check_profile.py: before 2020 is an error.
+    House.py keeps the older standards, unused.
+  - Hob: 4.07 kW of gas x 32% / 85% reaching the pot (ENERGY STAR) = 1.53 kW; 40% to the air, 30% to moisture (Building America, electric range): 0.61 kW and 0.46 kW (0.68 kg/h), before 1.22 and
+    0.81; no CO2. PM2.5 of the food as before.
+  - Switches itself off after 90 min. Samsung: 6 / 5 / 4 / 1.5 h without a touch at level 1-3 / 4-6 / 7-9 / 10-15. Our hob has no level; taken as 10-15 since cookings are short (year logs: median 7-11
+    min, longest 87) [assume], counted from switching on [assume].
+  - Cannot be switched on from the app, only by hand; off from the app works (Samsung's hobs with smart control; Korean rules bar remote starting) [assume: every home has such a hob].
+  - Check [ours, 4 profiles, 1 year, before -> after; 063 / office / remote / retiree]: heating kWh/m2 30.4 / 68.3 / 91.0 / 85.0 -> 31.4 / 25.6 / 17.3 / 27.1; highest kitchen CO2 3,050 / 3,317 / 5,434 / 3,552 ->
+    1,296 / 1,733 / 1,438 / 1,312 ppm; living room Dec-Feb 23.2 / 20.8 / 18.9 / 21.6 -> 23.3 / 22.3 / 21.2 / 22.7 C, CO2 1,019 / 993 / 679 / 700 -> 907 / 1,058 / 1,172 / 1,021 ppm (tighter flats); hob forgotten
+    when going out, remote: 240 -> 90 min; p63_a conditions true 22 -> 25 times; order checks 0. tests/test_hob.py.
+  - Heating against others: no measured use of flats of 2020 or later found. A calculated block (kieae.kr/xml/17626) needs 32 kWh/m2 in its middle flats; ours 17-31, so on the low side. All of Seoul, metered,
+    median 87-101 in 2014-2019 (jkiaebs N8Nx, mostly older flats).
 
 ## 13. Open tasks
 
@@ -1355,6 +1371,10 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | smooth PR 1546 | fursonek/smooth, pull request 1546, crates/core/src/ac.rs (github.com/fursonek/smooth/pull/1546, commit 540180b, 2026-12-29) | record of two schedules of a real wall unit; names of days and commands | the code file read; the page itself could not be opened |
 | DXOMARK battery | dxomark.com battery tests: samsung-galaxy-s24-battery-test, -s24-ultra-, -a55-5g-, samsung-galaxy-a35-5g, -s22-exynos- (read 2026-12-31) | endurance and charging times of five phones | web summary |
 | Samsung service robot vacuum | 2026 Bespoke AI Steam, how to pause. samsungsvc.co.kr/video/4601395 (read 2026-12-31) | a paused robot goes back to its station after about 20 min | web summary |
+| Samsung robot vacuum figures | VR7MD977xx: argos.co.uk/product/5790755 and samsungaci.com (300 min), sammobile.com (240-300 min, up to 180 min running); 2026 model: Lotte Hi-Mart 0063648948 (300 min) (read 2026-12-31; samsung.com/sec itself not found) | charging time of the robot | web summary |
+| Samsung service induction hob | samsungsvc.co.kr/solution/42374 (read 2026-12-31) | the hob switches itself off by level | web summary |
+| Samsung induction, smart control | zdnet.co.kr/view/?no=20240329092203 (2024-03-29); Samsung Members r1_33763395 (2025-06) | remote starting barred, remote switching off on some models | web summary |
+| ENERGY STAR induction | energystar.gov, 2021-2022 Residential Induction Cooking Tops | share of the energy that reaches the pot: gas 32%, induction 85% | web summary |
 | Guo 2017 | Guo Y. et al., IEEE Access 2017. https://yaoguopku.github.io/papers/Guo-Access-17.pdf | battery life and share of energy in use, 80,000 users | web summary |
 | ST history | community.smartthings.com/t/29517, /27473, /249266; r1.community.samsung.com td-p/29993465 | about 7 days of lines on the server; a Galaxy stays off on the charger (users) | web summary |
 | Miro manuals | https://gomiro3.dothome.co.kr/pdf/MPH5000.pdf , https://gomiro3.dothome.co.kr/pdf/nr08_manual.pdf | what it does without water | search excerpt |

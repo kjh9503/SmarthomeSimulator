@@ -79,7 +79,7 @@ class Holidays(unittest.TestCase):
                 cal = [e for e in map(json.loads, f) if e["type"] == "CALENDAR"]
         n = lambda w: sum(e["title"] == w for e in cal)
         self.assertEqual({e["source"] for e in cal}, {"Work", "Personal"})  # the holidays themselves give no line
-        return s["behaviours"]["r_to_office"]["followed"], n("Work shift"), n("Vitamins"), r
+        return s["behaviours"]["r_to_office"]["conditionsTrue"], n("Work shift"), n("Vitamins"), r
 
     def test_day_off(self):
         went, shifts, vitamins, r = self.off()

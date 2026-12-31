@@ -155,7 +155,21 @@ class TestByAgent(unittest.TestCase):
             log = [json.loads(x) for x in f]
         self.assertEqual({tuple(m["days"]) for m in mine.values()}, {("mon", "tue", "wed", "thu", "fri")})
         got = [e for e in log if e["source"] == HEAT and e["payload"].get("actor", {}).get("reason") == "reservation"]
-        self.assertGreaterEqual(len(got), 4)
+        # every weekday from the first one: a line at 06:30, or the heating was on already
+        lines = [e for e in log if e["source"] == HEAT and e["payload"]["kind"] == "state" and e["payload"]["change"]["attribute"] == "thermostatMode"]
+        modes = [(0, lines[0]["payload"]["change"]["previousValue"])] + [(e["timestamp"], e["payload"]["change"]["value"]) for e in lines]
+        set_at = [e["timestamp"] for e in log if e["source"] == "com.samsung.android.oneconnect" and local_ms(2026, 0, 4, 10) <= e["timestamp"]]
+        n = 0
+        for day in range(12):
+            t = local_ms(2026, 0, 1 + day, 6) + 30 * MIN_MS
+            if t < min(set_at) or ymd(day_index(t))[3] not in (1, 2, 3, 4, 5):
+                continue
+            before = [v for x, v in modes if x < t]
+            here_ = [e for e in got if t <= e["timestamp"] < t + MIN_MS and e["payload"]["change"]["attribute"] == "thermostatMode"]
+            self.assertEqual(bool(here_), before[-1] == "off", day)
+            n += 1
+        self.assertGreaterEqual(n, 4)
+        self.assertTrue(got)
         self.assertTrue(all(ymd(day_index(e["timestamp"]))[3] in (1, 2, 3, 4, 5) for e in got))
         if os.environ.get("SHOW"):
             print(json.dumps(got[0], ensure_ascii=False), [e["timestamp"] for e in got], mine)

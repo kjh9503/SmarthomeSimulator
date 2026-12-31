@@ -65,7 +65,7 @@ def physics_run():
             if a[1] == "run":
                 if s.house.device(a[2]) is None:
                     continue  # a device this house no longer has
-                s.run(a[2], a[3], a[4], a[5] if len(a) > 5 else [], "mobile_app")
+                s.run(a[2], a[3], a[4], a[5] if len(a) > 5 else [], "physical")
             elif a[1] == "set":
                 s.set_value(a[2], a[3], a[4], a[5])
             else:

@@ -132,9 +132,9 @@ PHYS = dict(
     windowLight=dict(large=.03, medium=.02, small=.012, none=.002), overcastWindow=0.6,
     # CO2 (2026-12-27), litres at room temperature. A person: basal rate x met x 0.000484 L/s (Persily & de Jonge 2017), basal
     # 6.4 MJ/day (Schofield, 30-60 y, mean of a man of 74 kg and a woman of 59 [assume]): asleep 1.0 met -> 12 L/h, awake at
-    # home 1.5 met [assume: between sitting 1.2 and housework 2-3] -> 18. Gas: 56.1 g CO2 per MJ net (IPCC, natural gas), net /
-    # gross 0.9. Before: 13.8 L/h always, and a gas burner at full flame 6.9 L/h, about 1/60 of what its gas gives.
-    co2=dict(personLh=dict(asleep=12.0, awake=18.0), gasLPerKWh=56.1 * 3.6 * 0.9 / 1.83),
+    # home 1.5 met [assume: between sitting 1.2 and housework 2-3] -> 18. Before: 13.8 L/h always.
+    # No burning gas since 2026-12-31 (induction hobs).
+    co2=dict(personLh=dict(asleep=12.0, awake=18.0)),
     windowHeat=dict(large=1, medium=.6, small=.3, none=0),
     lightLux=300, lampLux=150, ceilingM=2.3,
     # air purifier: rated CADR 8.4 m3/min (about 65 m2 on the Korean label, area = 7.7 x CADR), used as it is (2026-12-29). In two
@@ -186,17 +186,18 @@ PHYS = dict(
                   uPartyFloor=0.624,
                   uRoof=0.15, uGround=0.24,  # the roof and the ground floor of the 2018 standard (ROOF_FLOOR)
                   gains=dict(person=65, lightPerM2=10, tv=100, oven=2000, dryer=600, washer=150, dishwasher=300),
-                  # stove (2026-11-21): one large burner at full flame while the stove is on [assume], 4.07 kW of gas
-                  # (Rinnai RBR-S3000, city gas; seller's table); of a gas range's energy 30% heats the room air and 20%
-                  # goes to moisture (Building America benchmark): 1.22 kW sensible, 0.81 kW latent (about 1.2 kg water/h)
-                  stove=dict(burnerKW=4.07, sensible=0.30, latent=0.20),
+                  # stove (2026-12-31): an induction hob that gives the pot the heat the gas burner gave it: one large burner at full flame
+                  # while on [assume], 4.07 kW of gas (Rinnai RBR-S3000, seller's table) x 32% / 85% reaching the pot (ENERGY STAR) =
+                  # 1.53 kW of electricity; 40% heats the room air, 30% goes to moisture (Building America benchmark, electric range):
+                  # 0.61 kW sensible, 0.46 kW latent (0.68 kg water/h). Gas before: 1.22 and 0.81 kW, and the CO2 of the flame
+                  stove=dict(kW=4.07 * 0.32 / 0.85, sensible=0.40, latent=0.30),
                   # kitchen range hood (2026-11-21): runs while the stove is on when the person's hoodHabits say so (no
                   # SmartThings capability: effect only). Exhaust 0.018 m3/s, stage 1 measured in a Korean flat (Lee,
                   # Jeong & Kang 2017), replaced by outdoor air; removes 60% of the cooking PM2.5
                   # (2026-12-27: about 60% less with the hood on, KCL test 2016; reports from 80-90%, Lee 2016, to 3-11% at the low
                   # setting, Lunden et al. 2014; "not effective alone" in 30 Korean homes, Kang et al. 2019). Before: 85%.
-                  hood=dict(m3s=0.018, pmCapture=0.60, gasCapture=0.35),  # gasCapture (2026-12-27): burner CO2
-                  # and steam taken straight out, 34-38% at the low setting of US hoods on a front burner (Lunden, Delp &
+                  hood=dict(m3s=0.018, pmCapture=0.60, steamCapture=0.35),  # steamCapture (2026-12-27):
+                  # steam taken straight out, 34-38% at the low setting of US hoods on a front burner (Lunden, Delp &
                   # Singer 2014; their low is 51-68 L/s, ours 18, so 0.35 may be too much [assume])
                   bathFanM3h=80.0,
                   # ventilation unit (2026-11-18): flats of 30+ households built or remodelled since 2006-02 must be able to
@@ -1008,7 +1009,7 @@ class Environment:
             if tv_dev is not None and tv_dev.state.get("switch.switch") == "on":
                 phi_int += G["tv"]
             if is_("stove", "switch", "switch", "on"):
-                phi_int += E["stove"]["burnerKW"] * E["stove"]["sensible"] * 1000
+                phi_int += E["stove"]["kW"] * E["stove"]["sensible"] * 1000
             if devs.get("oven") is not None and devs["oven"].state.get("mode.mode") != "off":
                 phi_int += G["oven"]
             for t in ("dryer", "washer", "dishwasher"):
@@ -1149,9 +1150,8 @@ class Environment:
                 e["pm25"] += self.cook_mg * 1000 / vol * dt * ((1 - E["hood"]["pmCapture"]) if hood else 1)
                 # latent heat as water vapour: g/min = W x 60 / 2450 J/g; 1 g in 1 m3 at about 22 C = 1.36 hPa
                 st = PHYS["envelope"]["stove"]
-                stay = (1 - E["hood"]["gasCapture"]) if hood else 1  # what the hood does not catch
-                e["vapor"] += g_to_hpa(st["burnerKW"] * st["latent"] * 1000 * 60 / 2450 * dt, vol) * stay
-                e["co2"] += st["burnerKW"] / 60 * PHYS["co2"]["gasLPerKWh"] * 1000 / vol * dt * stay
+                stay = (1 - E["hood"]["steamCapture"]) if hood else 1  # what the hood does not catch
+                e["vapor"] += g_to_hpa(st["kW"] * st["latent"] * 1000 * 60 / 2450 * dt, vol) * stay
             if self.shower and self.shower[0] == r and ms < self.shower[1]:
                 e["vapor"] += g_to_hpa(PHYS["moisture"]["showerGMin"] * dt, vol)
                 e["wetG"] = PHYS["bathWater"]["leftG"]

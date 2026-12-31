@@ -38,9 +38,17 @@ BIG_CHANGE = dict(
 HAND_RECORDED = ("window_contact", "door_contact")
 # front door: unlock, open, close, auto-lock (seconds after the start: simulator's choice)
 FRONT_DOOR = dict(autoLock=True, openSec=5, closeSec=10, lockSec=12)
-# appliances that switch themselves off after this many minutes on: stove "4시간 연속 사용 시 ... 강제로 꺼집니다"
-# (Rinnai RBR-P2500 manual); oven "automatically turn off the oven after 12 hours during baking functions" (GE range manual)
-AUTO_OFF_MIN = dict(stove=240, oven=720)
+# appliances that switch themselves off after this many minutes on. Stove (2026-12-31: an induction hob; before, a gas range, 4 h): Samsung's
+# hobs stop after 6 / 5 / 4 / 1.5 h without a touch at level 1-3 / 4-6 / 7-9 / 10-15 (samsungsvc.co.kr/solution/42374). Our hob has no level:
+# taken as 10-15, since our cookings are short (median 6-15 min: boiling, frying) [assume], and counted from switching on [assume].
+# Oven "automatically turn off the oven after 12 hours during baking functions" (GE range manual)
+AUTO_OFF_MIN = dict(stove=90, oven=720)
+# An induction hob in Korea cannot be switched on from an app (safety rules; Samsung's hobs with "smart control" can be switched off, zdnet.co.kr
+# 2024-03-29). [assume: every home's hob is one of those]
+HAND_ONLY = {("stove", "on"): "an induction hob is switched on by hand only"}
+# robot vacuum: 1% a minute while cleaning (Samsung's Jet Bot Combo: 70-180 min by setting, 128 measured vacuuming), 300 min from empty to full
+# (Samsung 240-300 min by model: VR7MD977xx; 300 for the 2026 one). Before 2026-12-31: 50 min, no source. Battery counted in thirds of a percent
+ROBOT_RUN_MIN, ROBOT_CHARGE_MIN = 100, 300
 ROBOT_PAUSE_MIN = 20  # a paused robot goes back to its station (Samsung's 2026 Bespoke AI Steam, samsungsvc.co.kr/video/4601395)
 ROOM_LABEL_FOR_REFUSAL = None
 
@@ -255,11 +263,10 @@ class Simulator:
         d = self.house.device(device_id)
         args = list(args)
         self.last_refusal = None
-        if channel == "physical":
-            why = self.where_refusal(d)
-            if why:
-                self.last_refusal = why
-                return 0
+        why = self.where_refusal(d) if channel == "physical" else HAND_ONLY.get((d.type, cmd))
+        if why:
+            self.last_refusal = why
+            return 0
         return self.apply(d, cap, cmd, args, "command", None, channel)
 
     def apply(self, d, cap, cmd, args, source, time=None, channel=None, reason=None):
@@ -283,8 +290,8 @@ class Simulator:
             now = self.clock.now()
             for ch in changes:
                 d.aux[ch["attribute"]] = now + ch["value"] * MIN_MS if ch["value"] else None
-        if d.type == "robot_vacuum" and cmd == "start" and not any(ch["previousValue"] in ("paused", "running") for ch in changes):
-            d.aux["run"] = 0  # a new cleaning; after a pause it goes on with the old one
+        if d.type == "robot_vacuum" and cmd == "start" and changes and changes[0]["previousValue"] != "paused":
+            d.aux["run"] = 0  # a new cleaning; after a pause, or told to start while running, it goes on with the old one
         if d.aux.get("offAt") is not None and d.type != "heating_cooling_unit" and self.is_off(d):
             d.aux["offAt"] = None  # a sleep timer ends when the device is switched off by hand [assume]; the AC's is by the clock
         return len(changes)
@@ -628,18 +635,18 @@ class Simulator:
                     log_if(d, cap, job, done, True)
                     log_if(d, cap, "machineState", "stop", True)
         for d in self._robot:
-            # aux["charge"] is the battery itself; the attribute is what the robot reported last, every 5% (2026-12-31: before, previousValue
+            # aux["charge"] is the battery itself, in minutes of charging (0-300); the attribute is what the robot reported last, every 5% (2026-12-31: before, previousValue
             # and status showed values of minutes that no line had told)
             st, told = d.get("robotCleanerOperatingState", "operatingState"), d.get("battery", "battery")
-            bat = nb = d.aux.setdefault("charge", told)
+            bat = nb = d.aux.setdefault("charge", told * ROBOT_CHARGE_MIN // 100)
             d.aux["paused"] = d.aux.get("paused", 0) + 1 if st == "paused" else 0
             if d.aux["paused"] >= ROBOT_PAUSE_MIN:
                 log_if(d, "robotCleanerOperatingState", "operatingState", "seekingCharger", True)
                 d.aux["seek"] = 0
             elif st == "running":
                 d.aux["run"] = d.aux.get("run", 0) + 1
-                nb = max(0, bat - 1)
-                if d.aux["run"] >= 45 or nb <= 15:
+                nb = max(0, bat - ROBOT_CHARGE_MIN // ROBOT_RUN_MIN)
+                if d.aux["run"] >= 45 or nb <= 0.15 * ROBOT_CHARGE_MIN:
                     log_if(d, "robotCleanerOperatingState", "operatingState", "seekingCharger", True)
                     d.aux["seek"] = 0
             elif st == "seekingCharger":
@@ -647,9 +654,9 @@ class Simulator:
                 if d.aux["seek"] >= 2:
                     log_if(d, "robotCleanerOperatingState", "operatingState", "docked", True)
                     d.aux["seek"] = 0
-            elif st == "docked" and bat < 100:
-                nb = min(100, bat + 2)
-            d.aux["charge"] = nb
+            elif st == "docked" and bat < ROBOT_CHARGE_MIN:
+                nb = bat + 1
+            d.aux["charge"], nb = nb, nb * 100 // ROBOT_CHARGE_MIN
             if nb // 5 != told // 5 or nb == 100:
                 log_if(d, "battery", "battery", nb, True)
         for d in self._oven:

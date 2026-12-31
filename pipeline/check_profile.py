@@ -306,8 +306,8 @@ def main():
         out.append(("WARN", "-", "no phone: the person gets a Galaxy S24; run pipeline/sample_phone.py"))
     if "building" not in prof:
         out.append(("WARN", "-", "no building: the flat gets the 2018 insulation standard; run pipeline/sample_building.py"))
-    elif prof["building"]["completedYear"] < 2009 and (prof.get("ventilationHabits") or {}).get("uses"):
-        out.append(("ERROR", "-", "ventilationHabits.uses in a building completed before 2009: run pipeline/sample_ventilation_person.py again"))
+    elif prof["building"]["completedYear"] < 2020:
+        out.append(("ERROR", "-", "building completed before 2020: homes with connected devices are new; run pipeline/sample_building.py, sample_ventilation_person.py and sample_places.py"))
     if "ventilationRanges" in prof and "ventilationHabits" not in prof:
         out.append(("WARN", "-", "ventilationRanges without ventilationHabits: run pipeline/sample_ventilation_person.py"))
     seen = set()

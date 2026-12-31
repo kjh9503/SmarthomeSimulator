@@ -111,7 +111,7 @@ Rules:
 - **Cooking**: each time the person turns the stove on, a cooking time is drawn from the profile's `cookingMinutes`
   (a step may have its own); then the person walks to the kitchen and turns it off. If the person is away or asleep by
   then, the stove's own limit does it.
-- **Appliance limits**: stove off after 4 h on (Rinnai RBR-P2500 manual), oven after 12 h (GE range manual), `reason: "auto_off"`.
+- **Appliance limits**: induction hob off after 90 min on (Samsung, level 10-15; samsungsvc.co.kr/solution/42374), oven after 12 h (GE range manual), `reason: "auto_off"`.
 - **preference_shift**: `shift.before` actions before `shift.at`, the new actions after, mixed over `transitionDays`.
 - Choices `{"choice": [...], "weights": [...]}` and ranges `{"min", "max"}` are drawn each time.
 - A pattern's `prerequisites` are descriptions only; routines in the profile must make them happen.
