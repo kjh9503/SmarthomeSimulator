@@ -523,6 +523,9 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
     SmartThings는 기록을 서버에 두며 사용자들 말로 약 7일(2015-2023, 삼성의 공식 설명은 못 찾음); 그보다 오래된 것은 사라짐. 우리 수집기가 그것을 받아 온다는 것은 우리가 정한 것. 꺼진 채 꽂으면 POWER_CONNECTED 줄이 없음 [가정].
   - `elapsedRealtimeNanos`는 휴대폰을 마지막으로 켠 때부터 셈(로그 시작 3일 전 [가정]). 전에는 매달 1일부터 세어 다른 달의 줄과 `dedupeKey`가 겹쳤음.
   확인 [측정, 네 프로필 1년, 전 -> 후; 063 / office / remote / retiree]: 1%로 지낸 시간 17.2 / 7.2 / 5.2 / 2.4% -> 0.2 / 0 / 0 / 0; 1%까지 간 날 357 / 234 / 202 / 89 -> 29 / 1 / 1 / 4; 밤에 꽂을 때 중앙값 1 / 1 / 1 / 15 -> 22 / 43 / 40 / 53%; 꺼진 횟수 26 / 0 / 1 / 4, 가장 늦게 받은 줄 2.2시간; 겹친 번호 232 / 208 / 16 / 98 -> 0; 순서 검사 0; office의 집 로그는 전과 똑같음. 063은 화면을 하루 8.2시간 켜고 밤에만 충전함. tests/test_battery.py.
+- 로봇청소기 (2026-12-31, 합의). 배터리는 청소 중 1분에 1%씩 줄고 5%마다 적음. 줄의 `previousValue`와 `status`가 아무 줄에도 적힌 적 없는 1분 전 값을 보였음(99를 적고 다음 줄이 95 -> 94). 이제 마지막으로 적은 값(99 -> 94). 규칙과 앱이 보는 값도 같음.
+  일시정지하면 20분 뒤 충전대로 돌아감(삼성 2026 비스포크 AI 스팀: 약 20분; samsungsvc.co.kr/video/4601395), source는 device. 전에는 영원히 서 있었음. 그 전에 다시 시작하면 하던 청소를 이어서 함(합쳐서 45분) [가정]. 확인 [측정, test_remote, 1년]: 줄 수와 시각은 전과 같음(집 로그 270,979줄); previousValue가 틀린 배터리 줄 3,246 -> 0, status가 마지막 값과 다른 로봇 줄 390 -> 0.
+  그 1년 동안 일시정지는 한 번도 없어서, 일시정지는 테스트로만 확인. tests/test_robot.py.
 
 ## 13. 남은 과제
 
@@ -602,6 +605,7 @@ LLM은 `phoneUseLevel`(light / medium / heavy = 하위·가운데·상위 3분�
 | KCA 2025-18 | Korea Consumer Agency, humidifiers, 2025-18 (consumer.go.kr) | 물통 용량, 물 없을 때 멈춤 | 검색 발췌 |
 | smooth PR 1546 | fursonek/smooth, pull request 1546, crates/core/src/ac.rs (github.com/fursonek/smooth/pull/1546, commit 540180b, 2026-12-29) | 실제 벽걸이의 예약 두 건 기록; 요일과 명령 이름 | 코드 파일을 읽음; 페이지 자체는 열리지 않음 |
 | DXOMARK battery | dxomark.com battery tests: samsung-galaxy-s24-battery-test, -s24-ultra-, -a55-5g-, samsung-galaxy-a35-5g, -s22-exynos- (read 2026-12-31) | 휴대폰 다섯 종의 지속 시간과 충전 시간 | 웹 요약 |
+| 삼성전자서비스 로봇청소기 | 2026 비스포크 AI 스팀 일시정지. samsungsvc.co.kr/video/4601395 (2026-12-31 읽음) | 일시정지한 로봇이 약 20분 뒤 충전대로 돌아감 | 웹 요약 |
 | Guo 2017 | Guo Y. et al., IEEE Access 2017. https://yaoguopku.github.io/papers/Guo-Access-17.pdf | 8만 명의 배터리 지속 시간과 사용 중 소모 비율 | 웹 요약 |
 | ST history | community.smartthings.com/t/29517, /27473, /249266; r1.community.samsung.com td-p/29993465 | 서버에 약 7일 보관; 갤럭시는 꽂아도 안 켜짐(사용자 글) | 웹 요약 |
 | Miro manuals | https://gomiro3.dothome.co.kr/pdf/MPH5000.pdf , https://gomiro3.dothome.co.kr/pdf/nr08_manual.pdf | 물이 없을 때의 동작 | 검색 발췌 |

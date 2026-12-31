@@ -46,17 +46,14 @@ reservations (8, done 2026-12-28), incoming calls and messages (16). Moved to th
 34, 35. Phone battery, a phone that is off, and the keys of activity lines: done 2026-12-31 (notes section 12, Phone battery). Left for the AGENT STAGE: nobody plugs in because the battery is
     low (063 ran out 26 times a year), and an alarm does not depend on the phone being on. Not known: what the real collector writes after the phone was off; screen-off drain in daily use
     (EmoPhone may show it); who owns which phone. Patterns with the phone's battery: p3_battery_shift, p30_a, p35_c, p37_b.
-36. Robot vacuum battery: `previousValue` is not the last value written (99 written, next line 95 -> 94): 3,354 lines, test_remote only.
+36, 38. Robot vacuum, battery reports and pause: done 2026-12-31 (notes section 12, Robot vacuum). Left: it charges 2% a minute (50 min for a full battery), no source; LG's take 3 to 4 h for 90 to 100 min of cleaning (lge.co.kr/support/solutions-1005281); a cleaning is 45 min in every home, whatever its size.
 37. Start of a run: every room is at 15 C and 18% RH on January 1 at 00:00; the living room reaches its January level after 21-44 h. (The battery of the first line: fixed 2026-12-31.)
-38. Robot vacuum paused by the person stays paused for ever (seen in the test with random use; nobody pauses it in the four years).
-39. The stove switches itself off after 240 min whatever is on it (AUTO_OFF_MIN, our own assumption). A real gas range has no such clock: since 2014 every burner must have a
-    sensor that cuts the gas before the pot's bottom reaches 300 C (koreascience JAKO201933248934892, KS B 8114 / KGS AB331). Without the sensor pork caught fire after 2,643 s, beef 2,819 s,
-    tuna 6,492 s; fish and chicken not within 5,400 s (same paper). Induction: 1.5 to 6 h by level (samsungsvc.co.kr/solution/42374).
-Evidence found for the plan (2026-12-30, agreed 2026-12-31; order: robot, then new flats with an induction hob, then the start):
+39. Stove. The 240 min after which it switches itself off is real for gas ranges: Rinnai's manuals say so (RBR-P2500, P3500, P4400; read again 2026-12-31). CORRECTION: on 2026-12-30 this
+    list and the user were told that it was our own assumption and that a gas range has no such clock; that was wrong. What we do lack is the second protection, the overheating sensor of every burner
+    (gas cut before the pot's bottom reaches 300 C, since 2014: koreascience JAKO201933248934892), which would act first when a pot boils dry. Both go when the range becomes an induction hob (below).
+Evidence found for the plan (2026-12-30, agreed 2026-12-31; order: robot (done), then new flats with an induction hob, then the start):
 - Homes (user, 2026-12-30): all completed in 2020 or later, since a home with everything connected is new; the gas range becomes an induction hob (it is what connects to SmartThings),
   switching itself off after 6 / 5 / 4 / 1.5 h at level 1-3 / 4-6 / 7-9 / 10-15 (samsungsvc.co.kr/solution/42374). Replaces 39.
-- 36: the battery really falls 1% a minute while cleaning; only every 5% is written. previousValue must be the last value written, not the value a minute ago.
-- 38: Samsung's 2026 robot goes back to its station about 20 min after a pause (samsungsvc.co.kr/video/4601395).
 Checked and nothing found: time order, app and screen on / off in pairs, two apps in front, speed of travel, presence in more than one room or with the phone away, device used by hand from
 another room, other previousValue / status fields, field names against event-formats-v3.json, impossible values under random use of all devices (4 homes, 70 days).
 

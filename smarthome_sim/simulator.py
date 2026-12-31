@@ -41,6 +41,7 @@ FRONT_DOOR = dict(autoLock=True, openSec=5, closeSec=10, lockSec=12)
 # appliances that switch themselves off after this many minutes on: stove "4시간 연속 사용 시 ... 강제로 꺼집니다"
 # (Rinnai RBR-P2500 manual); oven "automatically turn off the oven after 12 hours during baking functions" (GE range manual)
 AUTO_OFF_MIN = dict(stove=240, oven=720)
+ROBOT_PAUSE_MIN = 20  # a paused robot goes back to its station (Samsung's 2026 Bespoke AI Steam, samsungsvc.co.kr/video/4601395)
 ROOM_LABEL_FOR_REFUSAL = None
 
 
@@ -282,8 +283,8 @@ class Simulator:
             now = self.clock.now()
             for ch in changes:
                 d.aux[ch["attribute"]] = now + ch["value"] * MIN_MS if ch["value"] else None
-        if d.type == "robot_vacuum" and cmd == "start":
-            d.aux["run"] = 0
+        if d.type == "robot_vacuum" and cmd == "start" and not any(ch["previousValue"] in ("paused", "running") for ch in changes):
+            d.aux["run"] = 0  # a new cleaning; after a pause it goes on with the old one
         if d.aux.get("offAt") is not None and d.type != "heating_cooling_unit" and self.is_off(d):
             d.aux["offAt"] = None  # a sleep timer ends when the device is switched off by hand [assume]; the AC's is by the clock
         return len(changes)
@@ -627,9 +628,15 @@ class Simulator:
                     log_if(d, cap, job, done, True)
                     log_if(d, cap, "machineState", "stop", True)
         for d in self._robot:
-            st, bat = d.get("robotCleanerOperatingState", "operatingState"), d.get("battery", "battery")
-            nb = bat
-            if st == "running":
+            # aux["charge"] is the battery itself; the attribute is what the robot reported last, every 5% (2026-12-31: before, previousValue
+            # and status showed values of minutes that no line had told)
+            st, told = d.get("robotCleanerOperatingState", "operatingState"), d.get("battery", "battery")
+            bat = nb = d.aux.setdefault("charge", told)
+            d.aux["paused"] = d.aux.get("paused", 0) + 1 if st == "paused" else 0
+            if d.aux["paused"] >= ROBOT_PAUSE_MIN:
+                log_if(d, "robotCleanerOperatingState", "operatingState", "seekingCharger", True)
+                d.aux["seek"] = 0
+            elif st == "running":
                 d.aux["run"] = d.aux.get("run", 0) + 1
                 nb = max(0, bat - 1)
                 if d.aux["run"] >= 45 or nb <= 15:
@@ -639,9 +646,12 @@ class Simulator:
                 d.aux["seek"] = d.aux.get("seek", 0) + 1
                 if d.aux["seek"] >= 2:
                     log_if(d, "robotCleanerOperatingState", "operatingState", "docked", True)
+                    d.aux["seek"] = 0
             elif st == "docked" and bat < 100:
                 nb = min(100, bat + 2)
-            log_if(d, "battery", "battery", nb, nb // 5 != bat // 5 or nb == 100)
+            d.aux["charge"] = nb
+            if nb // 5 != told // 5 or nb == 100:
+                log_if(d, "battery", "battery", nb, True)
         for d in self._oven:
             target, cur = d.get("temperatureSetpoint", "temperatureSetpoint"), d.get("temperatureMeasurement", "temperature")
             room_t = js_round(self.house.env.rooms[d.roomId]["temperature"])

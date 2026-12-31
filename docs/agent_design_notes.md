@@ -1240,6 +1240,11 @@ Log size [ours, background lines fixed at 500 a day]: phone log 359,464 lines a 
   Check [ours, 4 profiles, 1 year, before -> after; 063 / office / remote / retiree]: time at 1% 17.2 / 7.2 / 5.2 / 2.4% -> 0.2 / 0 / 0 / 0; days that reach 1% 357 / 234 / 202 / 89 -> 29 / 1 / 1 / 4;
   level when plugged in at night, median 1 / 1 / 1 / 15 -> 22 / 43 / 40 / 53; ran out 26 / 0 / 1 / 4 times, longest wait of a line 2.2 h; same key twice 232 / 208 / 16 / 98 -> 0; order checks 0; the home log of
   office is the same byte for byte. 063 has the screen on 8.2 h a day and charges only at night. tests/test_battery.py.
+- Robot vacuum (2026-12-31, agreed). Its battery falls 1% a minute while cleaning and is written every 5%. `previousValue` and the `status` of its lines showed the value of a minute ago, which
+  no line had told (99 written, then 95 -> 94); now the last value written (99 -> 94). Same for the state the rules and the app see. A paused robot goes back to its station after 20 min
+  (Samsung's 2026 Bespoke AI Steam: about 20 min; samsungsvc.co.kr/video/4601395), with source device; before it stood there for ever. Started again before that, it goes on with the same cleaning
+  (45 min in all) instead of a new one [assume]. Check [ours, test_remote, 1 year]: the same lines at the same times as before (270,979 home lines); battery lines with a wrong previousValue 3,246 -> 0,
+  robot lines whose status contradicts the last value told 390 -> 0. No robot was paused in that year, so the pause is checked by the tests only. tests/test_robot.py.
 
 ## 13. Open tasks
 
@@ -1349,6 +1354,7 @@ See `docs/open_tasks.md` (rewritten 2026-12-23).
 | KCA 2025-18 | Korea Consumer Agency, humidifiers, 2025-18 (consumer.go.kr) | tank sizes, stop without water | search excerpt |
 | smooth PR 1546 | fursonek/smooth, pull request 1546, crates/core/src/ac.rs (github.com/fursonek/smooth/pull/1546, commit 540180b, 2026-12-29) | record of two schedules of a real wall unit; names of days and commands | the code file read; the page itself could not be opened |
 | DXOMARK battery | dxomark.com battery tests: samsung-galaxy-s24-battery-test, -s24-ultra-, -a55-5g-, samsung-galaxy-a35-5g, -s22-exynos- (read 2026-12-31) | endurance and charging times of five phones | web summary |
+| Samsung service robot vacuum | 2026 Bespoke AI Steam, how to pause. samsungsvc.co.kr/video/4601395 (read 2026-12-31) | a paused robot goes back to its station after about 20 min | web summary |
 | Guo 2017 | Guo Y. et al., IEEE Access 2017. https://yaoguopku.github.io/papers/Guo-Access-17.pdf | battery life and share of energy in use, 80,000 users | web summary |
 | ST history | community.smartthings.com/t/29517, /27473, /249266; r1.community.samsung.com td-p/29993465 | about 7 days of lines on the server; a Galaxy stays off on the charger (users) | web summary |
 | Miro manuals | https://gomiro3.dothome.co.kr/pdf/MPH5000.pdf , https://gomiro3.dothome.co.kr/pdf/nr08_manual.pdf | what it does without water | search excerpt |
